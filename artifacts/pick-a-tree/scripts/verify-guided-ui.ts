@@ -50,9 +50,17 @@ const plans = [plan, { ...plan, id: '00000000-0000-4000-8000-000000000022', name
   { ...plan, id: '00000000-0000-4000-8000-000000000023', name: 'Full coconut', species: 'Coconut', trees: [{ ...plan.trees[0], id: '00000000-0000-4000-8000-000000000003', name: 'Coconut tree', species: 'Coconut' }] }];
 const checkout = { tree, offers: [offer], payment: { configured: true, acceptingPayments: true, mode: 'test' }, blockers: [] };
 const order = { id: orderId, treeId, treeName: tree.name, treeCode: tree.treeCode, schemeName: offer.name, schemeVersion: 1, status: 'reserved', feePaise: 10000, taxPaise: 1800, deliveryFeePaise: 0, totalPaise: 11800, fulfilment: 'pickup', expiresAt: new Date(Date.now() + 600000).toISOString(), createdAt: new Date().toISOString(), paymentMode: 'test', agreement: offer, message: '' };
+let testOrder = { ...order, testOnly: true, activatedAt: null, endsAt: null, paymentId: null as string | null,
+  message: 'No real money was collected and no adoption or tree reservation was created.' };
 const requests: { url: string; body: Record<string, unknown> }[] = [];
 globalThis.fetch = async (input, init) => {
   const url = String(input);
+  if (url.includes('/v1/payment-tests')) {
+    requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {} });
+    if (url.endsWith('/payment')) return new Response(JSON.stringify({ keyId: 'rzp_test_PublicFixture', providerOrderId: 'order_PrivateVerification', amount: testOrder.totalPaise, currency: 'INR', name: 'Flow Adopter', contact: '+919000001001', order: { ...testOrder, status: 'payment-pending' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.endsWith('/verify')) testOrder = { ...testOrder, status: 'active', paymentId: 'pay_PrivateVerification' };
+    return new Response(JSON.stringify(testOrder), { status: url.endsWith('/v1/payment-tests') ? 201 : 200, headers: { 'Content-Type': 'application/json' } });
+  }
   assert.ok(url.endsWith('/v1/adoption-orders') && init?.method === 'POST', `Unexpected network request: ${url}`);
   requests.push({ url, body: JSON.parse(String(init.body)) });
   return new Response(JSON.stringify(order), { status: 201, headers: { 'Content-Type': 'application/json' } });
@@ -69,18 +77,20 @@ async function settle() { await act(async () => { await new Promise(resolve => s
 try {
   const { GuidedCheckout } = await vite.ssrLoadModule('/src/components/adoption/guided-checkout.tsx');
   const { TreeDetailPage } = await vite.ssrLoadModule('/src/components/adoption/tree-plans-page.tsx');
+  const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
-  async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route = false) {
+  async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
     qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: { displayName: 'Flow Adopter', address: '12 Orchard Road, District, PIN' } } : null);
     qc.setQueryData(api.getGetPublicTreeQueryKey(treeId), { tree, schemes: [plan] });
     qc.setQueryData(api.getGetAdoptionCheckoutQueryKey(treeId), checkout);
     qc.setQueryData(api.getListPublicPlansQueryKey(), plans);
-    const memory = memoryLocation({ path: `/adopt/${treeId}`, record: true });
+    qc.setQueryData(api.getGetRazorpayTestOrderQueryKey(orderId), testOrder);
+    const memory = memoryLocation({ path: route === 'test-order' ? `/payment-tests/${orderId}` : `/adopt/${treeId}`, record: true });
     const host = document.createElement('div'); document.body.append(host);
     const root = createRoot(host);
     await act(async () => { root.render(h(QueryClientProvider, { client: qc }, h(Router, { hook: memory.hook },
-      route ? h(Route, { path: '/adopt/:id', component: component as never }) : h(component as never, props)))); });
+      route ? h(Route, { path: route === 'test-order' ? '/payment-tests/:id' : '/adopt/:id' }, h(component as never, props)) : h(component as never, props)))); });
     await settle();
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
@@ -157,6 +167,63 @@ try {
   assert.equal(requests.length, 1);
   await unavailable.close();
   console.log('PASS unavailable plans remain explorable but cannot accept a contract or create a payment');
+
+  sessionStorage.clear();
+  const testOffer = { ...offer, id: offer.schemeId, agreementVersion: 'test-v1',
+    terms: 'Razorpay Test Mode only. No adoption or tree reservation is created.' };
+  const testCheckout = { ...checkout, tree: { ...tree, adoptionEligible: false }, offers: [], testOffers: [testOffer], blockers: ['Real adoption approval is not supplied'] };
+  assert.equal(flow.canReserveAdoption(testCheckout, testOffer.id, 'pickup', 'Flow Adopter', '', true), false);
+  assert.equal(flow.canStartTestPayment(testCheckout, testOffer.id, 'pickup', 'Flow Adopter', '', true), true);
+  assert.equal(flow.canStartTestPayment({ ...testCheckout, payment: { ...checkout.payment, mode: 'live' } }, testOffer.id, 'pickup', 'Flow Adopter', '', true), false);
+  const sandbox = await mount(GuidedCheckout, { ...props, data: testCheckout }, true);
+  assert.ok(sandbox.host.querySelector('[data-testid="notice-test-checkout"]'));
+  assert.equal(sandbox.host.querySelector('[data-testid="panel-checkout-closed"]'), null);
+  await click(sandbox.host.querySelector('[data-testid="button-next"]'));
+  await click(sandbox.host.querySelector('[data-testid="option-fulfilment-pickup"]'));
+  await click(sandbox.host.querySelector('[data-testid="button-next"]'));
+  await click(sandbox.host.querySelector('[data-testid="checkbox-accept-terms"]'));
+  const testPay = sandbox.host.querySelector('[data-testid="button-reserve"]') as HTMLButtonElement;
+  assert.ok(testPay.textContent?.includes('Test pay'));
+  await act(async () => { testPay.click(); testPay.click(); await new Promise(resolve => setTimeout(resolve, 250)); });
+  assert.equal(requests.filter(r => r.url.endsWith('/v1/payment-tests')).length, 1);
+  assert.equal(requests.at(-1)!.body.offerVersion, 1);
+  assert.ok(sandbox.memory.history.includes(`/payment-tests/${orderId}`));
+  await sandbox.close();
+
+  const windows: Record<string, any>[] = [];
+  let failPayment: ((response: unknown) => void) | undefined;
+  win.Razorpay = class {
+    constructor(options: Record<string, unknown>) { windows.push(options); }
+    open() {}
+    on(event: string, cb: (response: unknown) => void) { if (event === 'payment.failed') failPayment = cb; }
+  };
+  const payment = await mount(AdoptionOrderPage, { testOnly: true }, true, 'test-order');
+  await settle();
+  assert.equal(windows.length, 1, 'The explicit final Pay intent opens Razorpay automatically exactly once.');
+  assert.equal(windows[0].key, 'rzp_test_PublicFixture');
+  assert.equal(windows[0].amount, 11800);
+  await act(() => windows[0].modal.ondismiss());
+  assert.ok(payment.host.textContent?.includes('Test payment window closed'));
+  const retry = payment.host.querySelector('[data-testid="button-pay"]') as HTMLButtonElement;
+  await act(async () => { retry.click(); retry.click(); await new Promise(resolve => setTimeout(resolve, 250)); });
+  assert.equal(windows.length, 2);
+  assert.equal(windows[1].order_id, windows[0].order_id, 'Retry uses the same provider order.');
+  await act(() => failPayment!({ error: { description: 'Simulated decline' } }));
+  assert.ok(payment.host.textContent?.includes('Payment was not completed: Simulated decline'));
+  assert.equal(payment.host.querySelector('[data-testid="panel-receipt"]'), null);
+  await act(() => windows[1].modal.ondismiss());
+  await click(payment.host.querySelector('[data-testid="button-pay"]'));
+  await act(async () => { windows[2].handler({ razorpay_payment_id: 'pay_PrivateVerification', razorpay_order_id: 'order_PrivateVerification', razorpay_signature: 'f'.repeat(64) }); await new Promise(resolve => setTimeout(resolve, 250)); });
+  assert.ok(payment.host.querySelector('[data-testid="panel-receipt"]'));
+  assert.ok(payment.host.textContent?.includes('Test payment successful'));
+  assert.equal(payment.host.textContent?.includes('Adoption active'), false);
+  assert.equal(requests.filter(r => r.url.endsWith('/verify')).length, 1);
+  await payment.close();
+  const receipt = await mount(AdoptionOrderPage, { testOnly: true }, true, 'test-order');
+  assert.ok(receipt.host.textContent?.includes('Test payment successful'));
+  assert.equal(windows.length, 3, 'Reopening the confirmation never opens another payment.');
+  await receipt.close();
+  console.log('PASS isolated Test pay, automatic Razorpay handoff, double-click protection, dismissal, same-order retry, decline, verified confirmation and no payment on reload');
 } finally {
   await Promise.race([vite.close(), new Promise(resolve => setTimeout(resolve, 1500))]);
   win.close();

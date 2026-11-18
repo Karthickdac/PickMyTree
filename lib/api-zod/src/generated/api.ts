@@ -123,6 +123,27 @@ export const GetAdoptionCheckoutResponse = zod.object({
   "inclusions": zod.string(),
   "exclusions": zod.string()
 })),
+  "testOffers": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+})).optional().describe('Non-contractual checkout choices exposed only with Razorpay Test Mode keys'),
   "payment": zod.object({
   "configured": zod.boolean(),
   "mode": zod.enum(['test', 'live', 'unconfigured']),
@@ -131,6 +152,7 @@ export const GetAdoptionCheckoutResponse = zod.object({
 }),
   "blockers": zod.array(zod.string())
 })
+
 
 
 export const reserveAdoptionBodyNameMin = 2;
@@ -143,6 +165,7 @@ export const reserveAdoptionBodyDeliveryAddressMax = 2000;
 export const ReserveAdoptionBody = zod.object({
   "treeId": zod.string().uuid(),
   "offerId": zod.string().uuid(),
+  "offerVersion": zod.number().int().min(1).optional(),
   "idempotencyKey": zod.string().uuid(),
   "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
   "name": zod.string().min(reserveAdoptionBodyNameMin).max(reserveAdoptionBodyNameMax),
@@ -169,6 +192,7 @@ export const ReserveAdoptionResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.string().uuid(),
   "schemeId": zod.string().uuid(),
@@ -217,6 +241,7 @@ export const GetAdoptionOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.string().uuid(),
   "schemeId": zod.string().uuid(),
@@ -272,6 +297,7 @@ export const StartAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.string().uuid(),
   "schemeId": zod.string().uuid(),
@@ -344,6 +370,249 @@ export const VerifyAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+})
+
+
+
+export const createRazorpayTestOrderBodyNameMin = 2;
+export const createRazorpayTestOrderBodyNameMax = 120;
+
+export const createRazorpayTestOrderBodyDeliveryAddressMax = 2000;
+
+
+
+export const CreateRazorpayTestOrderBody = zod.object({
+  "treeId": zod.string().uuid(),
+  "offerId": zod.string().uuid(),
+  "offerVersion": zod.number().int().min(1).optional(),
+  "idempotencyKey": zod.string().uuid(),
+  "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
+  "name": zod.string().min(createRazorpayTestOrderBodyNameMin).max(createRazorpayTestOrderBodyNameMax),
+  "deliveryAddress": zod.string().max(createRazorpayTestOrderBodyDeliveryAddressMax).optional(),
+  "acceptedTerms": zod.boolean()
+})
+
+export const CreateRazorpayTestOrderResponse = zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.number().int(),
+  "taxPaise": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+})
+
+
+export const GetRazorpayTestOrderParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetRazorpayTestOrderResponse = zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.number().int(),
+  "taxPaise": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+})
+
+
+export const StartRazorpayTestPaymentParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const StartRazorpayTestPaymentResponse = zod.object({
+  "keyId": zod.string(),
+  "providerOrderId": zod.string(),
+  "amount": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "name": zod.string(),
+  "contact": zod.string(),
+  "order": zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.number().int(),
+  "taxPaise": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+})
+})
+
+
+export const VerifyRazorpayTestPaymentParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const verifyRazorpayTestPaymentBodyPaymentIdMin = 5;
+export const verifyRazorpayTestPaymentBodyPaymentIdMax = 100;
+
+
+export const verifyRazorpayTestPaymentBodyPaymentIdRegExp = new RegExp('^pay_[A-Za-z0-9]+$');
+export const verifyRazorpayTestPaymentBodyProviderOrderIdMin = 5;
+export const verifyRazorpayTestPaymentBodyProviderOrderIdMax = 100;
+
+
+export const verifyRazorpayTestPaymentBodyProviderOrderIdRegExp = new RegExp('^order_[A-Za-z0-9]+$');
+export const verifyRazorpayTestPaymentBodySignatureMin = 64;
+export const verifyRazorpayTestPaymentBodySignatureMax = 64;
+
+
+export const verifyRazorpayTestPaymentBodySignatureRegExp = new RegExp('^[a-fA-F0-9]+$');
+
+
+export const VerifyRazorpayTestPaymentBody = zod.object({
+  "paymentId": zod.string().min(verifyRazorpayTestPaymentBodyPaymentIdMin).max(verifyRazorpayTestPaymentBodyPaymentIdMax).regex(verifyRazorpayTestPaymentBodyPaymentIdRegExp),
+  "providerOrderId": zod.string().min(verifyRazorpayTestPaymentBodyProviderOrderIdMin).max(verifyRazorpayTestPaymentBodyProviderOrderIdMax).regex(verifyRazorpayTestPaymentBodyProviderOrderIdRegExp),
+  "signature": zod.string().min(verifyRazorpayTestPaymentBodySignatureMin).max(verifyRazorpayTestPaymentBodySignatureMax).regex(verifyRazorpayTestPaymentBodySignatureRegExp)
+})
+
+export const VerifyRazorpayTestPaymentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.number().int(),
+  "taxPaise": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.string().uuid(),
   "schemeId": zod.string().uuid(),
@@ -1918,6 +2187,7 @@ export const GetPrivatePassportResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.string().uuid(),
   "schemeId": zod.string().uuid(),

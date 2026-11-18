@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, adoptionOrders, workflowRecords } from "@workspace/db";
+import { db, adoptionOrders, razorpayTestOrders, workflowRecords } from "@workspace/db";
 import {
   GetAdoptionCheckoutParams, GetAdoptionCheckoutResponse, ReserveAdoptionBody, ReserveAdoptionResponse,
   GetAdoptionOrderParams, GetAdoptionOrderResponse, StartAdoptionPaymentParams, StartAdoptionPaymentResponse,
@@ -12,6 +12,7 @@ import { treeInventory } from "./platform-public";
 import { treeOffers, offerFromApproval, capacityUsed } from "../lib/platform/adoption-eligibility";
 import { paymentAvailability, validSignature, verifyCheckoutSignature } from "../lib/platform/razorpay";
 import { reserve, ownOrder, orderDTO, startPayment, checkPayment } from "../lib/platform/adoption-orders";
+import { testOffersForTree, checkTestPayment } from "../lib/platform/razorpay-test-orders";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -26,7 +27,8 @@ router.get("/v1/adoption-checkout/:treeId", async (req, res): Promise<void> => {
   if (!tree.adoptionEligible) blockers.push(offers.length ? "This tree's harvest allocation is currently reserved." : "This tree does not yet have current farm/tree verification and an approved scheme.");
   if (!payment.acceptingPayments) blockers.push(payment.mode === "live" ? "Live payment collection has not been enabled by the owner." : "Payment collection is not configured.");
   res.setHeader("Cache-Control", "no-store");
-  res.json(GetAdoptionCheckoutResponse.parse({ tree, offers, payment, blockers }));
+  const testOffers = await testOffersForTree(treeId);
+  res.json(GetAdoptionCheckoutResponse.parse({ tree, offers, payment, blockers, testOffers }));
 });
 router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => {
   if (!process.env.RAZORPAY_WEBHOOK_SECRET) throw new PlatformError(503, "Payment webhook verification is not configured.");
@@ -38,6 +40,10 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
       const p = parsed.data.payment.entity;
       const [order] = await db.select().from(adoptionOrders).where(eq(adoptionOrders.providerOrderId, p.order_id));
       if (order) await checkPayment(order, p.id);
+      else if (paymentAvailability().mode === "test") {
+        const [testOrder] = await db.select().from(razorpayTestOrders).where(eq(razorpayTestOrders.providerOrderId, p.order_id));
+        if (testOrder) await checkTestPayment(testOrder, p.id);
+      }
     }
   }
   res.json({ received: true });

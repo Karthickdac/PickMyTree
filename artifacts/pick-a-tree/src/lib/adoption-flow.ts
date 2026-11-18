@@ -73,3 +73,11 @@ export function canReserveAdoption(
     data.blockers.length === 0 && offer.fulfilmentMethods.includes(method) &&
     adoptionDetailsError(method, name, address) === null && accepted === true;
 }
+
+export function canStartTestPayment(
+  data: AdoptionCheckout, offerId: string, method: string, name: string, address: string, accepted: boolean,
+) {
+  const offer = data.testOffers?.find(candidate => candidate.id === offerId);
+  return data.payment.mode === 'test' && data.payment.acceptingPayments === true && !!offer &&
+    offer.fulfilmentMethods.includes(method) && adoptionDetailsError(method, name, address) === null && accepted === true;
+}

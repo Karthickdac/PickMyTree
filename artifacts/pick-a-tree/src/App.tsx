@@ -92,6 +92,7 @@ function Router() {
         <Route path="/manage/reports"><RequireSession><ReportsPage /></RequireSession></Route>
         <Route path="/checkout/:treeId"><Public><CheckoutPage /></Public></Route>
         <Route path="/adoption-orders/:id"><Public><RequireSession><AdoptionOrderPage /></RequireSession></Public></Route>
+        <Route path="/payment-tests/:id"><Public><RequireSession><AdoptionOrderPage testOnly /></RequireSession></Public></Route>
         <Route path="/manage/schemes"><RequireSession><SchemesPage /></RequireSession></Route>
         <Route path="/manage/schemes/:id/checkout-preview"><RequireSession><SchemeCheckoutPreviewPage /></RequireSession></Route>
         <Route path="/manage/schemes/:id"><RequireSession><SchemeEditorPage /></RequireSession></Route>

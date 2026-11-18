@@ -92,6 +92,58 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/payment-tests:
+    post:
+      operationId: createRazorpayTestOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionReservationInput" }
+      responses:
+        "201":
+          description: Isolated non-live payment order, never an adoption or reservation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/payment-tests/{orderId}:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getRazorpayTestOrder
+      responses:
+        "200":
+          description: Own test-payment status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/payment-tests/{orderId}/payment:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: startRazorpayTestPayment
+      responses:
+        "200":
+          description: Test-key-only Razorpay checkout session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionPaymentSession" }
+  /v1/payment-tests/{orderId}/verify:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: verifyRazorpayTestPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionPaymentProof" }
+      responses:
+        "200":
+          description: Server-verified test payment without adoption activation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionOrder" }
   /v1/management/schemes:
     get:
       operationId: listManagedSchemes
@@ -1106,6 +1158,10 @@ components:
       properties:
         tree: { $ref: "#/components/schemas/Tree" }
         offers: { type: array, items: { $ref: "#/components/schemas/AdoptionOffer" } }
+        testOffers:
+          description: Non-contractual checkout choices exposed only with Razorpay Test Mode keys
+          type: array
+          items: { $ref: "#/components/schemas/AdoptionOffer" }
         payment: { $ref: "#/components/schemas/PaymentAvailability" }
         blockers: { type: array, items: { type: string } }
     AdoptionReservationInput:
@@ -1114,6 +1170,7 @@ components:
       properties:
         treeId: { type: string, format: uuid }
         offerId: { type: string, format: uuid }
+        offerVersion: { type: integer, minimum: 1 }
         idempotencyKey: { type: string, format: uuid }
         fulfilment: { type: string, enum: [pickup, delivery, sale-settlement] }
         name: { type: string, minLength: 2, maxLength: 120 }
@@ -1141,6 +1198,7 @@ components:
         endsAt: { type: ["string", "null"] }
         paymentId: { type: ["string", "null"] }
         paymentMode: { type: string, enum: [test, live] }
+        testOnly: { type: boolean }
         agreement: { $ref: "#/components/schemas/AdoptionOffer" }
         message: { type: string }
     AdoptionPaymentSession:

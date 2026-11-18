@@ -31,6 +31,7 @@ export interface AdoptionOrder {
   /** @nullable */
   paymentId?: string | null;
   paymentMode: AdoptionOrderPaymentMode;
+  testOnly?: boolean;
   agreement: AdoptionOffer;
   message: string;
 }

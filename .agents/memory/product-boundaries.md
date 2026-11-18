@@ -74,3 +74,9 @@ Scheme publication is separate from permission to buy an adoption.
 **Why:** The user asked to publish the configured schemes without supplying additional farm photos. Showing the configured prices and benefits must not falsely assert an inspection, completed legal review or payment eligibility.
 
 **How to apply:** Permit published catalogue listings on their explicitly assigned, species/variety-compatible trees. Keep genuine farm/tree verification, immutable approved agreement terms and captured-payment checks separate. Do not label a published listing as an approved adoption contract.
+
+Explicit Test Mode notices are permitted for Razorpay test checkout; the earlier ban on development wording still applies to ordinary farm, tree and scheme names.
+
+**Why:** The user subsequently requested: "make the razor pay test and keep the flow properly". A test checkout must not misrepresent a payment as real or imply that an adoption was granted.
+
+**How to apply:** Keep testing clearly distinguished from real purchases and keep live adoption requirements intact. Do not interpret the request as permission to activate live charging or invent commercial approvals.

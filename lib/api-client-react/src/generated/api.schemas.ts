@@ -69,6 +69,7 @@ export interface AdoptionOrder {
   /** @nullable */
   paymentId?: string | null;
   paymentMode: AdoptionOrderPaymentMode;
+  testOnly?: boolean;
   agreement: AdoptionOffer;
   message: string;
 }
@@ -720,6 +721,8 @@ export interface AdoptionApprovalInput {
 export interface AdoptionCheckout {
   tree: Tree;
   offers: AdoptionOffer[];
+  /** Non-contractual checkout choices exposed only with Razorpay Test Mode keys */
+  testOffers?: AdoptionOffer[];
   payment: PaymentAvailability;
   blockers: string[];
 }
@@ -736,6 +739,8 @@ export const AdoptionReservationInputFulfilment = {
 export interface AdoptionReservationInput {
   treeId: string;
   offerId: string;
+  /** @minimum 1 */
+  offerVersion?: number;
   idempotencyKey: string;
   fulfilment: AdoptionReservationInputFulfilment;
   /**

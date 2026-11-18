@@ -716,6 +716,334 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getVerifyAdoptionPaymentMutationOptions(options), queryClient);
     }
 
+export const getCreateRazorpayTestOrderUrl = () => {
+
+
+
+
+  return `/api/v1/payment-tests`
+}
+
+export const createRazorpayTestOrder = async (adoptionReservationInput: AdoptionReservationInput, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionOrder>(getCreateRazorpayTestOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionReservationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateRazorpayTestOrderMutationKey = () => ['createRazorpayTestOrder'] as const;
+
+export const getCreateRazorpayTestOrderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRazorpayTestOrder>>, TError,CreateRazorpayTestOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRazorpayTestOrder>>, TError,CreateRazorpayTestOrderMutationVariables, TContext> => {
+
+const mutationKey = getCreateRazorpayTestOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRazorpayTestOrder>>, CreateRazorpayTestOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRazorpayTestOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRazorpayTestOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createRazorpayTestOrder>>>
+    export type CreateRazorpayTestOrderMutationBody = BodyType<AdoptionReservationInput>
+    export type CreateRazorpayTestOrderMutationError = ErrorType<unknown>
+    export type CreateRazorpayTestOrderMutationVariables = {data: BodyType<AdoptionReservationInput>}
+
+    export const useCreateRazorpayTestOrder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRazorpayTestOrder>>, TError,CreateRazorpayTestOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRazorpayTestOrder>>,
+        TError,
+        CreateRazorpayTestOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateRazorpayTestOrderMutationOptions(options), queryClient);
+    }
+
+export const getGetRazorpayTestOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}`
+}
+
+export const getRazorpayTestOrder = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionOrder> => {
+
+  return customFetch<AdoptionOrder>(getGetRazorpayTestOrderUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRazorpayTestOrderQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/payment-tests/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetRazorpayTestOrderQueryOptions = <TData = Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRazorpayTestOrderQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRazorpayTestOrder>>> = ({ signal }) => getRazorpayTestOrder(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRazorpayTestOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getRazorpayTestOrder>>>
+export type GetRazorpayTestOrderQueryError = ErrorType<unknown>
+
+
+export function useGetRazorpayTestOrder<TData = Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestOrder<TData = Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestOrder<TData = Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetRazorpayTestOrder<TData = Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRazorpayTestOrderQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartRazorpayTestPaymentUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}/payment`
+}
+
+export const startRazorpayTestPayment = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionPaymentSession> => {
+
+  return customFetch<AdoptionPaymentSession>(getStartRazorpayTestPaymentUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartRazorpayTestPaymentMutationKey = () => ['startRazorpayTestPayment'] as const;
+
+export const getStartRazorpayTestPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startRazorpayTestPayment>>, TError,StartRazorpayTestPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startRazorpayTestPayment>>, TError,StartRazorpayTestPaymentMutationVariables, TContext> => {
+
+const mutationKey = getStartRazorpayTestPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startRazorpayTestPayment>>, StartRazorpayTestPaymentMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  startRazorpayTestPayment(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartRazorpayTestPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof startRazorpayTestPayment>>>
+
+    export type StartRazorpayTestPaymentMutationError = ErrorType<unknown>
+    export type StartRazorpayTestPaymentMutationVariables = {orderId: string}
+
+    export const useStartRazorpayTestPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startRazorpayTestPayment>>, TError,StartRazorpayTestPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startRazorpayTestPayment>>,
+        TError,
+        StartRazorpayTestPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartRazorpayTestPaymentMutationOptions(options), queryClient);
+    }
+
+export const getVerifyRazorpayTestPaymentUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}/verify`
+}
+
+export const verifyRazorpayTestPayment = async (orderId: string,
+    adoptionPaymentProof: AdoptionPaymentProof, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionOrder>(getVerifyRazorpayTestPaymentUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionPaymentProof)
+  }
+);}
+
+
+
+
+
+export const getVerifyRazorpayTestPaymentMutationKey = () => ['verifyRazorpayTestPayment'] as const;
+
+export const getVerifyRazorpayTestPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyRazorpayTestPayment>>, TError,VerifyRazorpayTestPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyRazorpayTestPayment>>, TError,VerifyRazorpayTestPaymentMutationVariables, TContext> => {
+
+const mutationKey = getVerifyRazorpayTestPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyRazorpayTestPayment>>, VerifyRazorpayTestPaymentMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  verifyRazorpayTestPayment(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyRazorpayTestPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof verifyRazorpayTestPayment>>>
+    export type VerifyRazorpayTestPaymentMutationBody = BodyType<AdoptionPaymentProof>
+    export type VerifyRazorpayTestPaymentMutationError = ErrorType<unknown>
+    export type VerifyRazorpayTestPaymentMutationVariables = {orderId: string;data: BodyType<AdoptionPaymentProof>}
+
+    export const useVerifyRazorpayTestPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyRazorpayTestPayment>>, TError,VerifyRazorpayTestPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyRazorpayTestPayment>>,
+        TError,
+        VerifyRazorpayTestPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyRazorpayTestPaymentMutationOptions(options), queryClient);
+    }
+
 export const getListManagedSchemesUrl = () => {
 
 

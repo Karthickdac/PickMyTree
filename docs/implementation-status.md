@@ -84,6 +84,16 @@ Software gaps and external dependencies are deliberately distinguished.
   consent reset, totals, duplicate-click prevention, payment-intent handoff,
   sign-in return choices and unavailable-plan enquiry. HTTP is intercepted with
   local fixtures; this is not an authenticated browser or provider payment test.
+- Razorpay Test Mode has an isolated payment path for published plans, with
+  separate persistence, no tree reservation or real adoption, server-owned totals,
+  version/consent checks, signed verification and webhook handling. Live-key
+  operations are rejected on this path.
+- `verify-razorpay-test-flow.ts`: four groups in a disposable schema covered
+  auth/ownership, unavailable real adoption versus allowed test checkout, retry
+  races, one real unpaid Razorpay test order, verification, simulated capture and
+  webhook replay, no adoption/approval side effects and rejection with live keys.
+  The component checks additionally covered automatic payment handoff, duplicate
+  clicks, dismissal, same-order retry, decline, confirmation and reopening.
 - Current API and web TypeScript checks pass. The newly added signed-in screens
   have not had an authenticated browser acceptance pass.
 - Existing browser checks covered public tree/blocked checkout, phone sign-in

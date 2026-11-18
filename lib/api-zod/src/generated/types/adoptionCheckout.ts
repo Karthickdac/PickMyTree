@@ -12,6 +12,8 @@ import type { Tree } from './tree';
 export interface AdoptionCheckout {
   tree: Tree;
   offers: AdoptionOffer[];
+  /** Non-contractual checkout choices exposed only with Razorpay Test Mode keys */
+  testOffers?: AdoptionOffer[];
   payment: PaymentAvailability;
   blockers: string[];
 }

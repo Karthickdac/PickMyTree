@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Printer, RefreshCw, 
 import {
   getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetPublicTreeQueryKey, getListPublicPlansQueryKey,
   useGetAdoptionCheckout, useGetAdoptionOrder, useGetPublicTree, useListPublicPlans, useStartAdoptionPayment, useVerifyAdoptionPayment,
+  useGetRazorpayTestOrder, getGetRazorpayTestOrderQueryKey, useStartRazorpayTestPayment, useVerifyRazorpayTestPayment,
   type AdoptionOrder,
 } from '@workspace/api-client-react';
 import { EmptyState, ErrorState, Section } from '@/components/site/bits';
@@ -23,7 +24,7 @@ const live = { staleTime: 15000, refetchInterval: 30000 };
 
 function PaymentModeNote({ mode }: { mode: string }) {
   if (mode !== 'test') return null;
-  return <p className="rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="text-nonlive">Non-live payment environment. Payments here are not real and no money is collected.</p>;
+  return <p className="rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="text-nonlive">Razorpay Test Mode. No real money is collected. Use Razorpay’s test payment methods only.</p>;
 }
 function Row({ k, v }: { k: string; v: string }) { return <div className="flex justify-between gap-4"><dt className="opacity-80">{k}</dt><dd>{v}</dd></div>; }
 
@@ -56,8 +57,10 @@ function loadRazorpay() {
   if (!scriptPromise) scriptPromise = new Promise<void>((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.async = true;
-    s.onload = () => window.Razorpay ? resolve() : reject(new Error('Payment window did not initialise.'));
-    s.onerror = () => { scriptPromise = null; s.remove(); reject(new Error('Could not load the payment window. Check your connection and try again.')); };
+    const fail = (message: string) => { clearTimeout(timer); scriptPromise = null; s.remove(); reject(new Error(message)); };
+    const timer = setTimeout(() => fail('The payment window took too long to load. Check your connection and try again.'), 20000);
+    s.onload = () => { clearTimeout(timer); if (window.Razorpay) resolve(); else fail('Payment window did not initialise. Please try again.'); };
+    s.onerror = () => fail('Could not load the payment window. Check your connection and try again.');
     document.body.appendChild(s);
   });
   return scriptPromise;
@@ -65,15 +68,17 @@ function loadRazorpay() {
 
 const PENDING = ['reserved', 'creating-payment', 'payment-pending'];
 
-export function AdoptionOrderPage() {
+export function AdoptionOrderPage({ testOnly = false }: { testOnly?: boolean }) {
   const { id = '' } = useParams<{ id: string }>();
-  useSeo('Your adoption', 'Reservation, payment and agreement.');
-  const q = useGetAdoptionOrder(id, { query: { enabled: !!id, queryKey: getGetAdoptionOrderQueryKey(id), refetchInterval: (query) => PENDING.includes(query.state.data?.status ?? '') ? 8000 : false } });
+  useSeo(testOnly ? 'Your test payment' : 'Your adoption', testOnly ? 'Razorpay Test Mode checkout and confirmation. No real money is collected.' : 'Reservation, payment and agreement.');
+  const adoption = useGetAdoptionOrder(id, { query: { enabled: !!id && !testOnly, queryKey: getGetAdoptionOrderQueryKey(id), refetchInterval: (query) => PENDING.includes(query.state.data?.status ?? '') ? 8000 : false } });
+  const test = useGetRazorpayTestOrder(id, { query: { enabled: !!id && testOnly, queryKey: getGetRazorpayTestOrderQueryKey(id), refetchInterval: (query) => PENDING.includes(query.state.data?.status ?? '') ? 8000 : false } });
+  const q = testOnly ? test : adoption;
   if (q.isLoading) return <Section><Skeleton className="h-10 w-1/2" /><Skeleton className="mt-6 h-80 rounded-2xl" /></Section>;
   if (q.isError || !q.data) return <Section>{errorStatus(q.error) === 404
-    ? <EmptyState icon={<FileText className="h-6 w-6" />} title="Reservation not found." body="It may belong to a different account."><Link href="/portal/adoptions" className={btn}>My adoptions</Link></EmptyState>
+    ? <EmptyState icon={<FileText className="h-6 w-6" />} title={testOnly ? 'Test payment not found.' : 'Reservation not found.'} body="It may belong to a different account."><Link href={testOnly ? '/adopt' : '/portal/adoptions'} className={btn}>{testOnly ? 'Explore trees' : 'My adoptions'}</Link></EmptyState>
     : <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}</Section>;
-  return <OrderView order={q.data} refetch={() => q.refetch()} refetching={q.isFetching} />;
+  return <OrderView order={q.data} testOnly={testOnly} refetch={() => q.refetch()} refetching={q.isFetching} />;
 }
 
 function useCountdown(to: string) {
@@ -83,9 +88,11 @@ function useCountdown(to: string) {
   return { ms, label: `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}` };
 }
 
-function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refetch: () => void; refetching: boolean }) {
+export function OrderView({ order, refetch, refetching, testOnly = false }: { order: AdoptionOrder; refetch: () => void; refetching: boolean; testOnly?: boolean }) {
   const qc = useQueryClient();
-  const start = useStartAdoptionPayment(), verify = useVerifyAdoptionPayment();
+  const startAdoption = useStartAdoptionPayment(), verifyAdoption = useVerifyAdoptionPayment();
+  const startTest = useStartRazorpayTestPayment(), verifyTest = useVerifyRazorpayTestPayment();
+  const start = testOnly ? startTest : startAdoption, verify = testOnly ? verifyTest : verifyAdoption;
   const [notice, setNotice] = useState(''), [loading, setLoading] = useState(false), [verifyFailed, setVerifyFailed] = useState(false);
   const { ms, label } = useCountdown(order.expiresAt);
   const verifyRef = useRef(verify.mutate); verifyRef.current = verify.mutate;
@@ -93,13 +100,13 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
   const held = PENDING.includes(order.status) && ms > 0;
 
   const settle = useMemo(() => (o: AdoptionOrder) => {
-    qc.setQueryData(getGetAdoptionOrderQueryKey(o.id), o);
-    if (o.status === 'active') {
+    qc.setQueryData(testOnly ? getGetRazorpayTestOrderQueryKey(o.id) : getGetAdoptionOrderQueryKey(o.id), o);
+    if (o.status === 'active' && !testOnly) {
       void qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
       void qc.invalidateQueries({ queryKey: getGetAdoptionCheckoutQueryKey(o.treeId) });
       void invalidateCatalogue(qc);
     }
-  }, [qc]);
+  }, [qc, testOnly]);
 
   async function pay() {
     if (paymentWindowLock.current || !held || order.status === 'creating-payment' || verify.isPending || verifyFailed) return;
@@ -107,12 +114,13 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
     setNotice(''); setVerifyFailed(false); setLoading(true);
     try {
       const session = await start.mutateAsync({ orderId: order.id });
+      if (testOnly && !session.keyId.startsWith('rzp_test_')) throw new Error('Live payment keys cannot be used for this test checkout.');
       settle(session.order);
       await loadRazorpay();
       const Rz = window.Razorpay!;
       const rz = new Rz({
         key: session.keyId, order_id: session.providerOrderId, amount: session.amount, currency: session.currency, name: 'Pick My Tree',
-        description: `${order.treeCode} · ${order.schemeName}`, prefill: { name: session.name, contact: session.contact }, theme: { color: '#0e3d2c' },
+        description: `${testOnly ? 'Test payment · ' : ''}${order.treeCode} · ${order.schemeName}`, prefill: { name: session.name, contact: session.contact }, theme: { color: '#0e3d2c' },
         handler: (r: RazorpayResponse) => {
           setNotice('Confirming your payment with our server. Do not pay again.');
           verifyRef.current({ orderId: order.id, data: { paymentId: r.razorpay_payment_id, providerOrderId: r.razorpay_order_id, signature: r.razorpay_signature } }, {
@@ -120,9 +128,9 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
             onError: () => { paymentWindowLock.current = false; setVerifyFailed(true); setNotice('We could not reach our server to confirm the payment. Check status instead of paying again.'); },
           });
         },
-        modal: { ondismiss: () => { paymentWindowLock.current = false; setNotice((n) => n || 'Payment window closed. Your reservation is still held; you can try again before it expires.'); } },
+        modal: { ondismiss: () => { paymentWindowLock.current = false; setNotice((n) => n || (testOnly ? 'Test payment window closed. You can reopen this checkout before it expires.' : 'Payment window closed. Your reservation is still held; you can try again before it expires.')); } },
       });
-      rz.on('payment.failed', (r) => setNotice(`Payment was not completed${r.error?.description ? `: ${r.error.description}` : ''}. Your reservation is still held.`));
+      rz.on('payment.failed', (r) => setNotice(`Payment was not completed${r.error?.description ? `: ${r.error.description}` : ''}.${testOnly ? ' You can retry this test checkout.' : ' Your reservation is still held.'}`));
       rz.open();
     } catch (e) {
       paymentWindowLock.current = false;
@@ -149,23 +157,23 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
     <div className="flex justify-between border-t border-current/20 pt-3 text-lg font-semibold"><dt>Total</dt><dd data-testid="text-order-total">{formatPaise(order.totalPaise)}</dd></div>
   </dl>;
   const facts = <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-    {[['Tree', `${order.treeName} (${order.treeCode})`], ['Scheme', `${order.schemeName} · v${order.schemeVersion}`], ['Harvest', FULFIL[order.fulfilment] ?? order.fulfilment], ['Reference', order.id], ['Reserved', formatDate(order.createdAt)], ...(order.paymentId ? [['Payment ID', order.paymentId]] : [])].map(([k, v]) =>
+    {[['Tree', `${order.treeName} (${order.treeCode})`], ['Scheme', `${order.schemeName} · v${order.schemeVersion}`], ['Harvest', FULFIL[order.fulfilment] ?? order.fulfilment], ['Reference', order.id], [testOnly ? 'Created' : 'Reserved', formatDate(order.createdAt)], ...(order.paymentId ? [['Payment ID', order.paymentId]] : [])].map(([k, v]) =>
       <div key={k} className="min-w-0"><dt className="eyebrow text-[10px] text-muted-foreground">{k}</dt><dd className="mt-1 break-all font-medium">{v}</dd></div>)}
   </dl>;
 
   if (order.status === 'active') return <Section className="pt-6 md:pt-6">{header}
     <div className="mt-6 rounded-2xl border border-leaf/40 bg-card p-6 md:p-8" data-testid="panel-receipt">
-      <p className="flex items-center gap-2 font-semibold text-leaf"><CheckCircle2 className="h-5 w-5" />Adoption active</p>
-      <h1 className="mt-2 text-3xl font-light text-emerald">Receipt</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Activated {formatDate(order.activatedAt)}{order.endsAt ? ` · runs until ${formatDate(order.endsAt)}` : ''}</p>
+      <p className="flex items-center gap-2 font-semibold text-leaf"><CheckCircle2 className="h-5 w-5" />{testOnly ? 'Test payment successful' : 'Adoption active'}</p>
+      <h1 className="mt-2 text-3xl font-light text-emerald">{testOnly ? 'Test payment confirmation' : 'Receipt'}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{testOnly ? order.message : <>Activated {formatDate(order.activatedAt)}{order.endsAt ? ` · runs until ${formatDate(order.endsAt)}` : ''}</>}</p>
       <div className="mt-6">{facts}</div>
       <div className="mt-6 max-w-sm">{totals}</div>
       {order.paymentMode === 'test' && <div className="mt-4"><PaymentModeNote mode="test" /></div>}
-      <h2 className="mt-8 text-xl text-emerald">Accepted agreement {order.agreement.agreementVersion}</h2>
+      <h2 className="mt-8 text-xl text-emerald">{testOnly ? 'Test checkout details' : `Accepted agreement ${order.agreement.agreementVersion}`}</h2>
       <div className="mt-3"><AgreementText offer={order.agreement} /></div>
       <div className="mt-6 flex flex-wrap gap-2 print:hidden">
-        <button type="button" onClick={() => window.print()} className={btn} data-testid="button-print-receipt"><Printer className="h-4 w-4" />Print receipt</button>
-        <Link href={`/adopt/${order.treeId}`} className={btn2}>View tree</Link><Link href="/portal/trees" className={btn2}>My trees</Link>
+        <button type="button" onClick={() => window.print()} className={btn} data-testid="button-print-receipt"><Printer className="h-4 w-4" />{testOnly ? 'Print confirmation' : 'Print receipt'}</button>
+        <Link href={`/adopt/${order.treeId}`} className={btn2}>View tree</Link>{!testOnly && <Link href="/portal/trees" className={btn2}>My trees</Link>}
       </div>
     </div>
   </Section>;
@@ -173,22 +181,22 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
   return <Section className="pt-6 md:pt-6">{header}
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
-        <div><p className="eyebrow text-muted-foreground">Reservation</p><h1 className="mt-1 text-3xl font-light text-emerald">{order.treeName}</h1></div>
+        <div><p className="eyebrow text-muted-foreground">{testOnly ? 'Test checkout' : 'Reservation'}</p><h1 className="mt-1 text-3xl font-light text-emerald">{order.treeName}</h1></div>
         {facts}
         {order.message && <p className="text-sm text-foreground/80" data-testid="text-order-message">{order.message}</p>}
-        <details className="border-t border-border pt-4"><summary className="cursor-pointer text-sm font-semibold">Accepted agreement {order.agreement.agreementVersion}</summary><div className="mt-3"><AgreementText offer={order.agreement} /></div></details>
+        <details className="border-t border-border pt-4"><summary className="cursor-pointer text-sm font-semibold">{testOnly ? 'Test checkout details' : `Accepted agreement ${order.agreement.agreementVersion}`}</summary><div className="mt-3"><AgreementText offer={order.agreement} /></div></details>
       </div>
       <aside className="space-y-4 rounded-2xl bg-emerald p-6 text-ivory">
         {totals}
         <PaymentModeNote mode={order.paymentMode} />
         {order.status === 'payment-review' ? <div className="rounded-xl bg-ivory p-4 text-sm text-emerald" data-testid="panel-payment-review">
-          <p className="font-semibold">Payment under review</p><p className="mt-1">Money may have reached us, but this adoption needs a manual check before it activates. It is not marked failed or unpaid. Quote reference <span className="font-mono">{order.id}</span>{order.paymentId ? ` and payment ${order.paymentId}` : ''} when contacting support.</p>
+          <p className="font-semibold">Payment under review</p><p className="mt-1">{testOnly ? 'This test payment needs a status check. No real money was collected and no adoption was created. ' : 'Money may have reached us, but this adoption needs a manual check before it activates. It is not marked failed or unpaid. '}Quote reference <span className="font-mono">{order.id}</span>{order.paymentId ? ` and payment ${order.paymentId}` : ''} when contacting support.</p>
           <Link href="/portal/support" className="mt-3 inline-block font-semibold underline">Contact support</Link>
         </div> : order.status === 'expired' || !held ? <div className="space-y-3" data-testid="panel-expired">
-          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />Reservation expired</p><p className="text-sm text-ivory/75">This hold has ended and can no longer be paid. Start again from the tree if it is still available.</p>
+          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />{testOnly ? 'Test checkout expired' : 'Reservation expired'}</p><p className="text-sm text-ivory/75">{testOnly ? 'Start a new test checkout from the tree. No tree allocation was held.' : 'This hold has ended and can no longer be paid. Start again from the tree if it is still available.'}</p>
           <Link href={`/adopt/${order.treeId}`} className="flex w-full items-center justify-center rounded-full bg-harvest px-5 py-3 font-semibold text-ivory">Back to {order.treeName}</Link>
         </div> : <>
-          <p className="flex items-center gap-2 text-sm"><Clock className="h-4 w-4" />Held for <span className="font-mono text-lg" data-testid="text-countdown">{label}</span></p>
+          <p className="flex items-center gap-2 text-sm"><Clock className="h-4 w-4" />{testOnly ? 'Checkout expires in' : 'Held for'} <span className="font-mono text-lg" data-testid="text-countdown">{label}</span></p>
           {verifyFailed ? <button type="button" onClick={() => { setVerifyFailed(false); setNotice(''); refetch(); }} className="flex w-full items-center justify-center gap-2 rounded-full bg-harvest px-5 py-3 font-semibold text-ivory" data-testid="button-check-status"><RefreshCw className="h-4 w-4" />Check payment status</button>
             : <button type="button" onClick={pay} disabled={loading || verify.isPending || order.status === 'creating-payment'} className="flex w-full items-center justify-center gap-2 rounded-full bg-harvest px-5 py-3 font-semibold text-ivory disabled:opacity-50" data-testid="button-pay">
               {(loading || verify.isPending) && <Loader2 className="h-4 w-4 animate-spin" />}{verify.isPending ? 'Confirming payment' : order.status === 'payment-pending' ? 'Retry payment' : `Pay ${formatPaise(order.totalPaise)}`}</button>}

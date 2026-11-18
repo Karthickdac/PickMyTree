@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Info, Loader2, Lock, MessageCircle, Smartphone } from 'lucide-react';
 import {
   getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetMeQueryKey,
-  useGetMe, useReserveAdoption,
+  useGetMe, useReserveAdoption, useCreateRazorpayTestOrder, getGetRazorpayTestOrderQueryKey,
   type AdoptionCheckout, type AdoptionReservationInputFulfilment, type PublishedPlan, type Scheme,
 } from '@workspace/api-client-react';
 import { EmptyState } from '@/components/site/bits';
@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
 import { invalidateCatalogue } from '@/lib/manage';
-import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
+import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
 import { buildTreePlans, FULFIL, FULFIL_NOTE } from './plan-model';
 import { PlanTier, TierGrid, TierSlot } from './plan-tiers';
@@ -29,14 +29,16 @@ const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border
 export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, retryPlans }: {
   data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; plansFailed: boolean; retryPlans: () => void;
 }) {
-  const { tree, offers, payment, blockers } = data;
+  const { tree, payment, blockers } = data;
+  const testMode = payment.mode === 'test' && (data.testOffers?.length ?? 0) > 0;
+  const offers = testMode ? data.testOffers! : data.offers;
   const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, plans, schemes, offers }), [tree.id, tree.species, plans, schemes, offers]);
-  const open = offers.length > 0 && tree.adoptionEligible === true && payment.acceptingPayments && blockers.length === 0;
+  const open = offers.length > 0 && payment.acceptingPayments && (testMode || (tree.adoptionEligible === true && blockers.length === 0));
 
   const [init] = useState(() => {
     const d = readDraft(tree.id);
     const keys = forTree.map(p => p.key);
-    const q = preferred ? (resolveAdoptionOffer(offers, preferred)?.schemeId ?? preferred) : null;
+    const q = preferred ? (resolveAdoptionOffer(offers, preferred)?.schemeId ?? resolveAdoptionOffer(data.offers, preferred)?.schemeId ?? preferred) : null;
     const scheme = q && keys.includes(q) ? q : d && keys.includes(d.scheme) ? d.scheme : '';
     const v = forTree.find(p => p.key === scheme);
     const same = !!d && d.scheme === scheme;
@@ -79,14 +81,16 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
   useEffect(() => { if (me.data && !name) setName(me.data.profile.displayName || me.data.displayName || ''); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (me.data?.profile.address && !address) setAddress(me.data.profile.address); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reserve = useReserveAdoption(), qc = useQueryClient();
+  const reserveAdoption = useReserveAdoption(), reserveTest = useCreateRazorpayTestOrder();
+  const reserve = testMode ? reserveTest : reserveAdoption;
+  const qc = useQueryClient();
   const [, navigate] = useLocation();
   const estimate = plan && methodOk ? adoptionEstimate(plan, method) : null;
 
   const stepError = step === 0 ? (plan ? null : 'Choose a plan to continue.')
     : step === 1 ? (!methodOk ? 'Choose how to receive your harvest.' : purchasable ? (signedIn ? adoptionDetailsError(method, name, address) : 'Sign in with your mobile number to continue.') : null)
     : null;
-  const canPay = purchasable && !!offer && canReserveAdoption(data, offer.id, method, name, address, accepted);
+  const canPay = purchasable && !!offer && (testMode ? canStartTestPayment : canReserveAdoption)(data, offer.id, method, name, address, accepted);
 
   function go(n: number) {
     if (submissionLock.current || n < 0 || n > 2 || (n > step && stepError)) return;
@@ -96,8 +100,8 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
 
   async function pay() {
     if (step !== 2 || !signedIn || !offer || !canPay || reserve.isPending || submitted || submissionLock.current) return;
-    const payload = { treeId: tree.id, offerId: offer.id, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), acceptedTerms: true as const };
-    const fingerprint = JSON.stringify([payload, offer.version, offer.agreementVersion]);
+    const payload = { treeId: tree.id, offerId: offer.id, offerVersion: offer.version, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), acceptedTerms: true as const };
+    const fingerprint = JSON.stringify([testMode ? 'test-payment' : 'adoption', payload, offer.version, offer.agreementVersion]);
     submissionLock.current = true;
     setSubmitted(true); setPreparationError('');
     try {
@@ -106,12 +110,12 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
         onSuccess: (order) => {
           clearAdoptionRequest(request.storageKey);
           clearDraft(tree.id);
-          qc.setQueryData(getGetAdoptionOrderQueryKey(order.id), order);
+          qc.setQueryData(testMode ? getGetRazorpayTestOrderQueryKey(order.id) : getGetAdoptionOrderQueryKey(order.id), order);
           void qc.invalidateQueries({ queryKey: getGetAdoptionCheckoutQueryKey(tree.id) });
           void qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
           void invalidateCatalogue(qc);
           requestAdoptionPayment(order.id);
-          navigate(`/adoption-orders/${order.id}`);
+          navigate(`/${testMode ? 'payment-tests' : 'adoption-orders'}/${order.id}`);
         },
         onError: () => { submissionLock.current = false; setSubmitted(false); },
       });
@@ -147,6 +151,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
 
   return <>
     {header}
+    {testMode && <p className="mt-5 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-sm text-soil" data-testid="notice-test-checkout"><strong>Razorpay Test Mode.</strong> Complete the full payment flow without real money. No tree is reserved and no adoption is created.</p>}
     {unavailable && step === 0 && <Notice>{unavailable}</Notice>}
     <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 overflow-x-clip">
@@ -189,7 +194,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
 
             {step === 2 && plan && <div className="space-y-6">
               {unavailable && <Notice>{unavailable}</Notice>}
-              <Panel title={offer && purchasable ? `Agreement ${offer.agreementVersion}` : 'Published plan terms'}>
+              <Panel title={testMode ? 'Review your test checkout' : offer && purchasable ? `Agreement ${offer.agreementVersion}` : 'Published plan terms'}>
                 {!purchasable && <p className="mb-3 text-xs text-muted-foreground">This is the plan's published configuration for reference. It is not an agreement you can accept online right now.</p>}
                 <dl className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   {[['Tree', `${tree.name} (${tree.treeCode})`], ['Plan', `${plan.name} · v${plan.version}`], ['Duration', `${plan.durationMonths} months`], ['Harvest', FULFIL[method] ?? method],
@@ -199,7 +204,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
                 <AgreementText offer={{ ...plan, benefit: plan.entitlement }} />
                 {purchasable && offer && <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm">
                   <input type="checkbox" checked={accepted} disabled={submitted || reserve.isPending} onChange={e => setAcceptedFor(e.target.checked ? consentKey : null)} className="mt-1 accent-emerald" data-testid="checkbox-accept-terms" />
-                  <span>I have read and accept agreement {offer.agreementVersion} for {offer.name} version {offer.version}, exactly as shown above, including the risks and shortfall policy.</span>
+                  <span>{testMode ? 'I understand this is a Razorpay test payment. No real money is collected and no adoption, reservation or harvest entitlement is created.' : <>I have read and accept agreement {offer.agreementVersion} for {offer.name} version {offer.version}, exactly as shown above, including the risks and shortfall policy.</>}</span>
                 </label>}
               </Panel>
             </div>}
@@ -212,13 +217,13 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
           <div className="flex flex-col items-end gap-1.5">
             {step < 2 ? <button type="button" disabled={!!stepError} onClick={() => go(step + 1)} className={primary} data-testid="button-next">Next<ArrowRight className="h-4 w-4" /></button>
               : purchasable ? <button type="button" disabled={!canPay || reserve.isPending || submitted} onClick={pay} className={cn(primary, 'bg-harvest px-7')} data-testid="button-reserve">
-                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Pay {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
+                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}{testMode ? 'Test pay' : 'Pay'} {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
               : <Link href="/contact" className={cn(primary, 'bg-harvest')} data-testid="link-enquire-plan"><MessageCircle className="h-4 w-4" />Send an enquiry</Link>}
             {step < 2 && stepError && <p className="text-xs text-muted-foreground" data-testid="text-step-hint">{stepError}</p>}
-            {step === 2 && purchasable && !accepted && <p className="text-xs text-muted-foreground">Accept the agreement to pay.</p>}
+            {step === 2 && purchasable && !accepted && <p className="text-xs text-muted-foreground">{testMode ? 'Confirm the Test Mode notice to continue.' : 'Accept the agreement to pay.'}</p>}
           </div>
         </div>
-        {reserve.isError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage(reserve.error)}{errorStatus(reserve.error) === undefined && ' Retrying is safe; the same request will not reserve twice.'}</p>}
+        {reserve.isError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage(reserve.error)}{errorStatus(reserve.error) === undefined && (testMode ? ' Retrying is safe; the same request will not create duplicate test orders.' : ' Retrying is safe; the same request will not reserve twice.')}</p>}
         {preparationError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{preparationError}</p>}
       </div>
 
@@ -232,7 +237,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
             {estimate && isDelivery && <Row k="Delivery, tax inclusive" v={formatPaise(estimate.deliveryFeePaise)} />}
             <div className="flex justify-between border-t border-ivory/20 pt-3 text-xl font-semibold"><dt>{estimate ? 'Estimated total' : 'From'}</dt><dd data-testid="text-estimate-total">{formatPaise(estimate && plan.taxKnown ? estimate.totalPaise : plan.feePaise)}</dd></div>
           </dl>
-          <p className="text-xs text-ivory/65">{purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
+          <p className="text-xs text-ivory/65">{testMode ? 'Our server confirms the total, then opens Razorpay Test Mode. No tree allocation is held.' : purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
         </> : <p className="text-sm text-ivory/70">Select a plan to see its total.</p>}
         {payment.mode === 'test' && <p className="rounded-xl bg-ivory/10 p-3 text-xs" data-testid="text-nonlive">Non-live payment environment. No real money is collected.</p>}
         {plansFailed && <button type="button" onClick={retryPlans} className="text-xs underline">Some plan details did not load. Retry</button>}

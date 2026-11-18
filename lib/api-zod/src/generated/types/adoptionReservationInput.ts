@@ -10,6 +10,8 @@ import type { AdoptionReservationInputFulfilment } from './adoptionReservationIn
 export interface AdoptionReservationInput {
   treeId: string;
   offerId: string;
+  /** @minimum 1 */
+  offerVersion?: number;
   idempotencyKey: string;
   fulfilment: AdoptionReservationInputFulfilment;
   /**

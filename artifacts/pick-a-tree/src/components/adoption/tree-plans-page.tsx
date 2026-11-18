@@ -59,6 +59,7 @@ export function TreeDetailPage() {
       <div className="mt-5" data-testid="text-adoption-availability">
         {checkout.isLoading ? <Skeleton className="h-12 rounded-2xl" />
           : checkout.isError ? <AvailabilityNote>Online availability could not be checked. <button type="button" onClick={() => checkout.refetch()} className="font-semibold underline" data-testid="button-retry-availability">Retry</button></AvailabilityNote>
+          : co?.payment.mode === 'test' && !!co.testOffers?.length ? <AvailabilityNote><strong>Razorpay Test Mode is available.</strong> Choose a plan to try the full checkout. No real money is collected and no adoption or tree reservation is created.</AvailabilityNote>
           : open ? <AvailabilityNote><strong>Open for online adoption.</strong> {co!.payment.mode === 'test' && 'Payments currently run in a non-live environment; no real money is collected.'}</AvailabilityNote>
           : <AvailabilityNote><strong>Online adoption is not open for this tree right now.</strong> You can still explore each plan and its options, then send our team an enquiry. <Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">Ask about this tree</Link></AvailabilityNote>}
       </div>
