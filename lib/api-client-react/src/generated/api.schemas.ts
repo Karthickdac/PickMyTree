@@ -753,7 +753,22 @@ export interface AdoptionReservationInput {
   acceptedTerms: boolean;
 }
 
+export type AdoptionCertificateCertificateKind = typeof AdoptionCertificateCertificateKind[keyof typeof AdoptionCertificateCertificateKind];
+
+
+export const AdoptionCertificateCertificateKind = {
+  adoption: 'adoption',
+  'yield-gift': 'yield-gift',
+  'shared-tree-gift': 'shared-tree-gift',
+} as const;
+
 export interface AdoptionCertificate {
+  verificationUrl?: string;
+  certificateKind?: AdoptionCertificateCertificateKind;
+  giftTitle?: string;
+  giftMessage?: string;
+  /** @nullable */
+  redeemUntil?: string | null;
   id: string;
   orderId: string;
   testOnly: boolean;
@@ -776,6 +791,300 @@ export interface AdoptionCertificate {
   /** @nullable */
   endsAt: string | null;
 }
+
+export interface CertificateCodeInput {
+  /**
+     * @minLength 20
+     * @maxLength 250
+     */
+  code: string;
+}
+
+export type PurchaseVerificationStatus = typeof PurchaseVerificationStatus[keyof typeof PurchaseVerificationStatus];
+
+
+export const PurchaseVerificationStatus = {
+  verified: 'verified',
+  test: 'test',
+  unavailable: 'unavailable',
+} as const;
+
+export type PurchaseVerificationKind = typeof PurchaseVerificationKind[keyof typeof PurchaseVerificationKind];
+
+
+export const PurchaseVerificationKind = {
+  adoption: 'adoption',
+  'yield-gift': 'yield-gift',
+  'shared-tree-gift': 'shared-tree-gift',
+} as const;
+
+export interface PurchaseVerification {
+  status: PurchaseVerificationStatus;
+  testOnly: boolean;
+  /** @nullable */
+  certificateId: string | null;
+  kind: PurchaseVerificationKind;
+  /** @nullable */
+  schemeName: string | null;
+  /** @nullable */
+  benefit: string | null;
+  /** @nullable */
+  treeCode: string | null;
+  /** @nullable */
+  issuedAt: string | null;
+  message: string;
+}
+
+export type GiftCampaignInputAllocationMode = typeof GiftCampaignInputAllocationMode[keyof typeof GiftCampaignInputAllocationMode];
+
+
+export const GiftCampaignInputAllocationMode = {
+  'yield-pool': 'yield-pool',
+  'shared-tree': 'shared-tree',
+} as const;
+
+export interface GiftCampaignInput {
+  schemeId: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  title: string;
+  /**
+     * @minLength 2
+     * @maxLength 60
+     */
+  occasion: string;
+  /** @maxLength 300 */
+  message: string;
+  allocationMode: GiftCampaignInputAllocationMode;
+  /** @nullable */
+  groupTreeId: string | null;
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  minQuantity: number;
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  maxQuantity: number;
+  /**
+     * @minimum 1
+     * @maximum 730
+     */
+  redemptionDays: number;
+  published: boolean;
+  /** @minimum 1 */
+  version?: number;
+}
+
+export type GiftCampaign = GiftCampaignInput & ({
+  id: string;
+  /** @minimum 1 */
+  version: number;
+  schemeName: string;
+  benefit: string;
+  unitFeePaise: number;
+  unitTaxPaise: number;
+  durationMonths: number;
+  availableQuantity: number;
+  agreement: AdoptionOffer | null;
+  /** @nullable */
+  unavailableMessage: string | null;
+});
+
+export interface GiftCatalogue {
+  campaigns: GiftCampaign[];
+  testOnly: boolean;
+  paymentAvailable: boolean;
+  printingReady: boolean;
+}
+
+export interface GiftOrderInput {
+  campaignId: string;
+  /** @minimum 1 */
+  campaignVersion: number;
+  /** @minimum 1 */
+  schemeVersion: number;
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  quantity: number;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 2
+     * @maxLength 60
+     */
+  occasion: string;
+  /** @maxLength 300 */
+  message: string;
+  acceptedTerms: boolean;
+  idempotencyKey: string;
+}
+
+export type GiftCertificateStatusStatus = typeof GiftCertificateStatusStatus[keyof typeof GiftCertificateStatusStatus];
+
+
+export const GiftCertificateStatusStatus = {
+  'awaiting-payment': 'awaiting-payment',
+  unclaimed: 'unclaimed',
+  claimed: 'claimed',
+  expired: 'expired',
+  unavailable: 'unavailable',
+} as const;
+
+export interface GiftCertificateStatus {
+  id: string;
+  number: string;
+  sequence: number;
+  status: GiftCertificateStatusStatus;
+  /** @nullable */
+  claimedAt: string | null;
+}
+
+export type GiftOrderAllocationMode = typeof GiftOrderAllocationMode[keyof typeof GiftOrderAllocationMode];
+
+
+export const GiftOrderAllocationMode = {
+  'yield-pool': 'yield-pool',
+  'shared-tree': 'shared-tree',
+} as const;
+
+export type GiftOrderStatus = typeof GiftOrderStatus[keyof typeof GiftOrderStatus];
+
+
+export const GiftOrderStatus = {
+  reserved: 'reserved',
+  'creating-payment': 'creating-payment',
+  'payment-pending': 'payment-pending',
+  active: 'active',
+  expired: 'expired',
+  'payment-review': 'payment-review',
+  revoked: 'revoked',
+} as const;
+
+export interface GiftOrder {
+  id: string;
+  title: string;
+  occasion: string;
+  message: string;
+  allocationMode: GiftOrderAllocationMode;
+  /** @nullable */
+  groupTreeCode: string | null;
+  schemeName: string;
+  benefit: string;
+  quantity: number;
+  unitFeePaise: number;
+  unitTaxPaise: number;
+  totalPaise: number;
+  testOnly: boolean;
+  status: GiftOrderStatus;
+  expiresAt: string;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  endsAt: string | null;
+  /** @nullable */
+  redeemUntil: string | null;
+  createdAt: string;
+  agreement: AdoptionOffer;
+  certificates: GiftCertificateStatus[];
+}
+
+export type GiftPaymentSessionCurrency = typeof GiftPaymentSessionCurrency[keyof typeof GiftPaymentSessionCurrency];
+
+
+export const GiftPaymentSessionCurrency = {
+  INR: 'INR',
+} as const;
+
+export interface GiftPaymentSession {
+  keyId: string;
+  providerOrderId: string;
+  amount: number;
+  currency: GiftPaymentSessionCurrency;
+  name: string;
+  contact: string;
+  order: GiftOrder;
+}
+
+export type GiftRedemptionAllocationMode = typeof GiftRedemptionAllocationMode[keyof typeof GiftRedemptionAllocationMode];
+
+
+export const GiftRedemptionAllocationMode = {
+  'yield-pool': 'yield-pool',
+  'shared-tree': 'shared-tree',
+} as const;
+
+export type GiftRedemptionStatus = typeof GiftRedemptionStatus[keyof typeof GiftRedemptionStatus];
+
+
+export const GiftRedemptionStatus = {
+  'awaiting-payment': 'awaiting-payment',
+  unclaimed: 'unclaimed',
+  claimed: 'claimed',
+  expired: 'expired',
+  unavailable: 'unavailable',
+} as const;
+
+export interface GiftRedemption {
+  id: string;
+  number: string;
+  title: string;
+  occasion: string;
+  message: string;
+  allocationMode: GiftRedemptionAllocationMode;
+  /** @nullable */
+  groupTreeCode: string | null;
+  benefit: string;
+  testOnly: boolean;
+  status: GiftRedemptionStatus;
+  /** @nullable */
+  redeemUntil: string | null;
+  /** @nullable */
+  endsAt: string | null;
+  agreement: AdoptionOffer;
+}
+
+export type GiftClaimInputFulfilment = typeof GiftClaimInputFulfilment[keyof typeof GiftClaimInputFulfilment];
+
+
+export const GiftClaimInputFulfilment = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+  'sale-settlement': 'sale-settlement',
+} as const;
+
+export interface GiftClaimInput {
+  /**
+     * @minLength 20
+     * @maxLength 250
+     */
+  code: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  fulfilment: GiftClaimInputFulfilment;
+  /** @maxLength 1000 */
+  deliveryAddress?: string;
+  acceptedTerms: boolean;
+}
+
+export type GiftClaim = GiftRedemption & {
+  recipientName: string;
+  fulfilment: string;
+  deliveryAddress: string;
+  claimedAt: string;
+};
 
 export type AdoptionPaymentSessionCurrency = typeof AdoptionPaymentSessionCurrency[keyof typeof AdoptionPaymentSessionCurrency];
 
@@ -1252,6 +1561,19 @@ export interface Readiness {
  * Request could not be completed
  */
 export type FailureResponse = Error;
+
+export type DownloadGiftBatchParams = {
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+from: number;
+/**
+ * @minimum 1
+ * @maximum 25
+ */
+count: number;
+};
 
 export type RequestFarmImageUpload201 = {
   id: string;

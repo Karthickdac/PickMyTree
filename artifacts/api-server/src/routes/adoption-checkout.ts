@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, adoptionOrders, razorpayTestOrders, workflowRecords } from "@workspace/db";
+import { db, adoptionOrders, razorpayTestOrders, giftOrders, workflowRecords } from "@workspace/db";
 import {
   GetAdoptionCheckoutParams, GetAdoptionCheckoutResponse, ReserveAdoptionBody, ReserveAdoptionResponse,
   GetAdoptionOrderParams, GetAdoptionOrderResponse, StartAdoptionPaymentParams, StartAdoptionPaymentResponse,
@@ -14,6 +14,7 @@ import { paymentAvailability, validSignature, verifyCheckoutSignature } from "..
 import { reserve, ownOrder, orderDTO, startPayment, checkPayment } from "../lib/platform/adoption-orders";
 import { testOffersForTree, checkTestPayment } from "../lib/platform/razorpay-test-orders";
 import { attachCertificateRoutes } from "../lib/platform/certificates/certificate-routes";
+import { checkGiftPayment } from "../lib/platform/gifts/payments";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -41,9 +42,13 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
       const p = parsed.data.payment.entity;
       const [order] = await db.select().from(adoptionOrders).where(eq(adoptionOrders.providerOrderId, p.order_id));
       if (order) await checkPayment(order, p.id);
-      else if (paymentAvailability().mode === "test") {
+      else {
+        const [gift] = await db.select().from(giftOrders).where(eq(giftOrders.providerOrderId, p.order_id));
+        if (gift) await checkGiftPayment(gift, p.id);
+        else if (paymentAvailability().mode === "test") {
         const [testOrder] = await db.select().from(razorpayTestOrders).where(eq(razorpayTestOrders.providerOrderId, p.order_id));
         if (testOrder) await checkTestPayment(testOrder, p.id);
+        }
       }
     }
   }

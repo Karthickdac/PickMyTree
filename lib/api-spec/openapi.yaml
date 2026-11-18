@@ -6,6 +6,188 @@ info:
 servers:
   - url: /api
 paths:
+  /v1/certificates/verify:
+    post:
+      operationId: verifyPurchaseCertificate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CertificateCodeInput" }
+      responses:
+        "200":
+          description: Privacy-safe certificate and purchase status; never payment or contact details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchaseVerification" }
+  /v1/public/gift-campaigns:
+    get:
+      operationId: getGiftCatalogue
+      responses:
+        "200":
+          description: Published gift schemes and current payment environment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftCatalogue" }
+  /v1/management/gift-campaigns:
+    get:
+      operationId: listGiftCampaigns
+      responses:
+        "200":
+          description: Staff gift campaigns including drafts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/GiftCampaign" } }
+    post:
+      operationId: createGiftCampaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftCampaignInput" }
+      responses:
+        "201":
+          description: Saved campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftCampaign" }
+  /v1/management/gift-campaigns/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateGiftCampaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftCampaignInput" }
+      responses:
+        "200":
+          description: Updated campaign; paid batches retain their saved terms
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftCampaign" }
+  /v1/gift-orders:
+    get:
+      operationId: listGiftOrders
+      responses:
+        "200":
+          description: Own bulk orders
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/GiftOrder" } }
+    post:
+      operationId: reserveGiftOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftOrderInput" }
+      responses:
+        "201":
+          description: Immutable priced batch with expiring inventory hold
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftOrder" }
+  /v1/gift-orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getGiftOrder
+      responses:
+        "200":
+          description: Own batch, captured-payment status and redemption counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftOrder" }
+  /v1/gift-orders/{id}/payment:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: startGiftPayment
+      responses:
+        "200":
+          description: Server-created Razorpay checkout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftPaymentSession" }
+  /v1/gift-orders/{id}/verify:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: verifyGiftPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionPaymentProof" }
+      responses:
+        "200":
+          description: Server-verified payment and durable issuance state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftOrder" }
+  /v1/gift-orders/{id}/certificates.pdf:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: from, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 500 } }
+      - { name: count, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 25 } }
+    get:
+      operationId: downloadGiftBatch
+      responses:
+        "200":
+          description: Print-ready certificates, one unique redeemable QR per page
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /v1/gifts/inspect:
+    post:
+      operationId: inspectGift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CertificateCodeInput" }
+      responses:
+        "200":
+          description: Gift terms and safe status; no purchaser or claimant contact details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftRedemption" }
+  /v1/gifts/redeem:
+    post:
+      operationId: redeemGift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftClaimInput" }
+      responses:
+        "200":
+          description: Single-use claim saved to verified recipient account, without a new charge
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftClaim" }
+  /v1/me/gifts:
+    get:
+      operationId: listMyGifts
+      responses:
+        "200":
+          description: Own claimed harvest entitlements and shared-tree memberships
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/GiftClaim" } }
+  /v1/me/gifts/{id}/certificate.pdf:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadClaimedGiftCertificate
+      responses:
+        "200":
+          description: Own personalised gift certificate with verification QR, not a reusable claim code
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
   /v1/management/adoption-readiness:
     get:
       operationId: getAdoptionReadiness
@@ -1271,6 +1453,11 @@ components:
       type: object
       required: [id, orderId, testOnly, adopterName, treeName, treeCode, schemeName, harvestBenefit, durationMonths, issuedAt, startsAt, endsAt]
       properties:
+        verificationUrl: { type: string }
+        certificateKind: { type: string, enum: [adoption, yield-gift, shared-tree-gift] }
+        giftTitle: { type: string }
+        giftMessage: { type: string }
+        redeemUntil: { type: ["string", "null"], format: date-time }
         id: { type: string }
         orderId: { type: string, format: uuid }
         testOnly: { type: boolean }
@@ -1286,6 +1473,160 @@ components:
         issuedAt: { type: string, format: date-time }
         startsAt: { type: ["string", "null"], format: date-time }
         endsAt: { type: ["string", "null"], format: date-time }
+    CertificateCodeInput:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 20, maxLength: 250 }
+    PurchaseVerification:
+      type: object
+      required: [status, testOnly, certificateId, kind, schemeName, benefit, treeCode, issuedAt, message]
+      properties:
+        status: { type: string, enum: [verified, test, unavailable] }
+        testOnly: { type: boolean }
+        certificateId: { type: ["string", "null"] }
+        kind: { type: string, enum: [adoption, yield-gift, shared-tree-gift] }
+        schemeName: { type: ["string", "null"] }
+        benefit: { type: ["string", "null"] }
+        treeCode: { type: ["string", "null"] }
+        issuedAt: { type: ["string", "null"], format: date-time }
+        message: { type: string }
+    GiftCampaignInput:
+      type: object
+      required: [schemeId, title, occasion, message, allocationMode, groupTreeId, minQuantity, maxQuantity, redemptionDays, published]
+      properties:
+        schemeId: { type: string, format: uuid }
+        title: { type: string, minLength: 2, maxLength: 100 }
+        occasion: { type: string, minLength: 2, maxLength: 60 }
+        message: { type: string, maxLength: 300 }
+        allocationMode: { type: string, enum: [yield-pool, shared-tree] }
+        groupTreeId: { type: ["string", "null"], format: uuid }
+        minQuantity: { type: integer, minimum: 1, maximum: 500 }
+        maxQuantity: { type: integer, minimum: 1, maximum: 500 }
+        redemptionDays: { type: integer, minimum: 1, maximum: 730 }
+        published: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    GiftCampaign:
+      allOf:
+        - { $ref: "#/components/schemas/GiftCampaignInput" }
+        - type: object
+          required: [id, version, schemeName, benefit, unitFeePaise, unitTaxPaise, durationMonths, availableQuantity, agreement, unavailableMessage]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+            schemeName: { type: string }
+            benefit: { type: string }
+            unitFeePaise: { type: integer }
+            unitTaxPaise: { type: integer }
+            durationMonths: { type: integer }
+            availableQuantity: { type: integer }
+            agreement: { anyOf: [{ $ref: "#/components/schemas/AdoptionOffer" }, { type: "null" }] }
+            unavailableMessage: { type: ["string", "null"] }
+    GiftCatalogue:
+      type: object
+      required: [campaigns, testOnly, paymentAvailable, printingReady]
+      properties:
+        campaigns: { type: array, items: { $ref: "#/components/schemas/GiftCampaign" } }
+        testOnly: { type: boolean }
+        paymentAvailable: { type: boolean }
+        printingReady: { type: boolean }
+    GiftOrderInput:
+      type: object
+      additionalProperties: false
+      required: [campaignId, campaignVersion, schemeVersion, quantity, name, occasion, message, acceptedTerms, idempotencyKey]
+      properties:
+        campaignId: { type: string, format: uuid }
+        campaignVersion: { type: integer, minimum: 1 }
+        schemeVersion: { type: integer, minimum: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 500 }
+        name: { type: string, minLength: 2, maxLength: 100 }
+        occasion: { type: string, minLength: 2, maxLength: 60 }
+        message: { type: string, maxLength: 300 }
+        acceptedTerms: { type: boolean }
+        idempotencyKey: { type: string, format: uuid }
+    GiftCertificateStatus:
+      type: object
+      required: [id, number, sequence, status, claimedAt]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        sequence: { type: integer }
+        status: { type: string, enum: [awaiting-payment, unclaimed, claimed, expired, unavailable] }
+        claimedAt: { type: ["string", "null"], format: date-time }
+    GiftOrder:
+      type: object
+      required: [id, title, occasion, message, allocationMode, groupTreeCode, schemeName, benefit, quantity, unitFeePaise, unitTaxPaise, totalPaise, testOnly, status, expiresAt, paidAt, endsAt, redeemUntil, createdAt, agreement, certificates]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        occasion: { type: string }
+        message: { type: string }
+        allocationMode: { type: string, enum: [yield-pool, shared-tree] }
+        groupTreeCode: { type: ["string", "null"] }
+        schemeName: { type: string }
+        benefit: { type: string }
+        quantity: { type: integer }
+        unitFeePaise: { type: integer }
+        unitTaxPaise: { type: integer }
+        totalPaise: { type: integer }
+        testOnly: { type: boolean }
+        status: { type: string, enum: [reserved, creating-payment, payment-pending, active, expired, payment-review, revoked] }
+        expiresAt: { type: string, format: date-time }
+        paidAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        redeemUntil: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        agreement: { $ref: "#/components/schemas/AdoptionOffer" }
+        certificates: { type: array, items: { $ref: "#/components/schemas/GiftCertificateStatus" } }
+    GiftPaymentSession:
+      type: object
+      required: [keyId, providerOrderId, amount, currency, name, contact, order]
+      properties:
+        keyId: { type: string }
+        providerOrderId: { type: string }
+        amount: { type: integer }
+        currency: { type: string, enum: [INR] }
+        name: { type: string }
+        contact: { type: string }
+        order: { $ref: "#/components/schemas/GiftOrder" }
+    GiftRedemption:
+      type: object
+      required: [id, number, title, occasion, message, allocationMode, groupTreeCode, benefit, testOnly, status, redeemUntil, endsAt, agreement]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        title: { type: string }
+        occasion: { type: string }
+        message: { type: string }
+        allocationMode: { type: string, enum: [yield-pool, shared-tree] }
+        groupTreeCode: { type: ["string", "null"] }
+        benefit: { type: string }
+        testOnly: { type: boolean }
+        status: { type: string, enum: [awaiting-payment, unclaimed, claimed, expired, unavailable] }
+        redeemUntil: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        agreement: { $ref: "#/components/schemas/AdoptionOffer" }
+    GiftClaimInput:
+      type: object
+      additionalProperties: false
+      required: [code, name, fulfilment, acceptedTerms]
+      properties:
+        code: { type: string, minLength: 20, maxLength: 250 }
+        name: { type: string, minLength: 2, maxLength: 100 }
+        fulfilment: { type: string, enum: [pickup, delivery, sale-settlement] }
+        deliveryAddress: { type: string, maxLength: 1000 }
+        acceptedTerms: { type: boolean }
+    GiftClaim:
+      allOf:
+        - { $ref: "#/components/schemas/GiftRedemption" }
+        - type: object
+          required: [recipientName, fulfilment, deliveryAddress, claimedAt]
+          properties:
+            recipientName: { type: string }
+            fulfilment: { type: string }
+            deliveryAddress: { type: string }
+            claimedAt: { type: string, format: date-time }
     AdoptionPaymentSession:
       type: object
       required: [keyId, providerOrderId, amount, currency, name, contact, order]

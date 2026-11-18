@@ -3,13 +3,14 @@ import { GetAdoptionCertificateResponse } from "@workspace/api-zod";
 import { ownOrder } from "../adoption-orders";
 import { ownTestOrder } from "../razorpay-test-orders";
 import { PlatformError } from "../access";
+import { verificationUrl } from "./qr-codes";
 
-export type CertificateData = z.infer<typeof GetAdoptionCertificateResponse>;
+export type CertificateData = z.infer<typeof GetAdoptionCertificateResponse> & { giftRedeemable?: boolean };
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value : null;
 
 // Certificates are derived from the saved payment/agreement snapshot, never
 // client input or an editable profile. Repeated downloads retain the same ID.
-export async function readCertificate(orderId: string, customerId: string, testTable: boolean): Promise<CertificateData> {
+export async function readCertificate(orderId: string, customerId: string, testTable: boolean, includeLink = true): Promise<CertificateData> {
   const row = testTable ? await ownTestOrder(orderId, customerId) : await ownOrder(orderId, customerId);
   const testOnly = testTable || ("mode" in row && row.mode === "test");
   const issuedAt = "completedAt" in row ? row.completedAt : row.activatedAt;
@@ -19,6 +20,8 @@ export async function readCertificate(orderId: string, customerId: string, testT
   }
   const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Kolkata" }).format(issuedAt);
   return GetAdoptionCertificateResponse.parse({
+    ...(includeLink ? { verificationUrl: await verificationUrl(testTable ? "t" : "a", row.id, testOnly) } : {}),
+    certificateKind: "adoption",
     id: `PMT-${testOnly ? "TEST-" : ""}${year}-${row.id.replaceAll("-", "").toUpperCase()}`,
     orderId: row.id, testOnly, adopterName: row.customerName,
     treeName: row.treeSnapshot.name, treeCode: row.treeSnapshot.treeCode,

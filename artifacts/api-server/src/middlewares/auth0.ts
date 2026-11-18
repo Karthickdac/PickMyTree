@@ -38,7 +38,8 @@ export function safeAuthReturnTo(raw: unknown) {
     const url = new URL(raw, settings.baseURL);
     if (url.origin !== settings.baseURL || url.hash) return "/portal";
     if (url.pathname === "/manage/adoption-readiness") return url.pathname;
-    if (/^\/(?:checkout|adoption-orders|payment-tests)\/[a-f0-9-]{36}$/i.test(url.pathname)) {
+    if (["/redeem", "/gift", "/gift-orders", "/portal/gifts"].includes(url.pathname)) return url.pathname;
+    if (/^\/(?:checkout|adoption-orders|payment-tests|gift-orders)\/[a-f0-9-]{36}$/i.test(url.pathname)) {
       const offer = url.searchParams.get("offer");
       return url.pathname + (offer && /^[a-f0-9-]{36}$/i.test(offer) ? `?offer=${offer}` : "");
     }

@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db, workflowRecords, adoptionApprovals, adoptionOrders, catalogueImages, type WorkflowRecord, type AdoptionApproval } from "@workspace/db";
+import { db, workflowRecords, adoptionApprovals, adoptionOrders, catalogueImages, giftAllocations, giftOrders, type WorkflowRecord, type AdoptionApproval } from "@workspace/db";
 import { CreateManagedSchemeBody } from "@workspace/api-zod";
 import { validateSchemeConfiguration } from "./schemes";
 
@@ -80,6 +80,17 @@ export async function treeOffers(tree: WorkflowRecord, reader: Reader = db) {
 export async function capacityUsed(treeId: string, mode: string, reader: Reader = db, excludeId?: string) {
   const orders = await reader.select().from(adoptionOrders).where(and(eq(adoptionOrders.treeId, treeId), eq(adoptionOrders.mode, mode)));
   const now = Date.now();
-  return orders.filter(o => o.id !== excludeId && ((o.state === "active" && (!o.endsAt || o.endsAt.valueOf() > now)) ||
-    (["reserved", "creating-payment", "payment-pending"].includes(o.state) && o.expiresAt.valueOf() > now)));
+  const normal = orders.filter(o => o.id !== excludeId && ((o.state === "active" && (!o.endsAt || o.endsAt.valueOf() > now)) ||
+    (["reserved", "creating-payment", "payment-pending"].includes(o.state) && o.expiresAt.valueOf() > now)))
+    .map(o => ({ id: o.id, approvalId: o.approvalId as string | null, capacityBps: o.capacityBps, slots: 1 }));
+  // Bulk guests receive yield entitlements, not adoption-order rows. Their
+  // backing group allocation still consumes the same real harvest capacity.
+  if (mode !== "live") return normal;
+  const batches = await reader.select({ allocation: giftAllocations, order: giftOrders })
+    .from(giftAllocations).innerJoin(giftOrders, eq(giftAllocations.orderId, giftOrders.id))
+    .where(and(eq(giftAllocations.treeId, treeId), eq(giftOrders.mode, "live")));
+  return [...normal, ...batches.filter(({ order: o }) =>
+    (o.state === "active" && !!o.endsAt && o.endsAt.valueOf() > now) ||
+    (["reserved", "creating-payment", "payment-pending"].includes(o.state) && o.expiresAt.valueOf() > now))
+    .map(({ allocation: a, order: o }) => ({ id: `gift:${o.id}`, approvalId: a.approvalId, capacityBps: a.capacityBps, slots: a.slots }))];
 }

@@ -12,7 +12,7 @@ import NotFound from '@/pages/not-found';
 import HomePage from '@/pages/home';
 import { AdoptPage, TreeDetailPage } from '@/pages/adopt';
 import {
-  ArticlePage, ContactPage, CorporatePage, FaqPage, FarmsPage, GiftPage, HowItWorksPage, LearnPage, LegalPage, NourishPage, PassportPage, TransparencyPage,
+  ArticlePage, ContactPage, CorporatePage, FaqPage, FarmsPage, HowItWorksPage, LearnPage, LegalPage, NourishPage, PassportPage, TransparencyPage,
 } from '@/pages/info';
 import SignInPage from '@/pages/sign-in';
 import PortalPage from '@/pages/portal';
@@ -24,6 +24,9 @@ import { AdoptionOrderPage, CheckoutPage } from '@/pages/checkout';
 import AccessPage from '@/pages/access';
 import PrivatePassportPage from '@/pages/private-passport';
 import ReportsPage from '@/pages/reports';
+import { GiftCataloguePage, GiftOrderPage, GiftOrdersPage } from '@/pages/gift';
+import { RedeemPage, VerifyPage } from '@/pages/redeem';
+import ManageGiftsPage from '@/pages/manage-gifts';
 import { basePath, errorStatus } from '@/lib/brand';
 
 const queryClient = new QueryClient({
@@ -69,7 +72,11 @@ function Router() {
         <Route path="/learn"><Public><LearnPage /></Public></Route>
         <Route path="/learn/:id"><Public><ArticlePage /></Public></Route>
         <Route path="/nourish"><Public><NourishPage /></Public></Route>
-        <Route path="/gift"><Public><GiftPage /></Public></Route>
+        <Route path="/gift"><Public><GiftCataloguePage /></Public></Route>
+        <Route path="/gift-orders"><Public><RequireSession><GiftOrdersPage /></RequireSession></Public></Route>
+        <Route path="/gift-orders/:id"><Public><RequireSession><GiftOrderPage /></RequireSession></Public></Route>
+        <Route path="/redeem"><Public><RedeemPage /></Public></Route>
+        <Route path="/verify"><Public><VerifyPage /></Public></Route>
         <Route path="/corporate-gifting"><Public><CorporatePage /></Public></Route>
         <Route path="/faq"><Public><FaqPage /></Public></Route>
         <Route path="/contact"><Public><ContactPage /></Public></Route>
@@ -89,6 +96,7 @@ function Router() {
         <Route path="/manage/farms/:id"><RequireSession><ManageFarmDetailPage /></RequireSession></Route>
         <Route path="/manage/adoption-readiness"><RequireSession><AdoptionReadinessPage /></RequireSession></Route>
         <Route path="/manage/access"><RequireSession><AccessPage /></RequireSession></Route>
+        <Route path="/manage/gifts"><RequireSession><ManageGiftsPage /></RequireSession></Route>
         <Route path="/manage/reports"><RequireSession><ReportsPage /></RequireSession></Route>
         <Route path="/checkout/:treeId"><Public><CheckoutPage /></Public></Route>
         <Route path="/adoption-orders/:id"><Public><RequireSession><AdoptionOrderPage /></RequireSession></Public></Route>

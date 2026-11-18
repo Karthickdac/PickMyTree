@@ -38,9 +38,11 @@ import type {
   AdoptionReservationInput,
   Article,
   CatalogueImage,
+  CertificateCodeInput,
   Confirmation,
   CurrentUser,
   Dashboard,
+  DownloadGiftBatchParams,
   EnquiryInput,
   FailureResponse,
   Farm,
@@ -48,6 +50,15 @@ import type {
   FarmEditorUpdate,
   FarmImageUploadInput,
   GetOperationsReportParams,
+  GiftCampaign,
+  GiftCampaignInput,
+  GiftCatalogue,
+  GiftClaim,
+  GiftClaimInput,
+  GiftOrder,
+  GiftOrderInput,
+  GiftPaymentSession,
+  GiftRedemption,
   HealthStatus,
   ListAccessAuditParams,
   ListAccessUsersParams,
@@ -70,6 +81,7 @@ import type {
   PrivatePassport,
   ProfileInput,
   PublishedPlan,
+  PurchaseVerification,
   Readiness,
   RecordInput,
   RecordPage,
@@ -116,6 +128,1330 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getVerifyPurchaseCertificateUrl = () => {
+
+
+
+
+  return `/api/v1/certificates/verify`
+}
+
+export const verifyPurchaseCertificate = async (certificateCodeInput: CertificateCodeInput, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseVerification> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PurchaseVerification>(getVerifyPurchaseCertificateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(certificateCodeInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyPurchaseCertificateMutationKey = () => ['verifyPurchaseCertificate'] as const;
+
+export const getVerifyPurchaseCertificateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPurchaseCertificate>>, TError,VerifyPurchaseCertificateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyPurchaseCertificate>>, TError,VerifyPurchaseCertificateMutationVariables, TContext> => {
+
+const mutationKey = getVerifyPurchaseCertificateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyPurchaseCertificate>>, VerifyPurchaseCertificateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyPurchaseCertificate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyPurchaseCertificateMutationResult = NonNullable<Awaited<ReturnType<typeof verifyPurchaseCertificate>>>
+    export type VerifyPurchaseCertificateMutationBody = BodyType<CertificateCodeInput>
+    export type VerifyPurchaseCertificateMutationError = ErrorType<unknown>
+    export type VerifyPurchaseCertificateMutationVariables = {data: BodyType<CertificateCodeInput>}
+
+    export const useVerifyPurchaseCertificate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyPurchaseCertificate>>, TError,VerifyPurchaseCertificateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyPurchaseCertificate>>,
+        TError,
+        VerifyPurchaseCertificateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyPurchaseCertificateMutationOptions(options), queryClient);
+    }
+
+export const getGetGiftCatalogueUrl = () => {
+
+
+
+
+  return `/api/v1/public/gift-campaigns`
+}
+
+export const getGiftCatalogue = async ( options?: Parameters<typeof customFetch>[1]): Promise<GiftCatalogue> => {
+
+  return customFetch<GiftCatalogue>(getGetGiftCatalogueUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGiftCatalogueQueryKey = () => {
+    return [
+    `/api/v1/public/gift-campaigns`
+    ] as const;
+    }
+
+
+export const getGetGiftCatalogueQueryOptions = <TData = Awaited<ReturnType<typeof getGiftCatalogue>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGiftCatalogueQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGiftCatalogue>>> = ({ signal }) => getGiftCatalogue({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetGiftCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof getGiftCatalogue>>>
+export type GetGiftCatalogueQueryError = ErrorType<unknown>
+
+
+export function useGetGiftCatalogue<TData = Awaited<ReturnType<typeof getGiftCatalogue>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGiftCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof getGiftCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGiftCatalogue<TData = Awaited<ReturnType<typeof getGiftCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGiftCatalogue>>,
+          TError,
+          Awaited<ReturnType<typeof getGiftCatalogue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGiftCatalogue<TData = Awaited<ReturnType<typeof getGiftCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetGiftCatalogue<TData = Awaited<ReturnType<typeof getGiftCatalogue>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftCatalogue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetGiftCatalogueQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListGiftCampaignsUrl = () => {
+
+
+
+
+  return `/api/v1/management/gift-campaigns`
+}
+
+export const listGiftCampaigns = async ( options?: Parameters<typeof customFetch>[1]): Promise<GiftCampaign[]> => {
+
+  return customFetch<GiftCampaign[]>(getListGiftCampaignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGiftCampaignsQueryKey = () => {
+    return [
+    `/api/v1/management/gift-campaigns`
+    ] as const;
+    }
+
+
+export const getListGiftCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listGiftCampaigns>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGiftCampaignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGiftCampaigns>>> = ({ signal }) => listGiftCampaigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListGiftCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listGiftCampaigns>>>
+export type ListGiftCampaignsQueryError = ErrorType<unknown>
+
+
+export function useListGiftCampaigns<TData = Awaited<ReturnType<typeof listGiftCampaigns>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGiftCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listGiftCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGiftCampaigns<TData = Awaited<ReturnType<typeof listGiftCampaigns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGiftCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof listGiftCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGiftCampaigns<TData = Awaited<ReturnType<typeof listGiftCampaigns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListGiftCampaigns<TData = Awaited<ReturnType<typeof listGiftCampaigns>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListGiftCampaignsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateGiftCampaignUrl = () => {
+
+
+
+
+  return `/api/v1/management/gift-campaigns`
+}
+
+export const createGiftCampaign = async (giftCampaignInput: GiftCampaignInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftCampaign>(getCreateGiftCampaignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getCreateGiftCampaignMutationKey = () => ['createGiftCampaign'] as const;
+
+export const getCreateGiftCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGiftCampaign>>, TError,CreateGiftCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGiftCampaign>>, TError,CreateGiftCampaignMutationVariables, TContext> => {
+
+const mutationKey = getCreateGiftCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGiftCampaign>>, CreateGiftCampaignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGiftCampaign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGiftCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof createGiftCampaign>>>
+    export type CreateGiftCampaignMutationBody = BodyType<GiftCampaignInput>
+    export type CreateGiftCampaignMutationError = ErrorType<unknown>
+    export type CreateGiftCampaignMutationVariables = {data: BodyType<GiftCampaignInput>}
+
+    export const useCreateGiftCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGiftCampaign>>, TError,CreateGiftCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createGiftCampaign>>,
+        TError,
+        CreateGiftCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateGiftCampaignMutationOptions(options), queryClient);
+    }
+
+export const getUpdateGiftCampaignUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/management/gift-campaigns/${id}`
+}
+
+export const updateGiftCampaign = async (id: string,
+    giftCampaignInput: GiftCampaignInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftCampaign> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftCampaign>(getUpdateGiftCampaignUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateGiftCampaignMutationKey = () => ['updateGiftCampaign'] as const;
+
+export const getUpdateGiftCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftCampaign>>, TError,UpdateGiftCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGiftCampaign>>, TError,UpdateGiftCampaignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateGiftCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGiftCampaign>>, UpdateGiftCampaignMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateGiftCampaign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGiftCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateGiftCampaign>>>
+    export type UpdateGiftCampaignMutationBody = BodyType<GiftCampaignInput>
+    export type UpdateGiftCampaignMutationError = ErrorType<unknown>
+    export type UpdateGiftCampaignMutationVariables = {id: string;data: BodyType<GiftCampaignInput>}
+
+    export const useUpdateGiftCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftCampaign>>, TError,UpdateGiftCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateGiftCampaign>>,
+        TError,
+        UpdateGiftCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateGiftCampaignMutationOptions(options), queryClient);
+    }
+
+export const getListGiftOrdersUrl = () => {
+
+
+
+
+  return `/api/v1/gift-orders`
+}
+
+export const listGiftOrders = async ( options?: Parameters<typeof customFetch>[1]): Promise<GiftOrder[]> => {
+
+  return customFetch<GiftOrder[]>(getListGiftOrdersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGiftOrdersQueryKey = () => {
+    return [
+    `/api/v1/gift-orders`
+    ] as const;
+    }
+
+
+export const getListGiftOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listGiftOrders>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGiftOrdersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGiftOrders>>> = ({ signal }) => listGiftOrders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListGiftOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listGiftOrders>>>
+export type ListGiftOrdersQueryError = ErrorType<unknown>
+
+
+export function useListGiftOrders<TData = Awaited<ReturnType<typeof listGiftOrders>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGiftOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listGiftOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGiftOrders<TData = Awaited<ReturnType<typeof listGiftOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGiftOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listGiftOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGiftOrders<TData = Awaited<ReturnType<typeof listGiftOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListGiftOrders<TData = Awaited<ReturnType<typeof listGiftOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGiftOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListGiftOrdersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReserveGiftOrderUrl = () => {
+
+
+
+
+  return `/api/v1/gift-orders`
+}
+
+export const reserveGiftOrder = async (giftOrderInput: GiftOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftOrder>(getReserveGiftOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReserveGiftOrderMutationKey = () => ['reserveGiftOrder'] as const;
+
+export const getReserveGiftOrderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reserveGiftOrder>>, TError,ReserveGiftOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reserveGiftOrder>>, TError,ReserveGiftOrderMutationVariables, TContext> => {
+
+const mutationKey = getReserveGiftOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reserveGiftOrder>>, ReserveGiftOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reserveGiftOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReserveGiftOrderMutationResult = NonNullable<Awaited<ReturnType<typeof reserveGiftOrder>>>
+    export type ReserveGiftOrderMutationBody = BodyType<GiftOrderInput>
+    export type ReserveGiftOrderMutationError = ErrorType<unknown>
+    export type ReserveGiftOrderMutationVariables = {data: BodyType<GiftOrderInput>}
+
+    export const useReserveGiftOrder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reserveGiftOrder>>, TError,ReserveGiftOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reserveGiftOrder>>,
+        TError,
+        ReserveGiftOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReserveGiftOrderMutationOptions(options), queryClient);
+    }
+
+export const getGetGiftOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/gift-orders/${id}`
+}
+
+export const getGiftOrder = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<GiftOrder> => {
+
+  return customFetch<GiftOrder>(getGetGiftOrderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGiftOrderQueryKey = (id: string,) => {
+    return [
+    `/api/v1/gift-orders/${id}`
+    ] as const;
+    }
+
+
+export const getGetGiftOrderQueryOptions = <TData = Awaited<ReturnType<typeof getGiftOrder>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGiftOrderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGiftOrder>>> = ({ signal }) => getGiftOrder(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetGiftOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getGiftOrder>>>
+export type GetGiftOrderQueryError = ErrorType<unknown>
+
+
+export function useGetGiftOrder<TData = Awaited<ReturnType<typeof getGiftOrder>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGiftOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getGiftOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGiftOrder<TData = Awaited<ReturnType<typeof getGiftOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGiftOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getGiftOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGiftOrder<TData = Awaited<ReturnType<typeof getGiftOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetGiftOrder<TData = Awaited<ReturnType<typeof getGiftOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGiftOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetGiftOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartGiftPaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/gift-orders/${id}/payment`
+}
+
+export const startGiftPayment = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<GiftPaymentSession> => {
+
+  return customFetch<GiftPaymentSession>(getStartGiftPaymentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartGiftPaymentMutationKey = () => ['startGiftPayment'] as const;
+
+export const getStartGiftPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGiftPayment>>, TError,StartGiftPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startGiftPayment>>, TError,StartGiftPaymentMutationVariables, TContext> => {
+
+const mutationKey = getStartGiftPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startGiftPayment>>, StartGiftPaymentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  startGiftPayment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartGiftPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof startGiftPayment>>>
+
+    export type StartGiftPaymentMutationError = ErrorType<unknown>
+    export type StartGiftPaymentMutationVariables = {id: string}
+
+    export const useStartGiftPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGiftPayment>>, TError,StartGiftPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startGiftPayment>>,
+        TError,
+        StartGiftPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartGiftPaymentMutationOptions(options), queryClient);
+    }
+
+export const getVerifyGiftPaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/gift-orders/${id}/verify`
+}
+
+export const verifyGiftPayment = async (id: string,
+    adoptionPaymentProof: AdoptionPaymentProof, options?: Parameters<typeof customFetch>[1]): Promise<GiftOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftOrder>(getVerifyGiftPaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionPaymentProof)
+  }
+);}
+
+
+
+
+
+export const getVerifyGiftPaymentMutationKey = () => ['verifyGiftPayment'] as const;
+
+export const getVerifyGiftPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyGiftPayment>>, TError,VerifyGiftPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyGiftPayment>>, TError,VerifyGiftPaymentMutationVariables, TContext> => {
+
+const mutationKey = getVerifyGiftPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyGiftPayment>>, VerifyGiftPaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  verifyGiftPayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyGiftPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof verifyGiftPayment>>>
+    export type VerifyGiftPaymentMutationBody = BodyType<AdoptionPaymentProof>
+    export type VerifyGiftPaymentMutationError = ErrorType<unknown>
+    export type VerifyGiftPaymentMutationVariables = {id: string;data: BodyType<AdoptionPaymentProof>}
+
+    export const useVerifyGiftPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyGiftPayment>>, TError,VerifyGiftPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyGiftPayment>>,
+        TError,
+        VerifyGiftPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyGiftPaymentMutationOptions(options), queryClient);
+    }
+
+export const getDownloadGiftBatchUrl = (id: string,
+    params: DownloadGiftBatchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/gift-orders/${id}/certificates.pdf?${stringifiedParams}` : `/api/v1/gift-orders/${id}/certificates.pdf`
+}
+
+export const downloadGiftBatch = async (id: string,
+    params: DownloadGiftBatchParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadGiftBatchUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadGiftBatchQueryKey = (id: string,
+    params?: DownloadGiftBatchParams,) => {
+    return [
+    `/api/v1/gift-orders/${id}/certificates.pdf`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getDownloadGiftBatchQueryOptions = <TData = Awaited<ReturnType<typeof downloadGiftBatch>>, TError = ErrorType<unknown>>(id: string,
+    params: DownloadGiftBatchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadGiftBatchQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadGiftBatch>>> = ({ signal }) => downloadGiftBatch(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadGiftBatchQueryResult = NonNullable<Awaited<ReturnType<typeof downloadGiftBatch>>>
+export type DownloadGiftBatchQueryError = ErrorType<unknown>
+
+
+export function useDownloadGiftBatch<TData = Awaited<ReturnType<typeof downloadGiftBatch>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: DownloadGiftBatchParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadGiftBatch>>,
+          TError,
+          Awaited<ReturnType<typeof downloadGiftBatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadGiftBatch<TData = Awaited<ReturnType<typeof downloadGiftBatch>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: DownloadGiftBatchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadGiftBatch>>,
+          TError,
+          Awaited<ReturnType<typeof downloadGiftBatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadGiftBatch<TData = Awaited<ReturnType<typeof downloadGiftBatch>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: DownloadGiftBatchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadGiftBatch<TData = Awaited<ReturnType<typeof downloadGiftBatch>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: DownloadGiftBatchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadGiftBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadGiftBatchQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInspectGiftUrl = () => {
+
+
+
+
+  return `/api/v1/gifts/inspect`
+}
+
+export const inspectGift = async (certificateCodeInput: CertificateCodeInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftRedemption> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftRedemption>(getInspectGiftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(certificateCodeInput)
+  }
+);}
+
+
+
+
+
+export const getInspectGiftMutationKey = () => ['inspectGift'] as const;
+
+export const getInspectGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inspectGift>>, TError,InspectGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inspectGift>>, TError,InspectGiftMutationVariables, TContext> => {
+
+const mutationKey = getInspectGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inspectGift>>, InspectGiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inspectGift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InspectGiftMutationResult = NonNullable<Awaited<ReturnType<typeof inspectGift>>>
+    export type InspectGiftMutationBody = BodyType<CertificateCodeInput>
+    export type InspectGiftMutationError = ErrorType<unknown>
+    export type InspectGiftMutationVariables = {data: BodyType<CertificateCodeInput>}
+
+    export const useInspectGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inspectGift>>, TError,InspectGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inspectGift>>,
+        TError,
+        InspectGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInspectGiftMutationOptions(options), queryClient);
+    }
+
+export const getRedeemGiftUrl = () => {
+
+
+
+
+  return `/api/v1/gifts/redeem`
+}
+
+export const redeemGift = async (giftClaimInput: GiftClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftClaim> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftClaim>(getRedeemGiftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftClaimInput)
+  }
+);}
+
+
+
+
+
+export const getRedeemGiftMutationKey = () => ['redeemGift'] as const;
+
+export const getRedeemGiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext> => {
+
+const mutationKey = getRedeemGiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemGift>>, RedeemGiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  redeemGift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeemGiftMutationResult = NonNullable<Awaited<ReturnType<typeof redeemGift>>>
+    export type RedeemGiftMutationBody = BodyType<GiftClaimInput>
+    export type RedeemGiftMutationError = ErrorType<unknown>
+    export type RedeemGiftMutationVariables = {data: BodyType<GiftClaimInput>}
+
+    export const useRedeemGift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemGift>>, TError,RedeemGiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof redeemGift>>,
+        TError,
+        RedeemGiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRedeemGiftMutationOptions(options), queryClient);
+    }
+
+export const getListMyGiftsUrl = () => {
+
+
+
+
+  return `/api/v1/me/gifts`
+}
+
+export const listMyGifts = async ( options?: Parameters<typeof customFetch>[1]): Promise<GiftClaim[]> => {
+
+  return customFetch<GiftClaim[]>(getListMyGiftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyGiftsQueryKey = () => {
+    return [
+    `/api/v1/me/gifts`
+    ] as const;
+    }
+
+
+export const getListMyGiftsQueryOptions = <TData = Awaited<ReturnType<typeof listMyGifts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyGiftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyGifts>>> = ({ signal }) => listMyGifts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyGiftsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyGifts>>>
+export type ListMyGiftsQueryError = ErrorType<unknown>
+
+
+export function useListMyGifts<TData = Awaited<ReturnType<typeof listMyGifts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyGifts<TData = Awaited<ReturnType<typeof listMyGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyGifts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyGifts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyGifts<TData = Awaited<ReturnType<typeof listMyGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyGifts<TData = Awaited<ReturnType<typeof listMyGifts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyGifts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyGiftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDownloadClaimedGiftCertificateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/gifts/${id}/certificate.pdf`
+}
+
+export const downloadClaimedGiftCertificate = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadClaimedGiftCertificateUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadClaimedGiftCertificateQueryKey = (id: string,) => {
+    return [
+    `/api/v1/me/gifts/${id}/certificate.pdf`
+    ] as const;
+    }
+
+
+export const getDownloadClaimedGiftCertificateQueryOptions = <TData = Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadClaimedGiftCertificateQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>> = ({ signal }) => downloadClaimedGiftCertificate(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadClaimedGiftCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>>
+export type DownloadClaimedGiftCertificateQueryError = ErrorType<unknown>
+
+
+export function useDownloadClaimedGiftCertificate<TData = Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadClaimedGiftCertificate<TData = Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadClaimedGiftCertificate<TData = Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadClaimedGiftCertificate<TData = Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadClaimedGiftCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadClaimedGiftCertificateQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAdoptionReadinessUrl = () => {
 

@@ -265,7 +265,9 @@ export function CorporatePage() {
   return (
     <>
       <PageHero eyebrow="Corporate gifting" title={<>Gifts your team will <em className="text-harvest">actually follow</em>.</>}
-        lede="Bulk adoptions with recipient pages, co-branded certificates and corporate invoicing. Quoted individually against real verified inventory." />
+        lede="Bulk adoptions with recipient pages, co-branded certificates and corporate invoicing. Quoted individually against real verified inventory.">
+        <Link href="/gift" className="inline-flex items-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory" data-testid="link-bulk-gift-order">Order up to 500 harvest gifts online</Link>
+      </PageHero>
       <Section>
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">

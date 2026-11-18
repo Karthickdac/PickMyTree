@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Briefcase, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
+import { Bell, Briefcase, Gift, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
 import {
   getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey, useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
   type PlatformRecord, type ProfileInput,
@@ -22,6 +22,7 @@ import { canManageFarms } from '@/lib/manage';
 import NotFound from '@/pages/not-found';
 import { SupportDesk } from '@/components/support/support-desk';
 import { NotificationsInbox } from '@/components/notifications-inbox';
+import { MyGifts } from '@/components/gift/my-gifts';
 
 const NAV: NavItem[] = [
   { href: '/portal', label: 'Overview', icon: Home },
@@ -29,6 +30,7 @@ const NAV: NavItem[] = [
   { href: '/portal/adoptions', label: 'Adoptions', icon: Sprout },
   { href: '/portal/harvest', label: 'Harvest', icon: Wheat },
   { href: '/portal/orders', label: 'Orders', icon: Package },
+  { href: '/portal/gifts', label: 'Gifts', icon: Gift },
   { href: '/portal/notifications', label: 'Notifications', icon: Bell },
   { href: '/portal/support', label: 'Support', icon: LifeBuoy },
   { href: '/portal/profile', label: 'Profile', icon: User },
@@ -198,6 +200,7 @@ export default function PortalPage() {
   let body;
   switch (section) {
     case undefined: body = <Overview name={name} />; break;
+    case 'gifts': body = <><AppHeading eyebrow="Harvest gifts" title="Gifts you have claimed"><Link href="/redeem" className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald" data-testid="link-redeem">Redeem a gift</Link><Link href="/gift-orders" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-gift-orders">Gifts I ordered</Link></AppHeading><MyGifts /></>; break;
     case 'trees': case 'adoptions': case 'harvest': case 'orders': body = <DashboardList section={section} />; break;
     case 'notifications': body = <NotificationsInbox />; break;
     case 'support': body = <SupportDesk mode="customer" header={actions => <AppHeading eyebrow="Help" title="Your support cases">{actions}</AppHeading>} />; break;

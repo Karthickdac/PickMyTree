@@ -86,3 +86,9 @@ Provide a premium and elegant Tree Adoption Certificate after successful payment
 **Why:** The user asked: "once payment success, we need to provide the premium and elegant Tree Adoption Certificate".
 
 **How to apply:** Make the certificate available from the verified payment confirmation and on later visits. Keep test certificates clearly distinguished from actual adoptions.
+
+Bulk wedding return gifts provide scheme-based yield entitlements or membership in a shared-tree group, not a separate tree for every recipient.
+
+**Why:** The user clarified: "for the bulk wedding return gifts ,we wont be able to allocate a individual tree,instead we'll allocate the yields to customer as per the plan or will group the users for particular tree". This supersedes the earlier preassigned-individual-tree choice.
+
+**How to apply:** Let staff configure yield-pool or shared-tree gifting against the scheme's benefits. Each certificate needs its own single-use redemption QR, but claiming it must not falsely create an exclusive tree adoption.

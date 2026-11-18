@@ -19,6 +19,7 @@ import { errorMessage, formatDate, formatPaise, humanize, useSeo } from '@/lib/b
 const nav: NavItem[] = [
   { href: '/manage/farms', label: 'Farms & trees', icon: Tractor },
   { href: '/manage/schemes', label: 'Customize schemes', icon: Leaf },
+  { href: '/manage/gifts', label: 'Gift campaigns', icon: Leaf },
   { href: '/manage/adoption-readiness', label: 'Adoption readiness', icon: ShieldCheck },
   { href: '/workspace', label: 'Operations workspace', icon: ClipboardList },
 ];

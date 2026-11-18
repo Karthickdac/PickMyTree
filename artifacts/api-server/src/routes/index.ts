@@ -13,10 +13,12 @@ import customerServiceRouter from "./customer-service";
 import accessManagementRouter from "./access-management";
 import passportRouter from "./passport";
 import operationsReportsRouter from "./operations-reports";
+import treeGiftsRouter from "./tree-gifts";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(treeGiftsRouter);
 router.use(publicRouter);
 router.use(accountRouter);
 router.use(customerServiceRouter);

@@ -12,7 +12,7 @@ const NAV = [
   { href: '/adopt', label: 'Trees' },
   { href: '/farms', label: 'Farms' },
   { href: '/how-it-works', label: 'How it works' },
-  { href: '/gift', label: 'Gift' },
+  { href: '/gift', label: 'Gifts' },
 ];
 const MORE = [
   { href: '/tree-passport', label: 'Tree Passport' },
@@ -115,7 +115,7 @@ function Footer() {
   const cols = [
     { title: 'Adopt', links: [['/adopt', 'Catalogue'], ['/how-it-works', 'How it works'], ['/tree-passport', 'Tree Passport'], ['/nourish', 'Nourish (optional)']] },
     { title: 'Trust', links: [['/farms', 'Farms'], ['/transparency', 'Transparency Centre'], ['/learn', 'Learn agriculture'], ['/faq', 'Questions'], ['/manage/farms', 'Farm owner sign-in']] },
-    { title: 'Gifting', links: [['/gift', 'Gift a tree'], ['/corporate-gifting', 'Corporate gifting'], ['/contact', 'Contact']] },
+    { title: 'Gifting', links: [['/gift', 'Harvest gifts'], ['/gift-orders', 'My gift orders'], ['/redeem', 'Redeem a gift'], ['/verify', 'Verify a certificate'], ['/corporate-gifting', 'Corporate gifting']] },
     { title: 'Policies', links: [['/privacy', 'Privacy notice'], ['/terms', 'Terms']] },
   ];
   return (

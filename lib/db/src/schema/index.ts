@@ -23,3 +23,4 @@ export * from "./catalogue-images";
 export * from "./adoption-commerce";
 export * from "./customer-service";
 export * from "./razorpay-test-orders";
+export * from "./tree-gifts";

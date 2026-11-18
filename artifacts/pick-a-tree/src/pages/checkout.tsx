@@ -53,7 +53,7 @@ type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string
 type RazorpayInstance = { open: () => void; on: (e: string, cb: (r: { error?: { description?: string } }) => void) => void };
 declare global { interface Window { Razorpay?: new (o: Record<string, unknown>) => RazorpayInstance } }
 let scriptPromise: Promise<void> | null = null;
-function loadRazorpay() {
+export function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve();
   if (!scriptPromise) scriptPromise = new Promise<void>((resolve, reject) => {
     const s = document.createElement('script');

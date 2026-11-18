@@ -65,9 +65,29 @@ function rings(cx: number, cy: number) {
   return out;
 }
 
-export function renderCertificateSvg(data: CertificateData): string {
+type ArtData = CertificateData & {
+  verificationUrl?: string | null;
+  certificateKind?: "adoption" | "yield-gift" | "shared-tree-gift" | null;
+  giftTitle?: string | null;
+  giftMessage?: string | null;
+  redeemUntil?: string | Date | null;
+  giftRedeemable?: boolean | null;
+};
+
+/** Embeds trusted server-generated QR SVG markup into a box, keeping its intrinsic viewBox. */
+function placeQr(markup: string, x: number, y: number, size: number): string {
+  const body = markup.replace(/^\s*<\?xml[^>]*\?>\s*/i, "").replace(/<!DOCTYPE[^>]*>\s*/i, "");
+  return body.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) =>
+    `<svg${attrs.replace(/\s(?:x|y|width|height|preserveAspectRatio)="[^"]*"/gi, "")} x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges">`);
+}
+
+export function renderCertificateSvg(input: CertificateData, qrMarkup?: string): string {
+  const data = input as ArtData;
   const test = data.testOnly;
-  const adopter = clean(data.adopterName) || "Adopter";
+  const kind = data.certificateKind ?? "adoption";
+  const gift = kind !== "adoption";
+  const shared = kind === "shared-tree-gift";
+  const holder = clean(data.adopterName) || (gift ? "Our Guest" : "Adopter");
   const treeName = clean(data.treeName);
   const treeCode = clean(data.treeCode);
   const species = [clean(data.species), clean(data.variety)].filter(Boolean).join(" · ");
@@ -77,9 +97,13 @@ export function renderCertificateSvg(data: CertificateData): string {
   const months = data.durationMonths;
   const issued = date(data.issuedAt);
   const starts = date(data.startsAt), ends = date(data.endsAt);
+  const redeemBy = date(data.redeemUntil ?? null);
+  const giftTitle = clean(data.giftTitle) || (shared ? "A shared harvest" : "A harvest to share");
+  const giftMessage = clean(data.giftMessage);
+  const qr = qrMarkup && qrMarkup.includes("<svg") ? qrMarkup : "";
+  const qrLabel = gift && data.giftRedeemable ? "Scan to redeem" : "Scan to verify";
 
   const cx = W / 2;
-  // Fit a block: largest size where all text wraps (never truncated) within maxLines.
   const block = (s: string, max: number, min: number, maxW: number, maxLines: number) => {
     for (let size = max; size >= min; size -= 1) {
       const lines = wrapAll(s, size, maxW);
@@ -87,17 +111,21 @@ export function renderCertificateSvg(data: CertificateData): string {
     }
     return { size: min, lines: wrapAll(s, min, maxW) };
   };
-  const idLine = [`Tree ${treeCode}`, species, farm].filter(Boolean).join("   ·   ");
+  // Middle block: tree identity for adoptions; gift title + message (+ shared group code) for gifts.
+  const headline = gift ? giftTitle : treeName;
+  const subLine = gift
+    ? [giftMessage ? `“${giftMessage}”` : "", shared && treeCode ? `Shared group tree ${treeCode}` : ""].filter(Boolean).join("   ·   ")
+    : [`Tree ${treeCode}`, species, farm].filter(Boolean).join("   ·   ");
   const plan = (k: number) => {
-    const single = block(adopter, Math.round(76 * k), 26, 900, 1);
-    const nameB = single.lines.length === 1 ? single : block(adopter, Math.round(50 * k), 20, 940, 3);
-    const treeB = block(treeName, Math.round(46 * k), 20, 900, 2);
-    const idB = block(idLine, Math.round(20 * k), 12, 1000, 2);
+    const single = block(holder, Math.round(76 * k), 26, 900, 1);
+    const nameB = single.lines.length === 1 ? single : block(holder, Math.round(50 * k), 20, 940, 3);
+    const treeB = block(headline, Math.round(46 * k), 20, 900, 2);
+    const idB = block(subLine, Math.round((gift ? 22 : 20) * k), 12, 1000, gift ? 4 : 2);
     const schemeB = block(scheme, Math.round(26 * k), 15, 880, 2);
     const benefitB = block(benefit, Math.round(21 * k), 12, 880, 4);
     const h = nameB.size * 1.18 + (nameB.lines.length - 1) * nameB.size * 1.12 + 6 + 54
       + treeB.size * 0.95 + (treeB.lines.length - 1) * treeB.size * 1.1 + 12
-      + idB.size + (idB.lines.length - 1) * idB.size * 1.3 + 22
+      + (subLine ? idB.size + (idB.lines.length - 1) * idB.size * 1.3 : 0) + 22
       + 36 + schemeB.lines.length * schemeB.size * 1.2 + benefitB.lines.length * benefitB.size * 1.35 + 44;
     return { nameB, treeB, idB, schemeB, benefitB, h };
   };
@@ -106,58 +134,68 @@ export function renderCertificateSvg(data: CertificateData): string {
   for (let k = 0.95; L.h > budget && k >= 0.5; k -= 0.05) L = plan(k);
   const { nameB, treeB, idB, schemeB, benefitB } = L;
 
+  const title = test
+    ? (gift ? "Test Gift Certificate Preview" : "Test Certificate Preview")
+    : gift ? (shared ? "Shared Harvest Gift Certificate" : "Harvest Gift Certificate") : "Certificate of Tree Adoption";
+  const aria = test
+    ? `Test certificate preview ${data.id}. ${gift ? "No gift entitlement created." : "No adoption created."}`
+    : gift ? `${title} ${data.id} for ${holder}: ${benefit}` : `Tree adoption certificate ${data.id} for ${holder}, tree ${treeName} ${treeCode}`;
+  const wmText = gift ? "TEST · NOT A GIFT ENTITLEMENT" : "TEST · NOT AN ADOPTION";
+
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(test ? `Test certificate preview ${data.id}. No adoption created.` : `Tree adoption certificate ${data.id} for ${adopter}, tree ${treeName} ${treeCode}`)}">`);
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(aria)}">`);
   parts.push(`<defs>
     <radialGradient id="paper" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#fbf6ea"/><stop offset="0.7" stop-color="${PAPER}"/><stop offset="1" stop-color="#eadfc4"/></radialGradient>
     <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${INK}" stroke-width="0.6" stroke-opacity="0.18"/></pattern>
-    <pattern id="testwm" width="640" height="170" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><text x="20" y="96" font-family="${esc(SERIF)}" font-size="30" font-weight="600" letter-spacing="6" fill="${ALERT}" fill-opacity="0.07">TEST · NOT AN ADOPTION</text></pattern>
+    <pattern id="testwm" width="680" height="170" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><text x="20" y="96" font-family="${esc(SERIF)}" font-size="30" font-weight="600" letter-spacing="6" fill="${ALERT}" fill-opacity="0.08">${wmText}</text></pattern>
   </defs>`);
-  // paper + frame
   parts.push(`<rect width="${W}" height="${H}" fill="url(#paper)"/>`);
   parts.push(`<rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="none" stroke="${INK}" stroke-width="10"/>`);
   parts.push(`<rect x="44" y="44" width="${W - 88}" height="${H - 88}" fill="none" stroke="${GOLD}" stroke-width="1.4"/>`);
   parts.push(`<rect x="52" y="52" width="${W - 104}" height="${H - 104}" fill="none" stroke="${INK}" stroke-width="0.6" stroke-opacity="0.5"/>`);
   parts.push(`<rect x="36" y="36" width="${W - 72}" height="4" fill="url(#hatch)"/>`);
-  // corners
   for (const [x, y, r] of [[60, 60, 0], [W - 60, 60, 90], [W - 60, H - 60, 180], [60, H - 60, 270]] as const) {
     parts.push(`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 40 L0 0 L40 0" fill="none" stroke="${GOLD}" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="${GOLD}"/><path d="M22 6 C 34 6, 40 14, 40 22" fill="none" stroke="${INK}" stroke-width="0.8" stroke-opacity="0.6"/></g>`);
   }
   if (test) parts.push(`<rect x="56" y="56" width="${W - 112}" height="${H - 112}" fill="url(#testwm)"/>`);
-  // botanical ornaments
   parts.push(sprig(96, 250, -62, 1.05), sprig(W - 96, 250, -118, 1.05).replace("rotate(-118)", "rotate(-118) scale(1 -1)"));
-  parts.push(sprig(110, H - 140, -18, 0.9, SOIL), `<g transform="translate(${W} 0) scale(-1 1)">${sprig(110, H - 140, -18, 0.9, SOIL)}</g>`);
-  // header
+  parts.push(sprig(110, H - 140, -18, 0.9, SOIL));
+  if (!qr) parts.push(`<g transform="translate(${W} 0) scale(-1 1)">${sprig(110, H - 140, -18, 0.9, SOIL)}</g>`);
   parts.push(text(cx, 118, "PICK MY TREE", 18, { spacing: 9, weight: 600, fill: GOLD, family: SERIF }));
   parts.push(`<line x1="${cx - 150}" y1="134" x2="${cx - 30}" y2="134" stroke="${GOLD}" stroke-width="0.9"/><path d="M${cx} 128 l7 6 l-7 6 l-7 -6 z" fill="${GOLD}"/><line x1="${cx + 30}" y1="134" x2="${cx + 150}" y2="134" stroke="${GOLD}" stroke-width="0.9"/>`);
-  parts.push(text(cx, 196, test ? "Test Certificate Preview" : "Certificate of Tree Adoption", 58, { weight: 600, family: SERIF }));
+  parts.push(text(cx, 196, title, Math.min(58, fit(title, 58, 1000, 36)), { weight: 600, family: SERIF }));
 
   let y: number;
   if (test) {
-    parts.push(`<rect x="${cx - 340}" y="216" width="680" height="50" rx="4" fill="${ALERT}" fill-opacity="0.08" stroke="${ALERT}" stroke-width="2"/>`);
-    parts.push(text(cx, 250, "TEST CERTIFICATE  ·  NO ADOPTION CREATED", 24, { weight: 600, spacing: 3, fill: ALERT, family: SERIF }));
-    parts.push(text(cx, 298, "Razorpay Test Mode payment confirmed for", 20, { italic: true, fill: MUTED, family: SERIF }));
+    const banner = gift ? "TEST CERTIFICATE  ·  NO GIFT ENTITLEMENT" : "TEST CERTIFICATE  ·  NO ADOPTION CREATED";
+    parts.push(`<rect x="${cx - 360}" y="216" width="720" height="50" rx="4" fill="${ALERT}" fill-opacity="0.08" stroke="${ALERT}" stroke-width="2"/>`);
+    parts.push(text(cx, 250, banner, 23, { weight: 600, spacing: 3, fill: ALERT, family: SERIF }));
+    parts.push(text(cx, 298, gift ? "Illustrative harvest gift prepared for" : "Razorpay Test Mode payment confirmed for", 20, { italic: true, fill: MUTED, family: SERIF }));
     y = 312;
   } else {
-    parts.push(text(cx, 248, "This keepsake records, with gratitude, that", 24, { italic: true, fill: MUTED, family: SERIF }));
+    parts.push(text(cx, 248, gift ? "With warm wishes, this harvest gift is presented to" : "This keepsake records, with gratitude, that", 24, { italic: true, fill: MUTED, family: SERIF }));
     y = 262;
   }
 
-  // adopter name block (wrapped, never truncated)
   const nLead = nameB.size * 1.12;
-  nameB.lines.forEach((l, i) => parts.push(text(cx, y + nameB.size * 0.88 + i * nLead, l, nameB.size, { weight: 600, family: fam(adopter) })));
+  nameB.lines.forEach((l, i) => parts.push(text(cx, y + nameB.size * 0.88 + i * nLead, l, nameB.size, { weight: 600, family: fam(holder) })));
   y += nameB.size * 0.88 + (nameB.lines.length - 1) * nLead + nameB.size * 0.3 + 6;
   parts.push(`<line x1="${cx - 360}" y1="${y}" x2="${cx + 360}" y2="${y}" stroke="${GOLD}" stroke-width="1"/>`);
   y += 40;
-  parts.push(text(cx, y, test ? "for the selected tree in this test payment" : "has adopted the orchard tree known as", 22, { italic: true, fill: MUTED, family: SERIF }));
+  const lead = gift
+    ? (shared ? "as a member of a shared-tree harvest group, on the occasion of" : "as an entitlement to orchard harvest yield, on the occasion of")
+    : test ? "for the selected tree in this test payment" : "has adopted the orchard tree known as";
+  parts.push(text(cx, y, lead, 22, { italic: true, fill: MUTED, family: SERIF }));
   y += 14;
 
-  treeB.lines.forEach((l, i) => parts.push(text(cx, y + treeB.size * 0.95 + i * treeB.size * 1.1, l, treeB.size, { weight: 600, fill: SOIL, family: fam(treeName) })));
+  treeB.lines.forEach((l, i) => parts.push(text(cx, y + treeB.size * 0.95 + i * treeB.size * 1.1, l, treeB.size, { weight: 600, fill: SOIL, family: fam(headline) })));
   y += treeB.size * 0.95 + (treeB.lines.length - 1) * treeB.size * 1.1 + 12;
-  idB.lines.forEach((l, i) => parts.push(text(cx, y + idB.size + i * idB.size * 1.3, l, idB.size, { spacing: 1.2, family: fam(idLine) })));
-  y += idB.size + (idB.lines.length - 1) * idB.size * 1.3 + 22;
+  if (subLine) {
+    idB.lines.forEach((l, i) => parts.push(text(cx, y + idB.size + i * idB.size * 1.3, l, idB.size, { spacing: gift ? 0 : 1.2, italic: gift, fill: gift ? "#2b4a3c" : INK, family: fam(subLine) })));
+    y += idB.size + (idB.lines.length - 1) * idB.size * 1.3;
+  }
+  y += 22;
 
-  // scheme panel
   const sLead = schemeB.size * 1.2, bLead = benefitB.size * 1.35;
   const panelH = 22 + schemeB.lines.length * sLead + 6 + benefitB.lines.length * bLead + 8;
   parts.push(`<rect x="${cx - 470}" y="${y}" width="940" height="${panelH}" fill="#fffaf0" fill-opacity="0.65" stroke="${INK}" stroke-width="0.8" stroke-opacity="0.45"/>`);
@@ -167,34 +205,49 @@ export function renderCertificateSvg(data: CertificateData): string {
   benefitB.lines.forEach((l) => { py += bLead; parts.push(text(cx, py - benefitB.size * 0.3, l, benefitB.size, { fill: "#2b4a3c", family: fam(benefit) })); });
   y += panelH;
 
-  // dates row
   const dY = y + 44;
   const cols: [string, string][] = test
-    ? [["Issued", issued], ["Plan term", `${months} months`], ["Status", "Test only"]]
-    : [["Issued", issued], ["Begins", starts || issued], ["Plan term", `${months} months`], ...(ends ? [["Concludes", ends] as [string, string]] : [])];
+    ? [["Issued", issued], ["Plan term", `${months} months`], ...(gift && redeemBy ? [["Redeem by", redeemBy] as [string, string]] : []), ["Status", "Test only"]]
+    : gift
+      ? [["Term begins", starts || issued], ["Term ends", ends || `${months} months`], ["Redeem by", redeemBy || "See terms"], ["Plan term", `${months} months`]]
+      : [["Issued", issued], ["Begins", starts || issued], ["Plan term", `${months} months`], ...(ends ? [["Concludes", ends] as [string, string]] : [])];
   const span = 880 / cols.length;
   cols.forEach(([k, v], i) => {
     const x = cx - 440 + span * (i + 0.5);
     parts.push(text(x, dY, k.toUpperCase(), 13, { spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
-    parts.push(text(x, dY + 28, v, Math.min(24, fit(v, 24, span - 20, 14)), { fill: test && k === "Status" ? ALERT : INK, weight: 600, family: SERIF }));
+    parts.push(text(x, dY + 28, v, Math.min(24, fit(v, 24, span - 20, 12)), { fill: test && k === "Status" ? ALERT : INK, weight: 600, family: SERIF }));
     if (i > 0) parts.push(`<line x1="${cx - 440 + span * i}" y1="${dY - 18}" x2="${cx - 440 + span * i}" y2="${dY + 36}" stroke="${GOLD}" stroke-width="0.7"/>`);
   });
 
-  // footer: emblem, complete IDs (shrunk to fit, wrapped if needed), disclaimer below
+  // footer: emblem, complete IDs, QR with quiet zone, disclaimer
   const fY = H - 150;
   parts.push(`<g>${rings(170, fY + 22)}<circle cx="170" cy="${fY + 22}" r="5" fill="${SOIL}"/></g>`);
   const idSize = Math.max(11, fit(data.id, 16, 400, 11, 0.04));
   const idLines = wrapAll(data.id, idSize, 400, true);
-  parts.push(text(256, fY, "CERTIFICATE ID", 12, { anchor: "start", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
+  parts.push(text(256, fY, gift ? "CERTIFICATE NUMBER" : "CERTIFICATE ID", 12, { anchor: "start", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
   idLines.forEach((l, i) => parts.push(text(256, fY + 22 + i * idSize * 1.2, l, idSize, { anchor: "start", spacing: 0.6, weight: 600, family: SERIF })));
-  const ordSize = Math.max(11, fit(data.orderId, 14, 360, 11, 0.02));
-  const ordLines = wrapAll(data.orderId, ordSize, 360, true);
-  parts.push(text(W - 150, fY, "ORDER REFERENCE", 12, { anchor: "end", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
-  ordLines.forEach((l, i) => parts.push(text(W - 150, fY + 22 + i * ordSize * 1.2, l, ordSize, { anchor: "end", family: SERIF, fill: MUTED })));
+  const refRight = qr ? W - 236 : W - 150;
+  const refW = qr ? 300 : 360;
+  const ordSize = Math.max(10, fit(data.orderId, 14, refW, 10, 0.02));
+  const ordLines = wrapAll(data.orderId, ordSize, refW, true);
+  parts.push(text(refRight, fY, "ORDER REFERENCE", 12, { anchor: "end", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
+  ordLines.forEach((l, i) => parts.push(text(refRight, fY + 22 + i * ordSize * 1.2, l, ordSize, { anchor: "end", family: SERIF, fill: MUTED })));
+  if (qr) {
+    // 132px code inside a 16px light quiet zone (>= 4 modules for typical versions).
+    const size = 132, pad = 16, qx = W - 92 - size - pad, qy = H - 96 - size - pad;
+    parts.push(`<rect x="${qx - pad}" y="${qy - pad}" width="${size + pad * 2}" height="${size + pad * 2}" fill="#ffffff" stroke="${GOLD}" stroke-width="1"/>`);
+    parts.push(placeQr(qr, qx, qy, size));
+    parts.push(text(qx + size / 2, qy + size + pad + 20, qrLabel.toUpperCase(), 12, { spacing: 3, weight: 600, fill: test ? ALERT : INK, family: SERIF }));
+  }
   const note = test
-    ? "Illustrative output from a Razorpay Test Mode checkout. No real money was collected, no tree was allocated and no entitlement exists."
-    : "A keepsake of your adoption. Harvest entitlements, fulfilment and terms are those of the scheme named above. This certificate does not convey ownership of land or the tree.";
-  wrapAll(note, 14, 820).forEach((l, i) => parts.push(text(cx + 20, H - 92 + i * 18, l, 14, { italic: true, fill: test ? ALERT : MUTED, family: SERIF })));
+    ? (gift
+      ? "Illustrative test output. No real money was collected and no harvest gift entitlement exists. Do not distribute as a real gift."
+      : "Illustrative output from a Razorpay Test Mode checkout. No real money was collected, no tree was allocated and no entitlement exists.")
+    : gift
+      ? `A share of scheme harvest${shared ? " held jointly with other guests" : " drawn from the orchard yield pool"}. Not an individual tree adoption; conveys no ownership of land or any tree. Term runs from the host's payment.`
+      : "A keepsake of your adoption. Harvest entitlements, fulfilment and terms are those of the scheme named above. This certificate does not convey ownership of land or the tree.";
+  const noteW = qr ? 760 : 820, noteX = qr ? cx - 40 : cx + 20;
+  wrapAll(note, 14, noteW).forEach((l, i) => parts.push(text(noteX, H - 92 + i * 18, l, 14, { italic: true, fill: test ? ALERT : MUTED, family: SERIF })));
   parts.push(`</svg>`);
   return parts.join("\n");
 }
