@@ -38,7 +38,7 @@ export const modules: ModuleDefinition[] = [
     approved: ["available", "suspended", "retired"], available: ["temporarily-unavailable", "suspended", "retired"],
     "temporarily-unavailable": ["available", "suspended", "retired"], suspended: ["inspection-pending", "retired"], retired: [],
   }, farm, expert),
-  definition("schemes", "Adoption schemes", "Versioned commercial drafts. Approval is gated until legal terms and dedicated checkout ledgers are implemented.", admin, [
+  definition("schemes", "Adoption schemes", "Customize versioned schemes, publish assigned listings and review complete commercial terms separately.", admin, [
     f("version", "Version", "number"), f("species", "Eligible species", "select", true, ["Mango", "Guava", "Coconut"]),
     f("feePaise", "Fee in paise", "number"), f("durationMonths", "Duration in months", "number"),
     f("entitlement", "Exact entitlement and calculation basis", "textarea"),
@@ -100,7 +100,7 @@ export const modules: ModuleDefinition[] = [
     f("budgetPaise", "Budget in paise", "number", false), f("eventDate", "Event date", "date", false),
     f("location", "Delivery location", "text", false), f("language", "Language", "select", false, ["en", "ta"]),
   ], { new: ["contacted", "closed"], contacted: ["closed"], closed: [] }, []),
-  definition("tickets", "Support cases", "Customer-owned cases and staff triage. Support timers and threaded responses are tracked separately in the plan.", [...admin, "support", "customer"], [
+  definition("tickets", "Support cases", "Customer conversations, private staff notes, ownership, response targets and reasoned resolutions.", [...admin, "support", "customer"], [
     f("category", "Category", "select", true, ["adoption", "payment", "tree identity", "update", "harvest", "delivery", "nutrition", "gifting", "farm visit", "privacy", "complaint"]),
     f("severity", "Severity", "select", true, ["normal", "high", "urgent"]),
     f("description", "Describe your issue", "textarea"), f("resolution", "Staff resolution", "textarea", false),

@@ -47,7 +47,7 @@ router.get("/v1/me/dashboard", identify, async (req, res): Promise<void> => {
     id: o.id, title: `${d.schemeName} · ${d.treeName}`, status: d.status, version: d.schemeVersion,
     createdAt: d.createdAt, data: { treeId: o.treeId, treeCode: d.treeCode, schemeName: d.schemeName,
       totalPaise: d.totalPaise, fulfilment: d.fulfilment, paymentMode: o.mode === "test" ? "Non-live" : "Live",
-      receipt: `/adoption-orders/${o.id}`, endsAt: d.endsAt, message: d.message },
+      receipt: `/adoption-orders/${o.id}`, ...(d.status === "active" ? { passport: `/portal/trees/${o.id}` } : {}), endsAt: d.endsAt, message: d.message },
   }; });
   res.json(GetCustomerDashboardResponse.parse({ adoptions: orders.filter(o => o.status === "active"), harvests: [], orders,
     notifications: inbox.map(n => { const d = notificationDTO(n, a.profile.language); return { id: d.id, title: d.title, status: d.readAt ? "read" : "unread", version: 1, createdAt: d.createdAt, data: { body: d.body, href: d.href } }; }),

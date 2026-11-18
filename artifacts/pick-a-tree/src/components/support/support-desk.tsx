@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Clock, Inbox, Loader2, Lock, MessageSquare, Plus, RotateCcw, Search, Send, ShieldAlert, Star, UserCheck } from 'lucide-react';
 import {
-  getGetCustomerDashboardQueryKey, getGetMeQueryKey, getGetSupportCaseQueryKey, getGetWorkspaceSummaryQueryKey, getListAccessUsersQueryKey, getListSupportCasesQueryKey,
+  getGetCustomerDashboardQueryKey, getGetMeQueryKey, getGetSupportCaseQueryKey, getGetWorkspaceSummaryQueryKey, getListAccessUsersQueryKey, getListSupportCasesQueryKey, getListNotificationsQueryKey,
   useAddSupportMessage, useCreateSupportCase, useGetMe, useGetSupportCase, useListAccessUsers, useListSupportCases, useUpdateSupportCase,
   SupportCaseInputCategory, SupportCaseInputSeverity,
   type SupportCaseActionStatus, type SupportCaseDetail, type SupportCaseInputCategory as Category, type SupportCaseInputSeverity as Severity,
@@ -33,7 +33,7 @@ function useIdempotentDraft<T>(initial: T) {
 function mfaHint(err: unknown) {
   const s = errorStatus(err);
   const msg = errorMessage(err);
-  if (s === 403 || s === 401) return `${msg} Staff actions need a recent verified sign-in. Sign out and back in with your mobile code, then retry; your text is kept.`;
+  if (s === 403) return `${msg} Staff changes require a recent second factor, not just another SMS sign-in. Use Verify second factor before retrying.`;
   if (s === 409) return `${msg} Someone else updated this case. It has been refreshed; review and try again.`;
   return msg;
 }
@@ -45,7 +45,7 @@ function useInvalidateSupport() {
     if (id) qc.invalidateQueries({ queryKey: getGetSupportCaseQueryKey(id) });
     qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
     qc.invalidateQueries({ queryKey: getGetWorkspaceSummaryQueryKey() });
-    qc.invalidateQueries({ queryKey: ['/api/v1/notifications'] });
+    qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
   };
 }
 
@@ -78,7 +78,6 @@ function CaseRow({ c, active, onOpen }: { c: SupportCaseDetail; active: boolean;
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>{humanize(str(c.record.data.category) || 'general')}</span>
         {sev && sev !== 'normal' && <span className={`font-semibold uppercase tracking-wider ${sev === 'urgent' ? 'text-destructive' : 'text-harvest'}`}>{sev}</span>}
-        <span className="flex items-center gap-1"><MessageSquare className="h-3 w-3" />{c.messages.length}</span>
         {c.overdue && <span className="flex items-center gap-1 font-semibold text-destructive"><Clock className="h-3 w-3" />Overdue</span>}
         <span className="ml-auto font-mono">{formatDate(c.record.createdAt)}</span>
       </div>
@@ -160,15 +159,15 @@ function Composer({ c, staff }: { c: SupportCaseDetail; staff: boolean }) {
   return (
     <div className={`rounded-2xl border p-3 transition-colors ${internal ? 'border-harvest/50 bg-harvest/5' : 'border-border bg-card'}`}>
       {staff && (
-        <div className="mb-2 inline-flex rounded-full bg-muted p-1 text-xs" role="tablist">
+        <div className="mb-2 inline-flex rounded-full bg-muted p-1 text-xs" role="group" aria-label="Reply audience">
           {(['customer', 'internal'] as const).map((a) => (
-            <button key={a} type="button" onClick={() => draft.set({ ...v, audience: a })} data-testid={`button-audience-${a}`}
+            <button key={a} type="button" disabled={add.isPending} aria-pressed={v.audience === a} onClick={() => draft.set({ ...v, audience: a })} data-testid={`button-audience-${a}`}
               className={`rounded-full px-3 py-1 font-medium transition ${v.audience === a ? (a === 'internal' ? 'bg-harvest text-ivory' : 'bg-emerald text-ivory') : 'text-muted-foreground'}`}>
               {a === 'customer' ? 'Reply to customer' : 'Internal note'}</button>
           ))}
         </div>
       )}
-      <Textarea rows={3} maxLength={10000} value={v.body} onChange={(e) => draft.set({ ...v, body: e.target.value })} placeholder={internal ? 'Visible to staff only' : 'Write a message'} className="border-0 bg-transparent shadow-none focus-visible:ring-0" data-testid="input-message" />
+      <Textarea rows={3} maxLength={10000} disabled={add.isPending} value={v.body} onChange={(e) => draft.set({ ...v, body: e.target.value })} placeholder={internal ? 'Visible to staff only' : 'Write a message'} className="border-0 bg-transparent shadow-none focus-visible:ring-0" data-testid="input-message" />
       {err && <p className="mt-2 flex gap-2 text-sm text-destructive" data-testid="text-message-error"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{err}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{internal ? <span className="flex items-center gap-1 text-harvest"><Lock className="h-3 w-3" />Staff only</span> : 'Attachments are not available yet.'}</span>
@@ -263,7 +262,7 @@ function StaffActions({ c }: { c: SupportCaseDetail }) {
             <SelectTrigger data-testid="select-owner"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="none">Unassigned</SelectItem>
               {c.ownerId && !users.data.items.some((u) => u.id === c.ownerId) && <SelectItem value={c.ownerId}>{c.ownerName ?? c.ownerId}</SelectItem>}
-              {users.data.items.filter((u) => u.grants.length > 0).map((u) => <SelectItem key={u.id} value={u.id}>{u.displayName}</SelectItem>)}</SelectContent>
+              {users.data.items.filter((u) => u.grants.some(g => ['support', 'administrator', 'super-administrator'].includes(g.role) && g.scope === '*')).map((u) => <SelectItem key={u.id} value={u.id}>{u.displayName}</SelectItem>)}</SelectContent>
           </Select>
         ) : (
           <div className="flex gap-2">
@@ -287,7 +286,7 @@ function StaffActions({ c }: { c: SupportCaseDetail }) {
       <ActionError err={err} />
       <button type="button" disabled={!can || update.isPending} onClick={save} className="inline-flex items-center gap-2 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-save-triage">
         {update.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Save changes</button>
-      <p className="text-xs text-muted-foreground">Requires a recent verified sign-in; the server will tell you if it has expired.</p>
+      <p className="text-xs text-muted-foreground">Staff changes require a recent second factor. <a className="underline" href="/api/auth/step-up">Verify second factor</a></p>
     </div>
   );
 }
@@ -332,10 +331,13 @@ export function SupportDesk({ mode, header }: { mode: 'customer' | 'staff'; head
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => {
+    const value = new URLSearchParams(window.location.search).get('case');
+    return value && UUID_RE.test(value) ? value : null;
+  });
   const [creating, setCreating] = useState(false);
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
-  const params = { page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
+  const params = { view: mode === 'staff' ? 'queue' as const : 'mine' as const, page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
   const { data, isLoading, isError, error, refetch, isFetching } = useListSupportCases(params, { query: { queryKey: getListSupportCasesQueryKey(params), refetchInterval: POLL } });
   const staffView = mode === 'staff';
   const denied = staffView && ((isError && errorStatus(error) === 403) || (data && !data.staff));

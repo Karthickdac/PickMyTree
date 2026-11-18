@@ -10,6 +10,8 @@ import adoptionApprovalsRouter from "./adoption-approvals";
 import adoptionCheckoutRouter from "./adoption-checkout";
 import customerServiceRouter from "./customer-service";
 import accessManagementRouter from "./access-management";
+import passportRouter from "./passport";
+import operationsReportsRouter from "./operations-reports";
 
 const router: IRouter = Router();
 
@@ -18,6 +20,8 @@ router.use(publicRouter);
 router.use(accountRouter);
 router.use(customerServiceRouter);
 router.use(accessManagementRouter);
+router.use(passportRouter);
+router.use(operationsReportsRouter);
 router.use(workspaceRouter);
 router.use(adoptionApprovalsRouter);
 router.use(adoptionCheckoutRouter);

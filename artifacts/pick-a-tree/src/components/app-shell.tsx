@@ -20,7 +20,7 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground ring-lines">
       <div className="px-5 pb-6 pt-6"><Link href="/" data-testid="link-app-home"><Wordmark light /></Link>
         <p className="eyebrow mt-6 text-harvest">{zone}</p></div>
-      <nav className="flex-1 space-y-1 px-3">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3">
         {nav.map((n) => {
           const active = location === n.href || (n.href !== nav[0].href && location.startsWith(n.href));
           return (

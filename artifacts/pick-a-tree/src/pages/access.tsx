@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage, errorStatus, formatDate, humanize, useSeo } from '@/lib/brand';
 
-const OPERATIONAL: Role[] = ['farm-manager', 'farm-worker', 'agronomist', 'harvest-operator'];
+const OPERATIONAL: Role[] = ['administrator', 'farm-manager', 'farm-worker', 'agronomist', 'harvest-operator'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NAV: NavItem[] = [{ href: '/workspace', label: 'Workspace', icon: LayoutGrid }, { href: '/manage/access', label: 'Access', icon: KeyRound }];
 
@@ -48,7 +48,7 @@ function ChangeDialog({ change, onClose }: { change: Change | null; onClose: () 
       },
       onError: (e) => {
         const s = errorStatus(e);
-        setErr(s === 401 || s === 403 ? `${errorMessage(e)} Changes need a super-administrator with a fresh verified sign-in. Sign in again with your mobile code and retry.` : errorMessage(e));
+        setErr(s === 401 || s === 403 ? `${errorMessage(e)} A Super Admin must verify a second factor before changing access. Another mobile OTP alone is not sufficient.` : errorMessage(e));
       },
     });
   };
@@ -149,7 +149,7 @@ export default function AccessPage() {
   return (
     <AppShell nav={NAV} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>
       <AppHeading eyebrow="Governance" title="Staff access" />
-      <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">People appear after their first mobile sign-in. Grants and revocations need a super-administrator with a fresh verified sign-in, a written reason, and cannot be applied to your own account. Operational roles may be scoped to a single farm.</p>
+      <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">People appear after their first mobile sign-in. Staff changes need a Super Admin with a recent second factor and a written reason. You cannot change your own permissions. <a className="underline" href="/api/auth/step-up">Verify second factor</a></p>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><UsersPanel meId={me?.id} /><AuditPanel /></div>
     </AppShell>
   );

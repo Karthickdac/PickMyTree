@@ -1860,6 +1860,138 @@ export const GetCustomerDashboardResponse = zod.object({
 })
 
 
+export const GetPrivatePassportParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetPrivatePassportResponse = zod.object({
+  "adoption": zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.number().int(),
+  "taxPaise": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+}),
+  "tree": zod.object({
+  "id": zod.string(),
+  "treeCode": zod.string(),
+  "name": zod.string(),
+  "species": zod.string(),
+  "variety": zod.string(),
+  "zone": zod.string(),
+  "age": zod.string(),
+  "condition": zod.string(),
+  "status": zod.string(),
+  "images": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "url": zod.string(),
+  "name": zod.string(),
+  "isIllustrative": zod.boolean()
+}))
+}),
+  "farmName": zod.string(),
+  "district": zod.string(),
+  "verified": zod.boolean(),
+  "inspectionDate": zod.string().nullable(),
+  "inspectionValidUntil": zod.string().nullable(),
+  "observations": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "capturedAt": zod.string(),
+  "uploadedAt": zod.string()
+})),
+  "timeline": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "date": zod.string(),
+  "description": zod.string()
+}))
+})
+
+
+export const getOperationsReportQueryModeDefault = `live`;
+export const getOperationsReportQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getOperationsReportQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetOperationsReportQueryParams = zod.object({
+  "mode": zod.enum(['test', 'live']).default(getOperationsReportQueryModeDefault),
+  "from": zod.coerce.string().regex(getOperationsReportQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(getOperationsReportQueryToRegExp).optional()
+})
+
+export const GetOperationsReportResponse = zod.object({
+  "generatedAt": zod.string(),
+  "mode": zod.enum(['test', 'live']),
+  "metrics": zod.array(zod.object({
+  "key": zod.string(),
+  "group": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "unit": zod.enum(['count', 'paise', 'percent', 'hours']),
+  "definition": zod.string()
+})),
+  "limitations": zod.array(zod.string())
+})
+
+
+export const exportOperationsReportBodyFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const exportOperationsReportBodyToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const exportOperationsReportBodyReasonMin = 5;
+export const exportOperationsReportBodyReasonMax = 2000;
+
+
+
+export const ExportOperationsReportBody = zod.object({
+  "mode": zod.enum(['test', 'live']),
+  "from": zod.string().regex(exportOperationsReportBodyFromRegExp).optional(),
+  "to": zod.string().regex(exportOperationsReportBodyToRegExp).optional(),
+  "reason": zod.string().min(exportOperationsReportBodyReasonMin).max(exportOperationsReportBodyReasonMax)
+})
+
+export const ExportOperationsReportResponse = zod.object({
+  "filename": zod.string(),
+  "csv": zod.string()
+})
+
+
 export const ListWorkspaceModulesResponseItem = zod.object({
   "key": zod.string(),
   "title": zod.string(),
@@ -1997,6 +2129,7 @@ export const UpdateRecordResponse = zod.object({
 })
 
 
+export const listSupportCasesQueryViewDefault = `mine`;
 export const listSupportCasesQueryPageDefault = 1;
 
 export const listSupportCasesQuerySearchMax = 200;
@@ -2004,6 +2137,7 @@ export const listSupportCasesQuerySearchMax = 200;
 
 
 export const ListSupportCasesQueryParams = zod.object({
+  "view": zod.enum(['mine', 'queue']).default(listSupportCasesQueryViewDefault),
   "page": zod.coerce.number().int().min(1).default(listSupportCasesQueryPageDefault),
   "status": zod.coerce.string().optional(),
   "search": zod.coerce.string().max(listSupportCasesQuerySearchMax).optional()

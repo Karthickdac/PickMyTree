@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { errorMessage, errorStatus, formatDate, humanize, useSeo } from '@/lib/brand';
+import { SupportDesk } from '@/components/support/support-desk';
+import { useGetMe } from '@workspace/api-client-react';
 
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
@@ -126,12 +128,17 @@ function ModuleView({ mod }: { mod: Module }) {
 export default function WorkspacePage() {
   const { module: key } = useParams<{ module?: string }>();
   const { data: modules, isLoading, isError, error, refetch } = useListWorkspaceModules();
+  const { data: me } = useGetMe();
   useSeo('Operations workspace', 'Staff workspace for farms, trees, tasks, harvest and support records.');
-  const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor }, ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList }))];
+  const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor },
+    { href: '/manage/reports', label: 'Reports', icon: ClipboardList },
+    ...(me?.roles.some(r => ['administrator', 'super-administrator'].includes(r)) ? [{ href: '/manage/access', label: 'Staff access', icon: Lock }] : []),
+    ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : m.key === 'tickets' ? '/workspace/support' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList }))];
   const mod = modules?.find((m) => m.key === key);
   let body;
   if (isError) body = errorStatus(error) === 403 ? <EmptyState icon={<Lock className="h-6 w-6" />} title="Staff access required." body="Your account does not have an operations role. Roles are granted by a verified administrator." /> : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
   else if (isLoading) body = <Skeleton className="h-96" />;
+  else if (key === 'support') body = <SupportDesk mode="staff" header={actions => <AppHeading eyebrow="Operations" title="Support desk">{actions}</AppHeading>} />;
   else if (!key) body = <Overview modules={modules ?? []} />;
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
   else body = <ModuleView key={mod.key} mod={mod} />;

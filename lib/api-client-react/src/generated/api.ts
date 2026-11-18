@@ -46,6 +46,7 @@ import type {
   FarmEditorInput,
   FarmEditorUpdate,
   FarmImageUploadInput,
+  GetOperationsReportParams,
   HealthStatus,
   ListAccessAuditParams,
   ListAccessUsersParams,
@@ -60,8 +61,12 @@ import type {
   Module,
   NotificationPage,
   NotificationSelection,
+  OperationsExport,
+  OperationsExportInput,
+  OperationsReport,
   PhoneAuthConfig,
   PlatformRecord,
+  PrivatePassport,
   ProfileInput,
   Readiness,
   RecordInput,
@@ -3123,6 +3128,285 @@ export function useGetCustomerDashboard<TData = Awaited<ReturnType<typeof getCus
 
 
 
+
+export const getGetPrivatePassportUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/adoptions/${id}/passport`
+}
+
+export const getPrivatePassport = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PrivatePassport> => {
+
+  return customFetch<PrivatePassport>(getGetPrivatePassportUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPrivatePassportQueryKey = (id: string,) => {
+    return [
+    `/api/v1/me/adoptions/${id}/passport`
+    ] as const;
+    }
+
+
+export const getGetPrivatePassportQueryOptions = <TData = Awaited<ReturnType<typeof getPrivatePassport>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPrivatePassportQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPrivatePassport>>> = ({ signal }) => getPrivatePassport(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPrivatePassportQueryResult = NonNullable<Awaited<ReturnType<typeof getPrivatePassport>>>
+export type GetPrivatePassportQueryError = ErrorType<unknown>
+
+
+export function useGetPrivatePassport<TData = Awaited<ReturnType<typeof getPrivatePassport>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPrivatePassport>>,
+          TError,
+          Awaited<ReturnType<typeof getPrivatePassport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPrivatePassport<TData = Awaited<ReturnType<typeof getPrivatePassport>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPrivatePassport>>,
+          TError,
+          Awaited<ReturnType<typeof getPrivatePassport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPrivatePassport<TData = Awaited<ReturnType<typeof getPrivatePassport>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPrivatePassport<TData = Awaited<ReturnType<typeof getPrivatePassport>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPrivatePassport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPrivatePassportQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOperationsReportUrl = (params?: GetOperationsReportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/operations/report?${stringifiedParams}` : `/api/v1/operations/report`
+}
+
+export const getOperationsReport = async (params?: GetOperationsReportParams, options?: Parameters<typeof customFetch>[1]): Promise<OperationsReport> => {
+
+  return customFetch<OperationsReport>(getGetOperationsReportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOperationsReportQueryKey = (params?: GetOperationsReportParams,) => {
+    return [
+    `/api/v1/operations/report`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetOperationsReportQueryOptions = <TData = Awaited<ReturnType<typeof getOperationsReport>>, TError = ErrorType<unknown>>(params?: GetOperationsReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOperationsReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOperationsReport>>> = ({ signal }) => getOperationsReport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOperationsReportQueryResult = NonNullable<Awaited<ReturnType<typeof getOperationsReport>>>
+export type GetOperationsReportQueryError = ErrorType<unknown>
+
+
+export function useGetOperationsReport<TData = Awaited<ReturnType<typeof getOperationsReport>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetOperationsReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOperationsReport>>,
+          TError,
+          Awaited<ReturnType<typeof getOperationsReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOperationsReport<TData = Awaited<ReturnType<typeof getOperationsReport>>, TError = ErrorType<unknown>>(
+ params?: GetOperationsReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOperationsReport>>,
+          TError,
+          Awaited<ReturnType<typeof getOperationsReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOperationsReport<TData = Awaited<ReturnType<typeof getOperationsReport>>, TError = ErrorType<unknown>>(
+ params?: GetOperationsReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetOperationsReport<TData = Awaited<ReturnType<typeof getOperationsReport>>, TError = ErrorType<unknown>>(
+ params?: GetOperationsReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOperationsReport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOperationsReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportOperationsReportUrl = () => {
+
+
+
+
+  return `/api/v1/operations/report`
+}
+
+export const exportOperationsReport = async (operationsExportInput: OperationsExportInput, options?: Parameters<typeof customFetch>[1]): Promise<OperationsExport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OperationsExport>(getExportOperationsReportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(operationsExportInput)
+  }
+);}
+
+
+
+
+
+export const getExportOperationsReportMutationKey = () => ['exportOperationsReport'] as const;
+
+export const getExportOperationsReportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportOperationsReport>>, TError,ExportOperationsReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof exportOperationsReport>>, TError,ExportOperationsReportMutationVariables, TContext> => {
+
+const mutationKey = getExportOperationsReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exportOperationsReport>>, ExportOperationsReportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  exportOperationsReport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExportOperationsReportMutationResult = NonNullable<Awaited<ReturnType<typeof exportOperationsReport>>>
+    export type ExportOperationsReportMutationBody = BodyType<OperationsExportInput>
+    export type ExportOperationsReportMutationError = ErrorType<unknown>
+    export type ExportOperationsReportMutationVariables = {data: BodyType<OperationsExportInput>}
+
+    export const useExportOperationsReport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exportOperationsReport>>, TError,ExportOperationsReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof exportOperationsReport>>,
+        TError,
+        ExportOperationsReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExportOperationsReportMutationOptions(options), queryClient);
+    }
 
 export const getListWorkspaceModulesUrl = () => {
 

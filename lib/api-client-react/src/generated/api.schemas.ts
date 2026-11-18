@@ -5,6 +5,185 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+export type AdoptionOrderStatus = typeof AdoptionOrderStatus[keyof typeof AdoptionOrderStatus];
+
+
+export const AdoptionOrderStatus = {
+  reserved: 'reserved',
+  'creating-payment': 'creating-payment',
+  'payment-pending': 'payment-pending',
+  active: 'active',
+  expired: 'expired',
+  'payment-review': 'payment-review',
+} as const;
+
+export type AdoptionOrderPaymentMode = typeof AdoptionOrderPaymentMode[keyof typeof AdoptionOrderPaymentMode];
+
+
+export const AdoptionOrderPaymentMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+export interface AdoptionOffer {
+  id: string;
+  schemeId: string;
+  name: string;
+  version: number;
+  feePaise: number;
+  taxBps: number;
+  deliveryFeePaise: number;
+  durationMonths: number;
+  benefit: string;
+  fulfilmentMethods: string[];
+  deliveryRegions: string;
+  fulfilmentPolicy: string;
+  risks: string;
+  shortfallPolicy: string;
+  cancellationPolicy: string;
+  terms: string;
+  agreementVersion: string;
+  inclusions: string;
+  exclusions: string;
+}
+
+export interface AdoptionOrder {
+  id: string;
+  treeId: string;
+  treeName: string;
+  treeCode: string;
+  schemeName: string;
+  schemeVersion: number;
+  status: AdoptionOrderStatus;
+  feePaise: number;
+  taxPaise: number;
+  deliveryFeePaise: number;
+  totalPaise: number;
+  fulfilment: string;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  activatedAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  /** @nullable */
+  paymentId?: string | null;
+  paymentMode: AdoptionOrderPaymentMode;
+  agreement: AdoptionOffer;
+  message: string;
+}
+
+export interface CatalogueImage {
+  id: string;
+  url: string;
+  name: string;
+  isIllustrative: boolean;
+}
+
+export interface PassportTree {
+  id: string;
+  treeCode: string;
+  name: string;
+  species: string;
+  variety: string;
+  zone: string;
+  age: string;
+  condition: string;
+  status: string;
+  images: CatalogueImage[];
+}
+
+export interface PassportObservation {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  capturedAt: string;
+  uploadedAt: string;
+}
+
+export interface PassportEvent {
+  id: string;
+  title: string;
+  date: string;
+  description: string;
+}
+
+export interface PrivatePassport {
+  adoption: AdoptionOrder;
+  tree: PassportTree;
+  farmName: string;
+  district: string;
+  verified: boolean;
+  /** @nullable */
+  inspectionDate: string | null;
+  /** @nullable */
+  inspectionValidUntil: string | null;
+  observations: PassportObservation[];
+  timeline: PassportEvent[];
+}
+
+export type OperationsMetricUnit = typeof OperationsMetricUnit[keyof typeof OperationsMetricUnit];
+
+
+export const OperationsMetricUnit = {
+  count: 'count',
+  paise: 'paise',
+  percent: 'percent',
+  hours: 'hours',
+} as const;
+
+export interface OperationsMetric {
+  key: string;
+  group: string;
+  label: string;
+  /** @nullable */
+  value: number | null;
+  unit: OperationsMetricUnit;
+  definition: string;
+}
+
+export type OperationsReportMode = typeof OperationsReportMode[keyof typeof OperationsReportMode];
+
+
+export const OperationsReportMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+export interface OperationsReport {
+  generatedAt: string;
+  mode: OperationsReportMode;
+  metrics: OperationsMetric[];
+  limitations: string[];
+}
+
+export type OperationsExportInputMode = typeof OperationsExportInputMode[keyof typeof OperationsExportInputMode];
+
+
+export const OperationsExportInputMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+export interface OperationsExportInput {
+  mode: OperationsExportInputMode;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  from?: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  to?: string;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  reason: string;
+}
+
+export interface OperationsExport {
+  filename: string;
+  csv: string;
+}
+
 export type SupportCaseInputCategory = typeof SupportCaseInputCategory[keyof typeof SupportCaseInputCategory];
 
 
@@ -266,13 +445,6 @@ export interface AccessAuditPage {
   total: number;
   page: number;
   pageSize: number;
-}
-
-export interface CatalogueImage {
-  id: string;
-  url: string;
-  name: string;
-  isIllustrative: boolean;
 }
 
 export type FarmEditorInputStatus = typeof FarmEditorInputStatus[keyof typeof FarmEditorInputStatus];
@@ -545,28 +717,6 @@ export interface AdoptionApprovalInput {
   ownerOverrideReason?: string;
 }
 
-export interface AdoptionOffer {
-  id: string;
-  schemeId: string;
-  name: string;
-  version: number;
-  feePaise: number;
-  taxBps: number;
-  deliveryFeePaise: number;
-  durationMonths: number;
-  benefit: string;
-  fulfilmentMethods: string[];
-  deliveryRegions: string;
-  fulfilmentPolicy: string;
-  risks: string;
-  shortfallPolicy: string;
-  cancellationPolicy: string;
-  terms: string;
-  agreementVersion: string;
-  inclusions: string;
-  exclusions: string;
-}
-
 export interface AdoptionCheckout {
   tree: Tree;
   offers: AdoptionOffer[];
@@ -596,52 +746,6 @@ export interface AdoptionReservationInput {
   /** @maxLength 2000 */
   deliveryAddress?: string;
   acceptedTerms: boolean;
-}
-
-export type AdoptionOrderStatus = typeof AdoptionOrderStatus[keyof typeof AdoptionOrderStatus];
-
-
-export const AdoptionOrderStatus = {
-  reserved: 'reserved',
-  'creating-payment': 'creating-payment',
-  'payment-pending': 'payment-pending',
-  active: 'active',
-  expired: 'expired',
-  'payment-review': 'payment-review',
-} as const;
-
-export type AdoptionOrderPaymentMode = typeof AdoptionOrderPaymentMode[keyof typeof AdoptionOrderPaymentMode];
-
-
-export const AdoptionOrderPaymentMode = {
-  test: 'test',
-  live: 'live',
-} as const;
-
-export interface AdoptionOrder {
-  id: string;
-  treeId: string;
-  treeName: string;
-  treeCode: string;
-  schemeName: string;
-  schemeVersion: number;
-  status: AdoptionOrderStatus;
-  feePaise: number;
-  taxPaise: number;
-  deliveryFeePaise: number;
-  totalPaise: number;
-  fulfilment: string;
-  expiresAt: string;
-  createdAt: string;
-  /** @nullable */
-  activatedAt?: string | null;
-  /** @nullable */
-  endsAt?: string | null;
-  /** @nullable */
-  paymentId?: string | null;
-  paymentMode: AdoptionOrderPaymentMode;
-  agreement: AdoptionOffer;
-  message: string;
 }
 
 export type AdoptionPaymentSessionCurrency = typeof AdoptionPaymentSessionCurrency[keyof typeof AdoptionPaymentSessionCurrency];
@@ -1085,6 +1189,26 @@ search?: string;
 species?: string;
 };
 
+export type GetOperationsReportParams = {
+mode?: GetOperationsReportMode;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+};
+
+export type GetOperationsReportMode = typeof GetOperationsReportMode[keyof typeof GetOperationsReportMode];
+
+
+export const GetOperationsReportMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
 export type ListRecordsParams = {
 search?: string;
 status?: string;
@@ -1095,6 +1219,7 @@ page?: number;
 };
 
 export type ListSupportCasesParams = {
+view?: ListSupportCasesView;
 /**
  * @minimum 1
  */
@@ -1105,6 +1230,14 @@ status?: string;
  */
 search?: string;
 };
+
+export type ListSupportCasesView = typeof ListSupportCasesView[keyof typeof ListSupportCasesView];
+
+
+export const ListSupportCasesView = {
+  mine: 'mine',
+  queue: 'queue',
+} as const;
 
 export type ListNotificationsParams = {
 /**

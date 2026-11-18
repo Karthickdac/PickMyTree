@@ -3,7 +3,7 @@ import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, Briefcase, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
 import {
-  getGetMeQueryKey, useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
+  getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey, useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
   type PlatformRecord, type ProfileInput,
 } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { errorMessage, useSeo } from '@/lib/brand';
 import { canManageFarms } from '@/lib/manage';
 import NotFound from '@/pages/not-found';
+import { SupportDesk } from '@/components/support/support-desk';
+import { NotificationsInbox } from '@/components/notifications-inbox';
 
 const NAV: NavItem[] = [
   { href: '/portal', label: 'Overview', icon: Home },
@@ -46,6 +48,7 @@ function RecordSheet({ record, onClose }: { record: PlatformRecord | null; onClo
         {record && (<>
           <SheetHeader><SheetTitle className="font-display text-2xl font-normal text-emerald">{record.title}</SheetTitle></SheetHeader>
           <p className="mt-1 font-mono text-xs text-muted-foreground">Status {record.status} · version {record.version}</p>
+          {typeof record.data.passport === 'string' && /^\/portal\/trees\/[a-f0-9-]{36}$/i.test(record.data.passport) && <Link href={record.data.passport} className="mt-4 mr-2 inline-flex rounded-full bg-emerald px-5 py-2 text-sm font-semibold text-ivory">Open Tree Passport</Link>}
           {typeof record.data.receipt === 'string' && /^\/adoption-orders\/[a-f0-9-]{36}$/i.test(record.data.receipt) && <Link href={record.data.receipt} className="mt-4 inline-flex rounded-full bg-emerald px-5 py-2 text-sm font-semibold text-ivory">Open payment & agreement</Link>}
           <div className="mt-6"><RecordFields record={record} /></div>
         </>)}
@@ -97,7 +100,7 @@ function DashboardList({ section }: { section: 'trees' | 'adoptions' | 'harvest'
     trees: { t: 'My Trees', items: data?.adoptions, e: { title: 'No adopted trees yet.', body: 'When an adoption becomes active, its Tree Passport opens here.' } },
     adoptions: { t: 'Adoptions & agreements', items: data?.adoptions, e: { title: 'No adoptions yet.', body: 'Reservations, agreements and receipts will be listed here once adoptions open.' } },
     harvest: { t: 'Harvest', items: data?.harvests, e: { title: 'No harvest records.', body: 'Measured and verified allocations from your tree will appear here, season by season.' } },
-    orders: { t: 'Orders', items: data?.orders, e: { title: 'No orders.', body: 'Payments and Nourish orders are not live yet. Nothing here can be charged.' } },
+    orders: { t: 'Orders', items: data?.orders, e: { title: 'No orders.', body: 'Your reservations, payment status, agreements and receipts appear here.' } },
     notifications: { t: 'Notifications', items: data?.notifications, e: { title: 'No notifications.', body: 'Messages about your account and trees will appear here first.' } },
   }[section];
   return (
@@ -147,11 +150,16 @@ function Profile() {
     if (me && init.current !== me.id) {
       init.current = me.id;
       setForm({ displayName: me.profile.displayName ?? me.displayName, phone: me.profile.phone ?? '', address: me.profile.address ?? '', language: me.profile.language ?? 'en',
-        emailNotifications: me.profile.emailNotifications ?? true, smsNotifications: me.profile.smsNotifications ?? false, whatsappNotifications: me.profile.whatsappNotifications ?? false });
+        emailNotifications: me.profile.emailNotifications ?? false, smsNotifications: me.profile.smsNotifications ?? false, whatsappNotifications: me.profile.whatsappNotifications ?? false });
     }
   }, [me]);
   const save = () => update.mutate({ data: form }, {
-    onSuccess: (u) => { qc.setQueryData(getGetMeQueryKey(), u); toast({ title: 'Profile saved' }); },
+    onSuccess: (u) => {
+      qc.setQueryData(getGetMeQueryKey(), u);
+      qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
+      qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
+      toast({ title: 'Profile saved' });
+    },
     onError: (e) => toast({ title: 'Could not save', description: errorMessage(e), variant: 'destructive' }),
   });
   if (isError) return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
@@ -163,7 +171,7 @@ function Profile() {
       <div className="grid gap-8 lg:grid-cols-5">
         <div className="space-y-5 rounded-[1.5rem] border border-border bg-card p-6 lg:col-span-3">
           <div className="space-y-1.5"><Label htmlFor="p-name">Display name</Label><Input id="p-name" value={form.displayName ?? ''} onChange={(e) => setForm({ ...form, displayName: e.target.value })} data-testid="input-display-name" /></div>
-          <div className="space-y-1.5"><Label htmlFor="p-phone">Mobile</Label><Input id="p-phone" value={form.phone ?? ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} data-testid="input-profile-phone" /></div>
+          <div className="space-y-1.5"><Label htmlFor="p-phone">Verified mobile</Label><Input id="p-phone" value={form.phone ?? ''} readOnly data-testid="input-profile-phone" /><p className="text-xs text-muted-foreground">Your verified sign-in number cannot be changed by editing your profile.</p></div>
           <div className="space-y-1.5"><Label htmlFor="p-address">Delivery address</Label><Textarea id="p-address" rows={3} value={form.address ?? ''} onChange={(e) => setForm({ ...form, address: e.target.value })} data-testid="input-address" /></div>
           <div className="space-y-1.5"><Label>Language</Label>
             <Select value={form.language ?? 'en'} onValueChange={(v) => setForm({ ...form, language: v as 'en' | 'ta' })}><SelectTrigger data-testid="select-profile-language"><SelectValue /></SelectTrigger>
@@ -190,8 +198,9 @@ export default function PortalPage() {
   let body;
   switch (section) {
     case undefined: body = <Overview name={name} />; break;
-    case 'trees': case 'adoptions': case 'harvest': case 'orders': case 'notifications': body = <DashboardList section={section} />; break;
-    case 'support': body = <><AppHeading eyebrow="Help" title="Support" /><CustomerModule moduleKey="tickets" title="Your cases" cta="Open a case" eyebrow="Talk to us" /></>; break;
+    case 'trees': case 'adoptions': case 'harvest': case 'orders': body = <DashboardList section={section} />; break;
+    case 'notifications': body = <NotificationsInbox />; break;
+    case 'support': body = <SupportDesk mode="customer" header={actions => <AppHeading eyebrow="Help" title="Your support cases">{actions}</AppHeading>} />; break;
     case 'profile': body = <Profile />; break;
     default: return <NotFound />;
   }

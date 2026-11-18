@@ -1,76 +1,98 @@
-# Pick My Tree implementation status
+# Pick My Tree — requirements and implementation register
 
-This is an incremental build, not a complete platform or launch approval.
-The accepted full-platform task remains active. No real tree inventory,
-commercial approvals, payments, actual field media or fulfilment is invented.
+The full-platform task is **in progress**, not complete. A draft editor is not a
+completed domain workflow. Publication of a price is not physical verification,
+legal approval, a live payment or fulfilment. The original C01–C20 identifiers
+refer to `.local/tasks/pick-a-tree-full-platform.md` and the supplied requirements.
 
-## Current change: mobile number and OTP
+## Working screens and persistent behavior
 
-The user requires simple mobile-number/SMS-OTP sign-in instead of email/password.
-Managed Clerk was initially provisioned but official Replit documentation
-confirms that it does not support SMS/phone sign-in. Auth0's official Express OIDC
-SDK now owns code/PKCE/state/nonce validation, encrypted secure-cookie sessions,
-SMS-only identity checks and sign-out. The regional tenant is used directly.
-The login page is deliberately concise. The callback URL and SMS connection
-are accepted, and Universal Login now renders a phone-number input after
-Identifier First was enabled. Twilio setup has been reported complete.
-Real SMS delivery and completed OTP sign-in remain unverified. The hosted
-Auth0 application display name still needs to match Pick My Tree.
+- Public website, searchable tree catalogue and compact tree details.
+- Editable farm/tree catalogue with scoped permissions, version conflicts,
+  archive/restore and real persistent App Storage photo uploads.
+- Full scheme configuration, revision history, publish/unpublish, assigned-tree
+  listings and immutable independently approved commercial snapshots.
+- Actual authority/inspection review records with expiry, source-version checks,
+  reviewer separation and reasoned owner-review override.
+- Transactional ten-minute adoption holds, server-owned totals, accepted
+  agreements, direct Razorpay Orders and Standard Checkout, captured-payment
+  verification, signed raw-body webhooks and pending-payment reconciliation.
+- Own orders, payment recovery/status and printable agreement/receipt.
+- Own activated adoption Passport, compact tree imagery, masked location,
+  current inspection status, immutable accepted agreement and recorded history.
+- Support conversations, internal staff notes, assignee validation, optimistic
+  status changes, resolution, customer reopening and satisfaction feedback.
+- Persisted response/resolution targets and deduplicated automatic escalation.
+- Private in-app notification inbox with English/Tamil event copy, unread/read
+  tracking and safe links for support and adoption events.
+- Super Admin MFA-protected staff grants/revocations, scope validation,
+  protected owner access, self-change prevention and permission-change audit.
+- Permission-scoped operational metrics, date filters, payment-mode separation,
+  documented definitions and MFA-protected audited aggregate CSV exports.
+- Customer profile, verified read-only sign-in number, language/channel
+  preferences, real enquiries and privacy-request records.
 
-## Delivered foundations, not completed milestones
+## Coverage register — no omitted requirements
 
-- React public website and public discovery/information routes.
-- PostgreSQL users, scoped grants, workflow drafts, audit events and consents.
-- OpenAPI contract, typed clients and request/response validation.
-- Real enquiry submission, customer profile/preferences, support case and privacy request endpoints.
-- Initial scoped operations document editor, field metadata and reasoned optimistic-lock transitions.
-- Abuse limits, secure headers, cross-site mutation checks and protected API routes.
-- No automatic first-admin grant. An explicitly configured `PLATFORM_OWNER_PHONE`
-  can bootstrap Super Admin access only after that exact number completes real SMS verification.
-- Farm/tree catalogue CRUD with optimistic version checks, scoped access and audit history.
-- Archive/restore visibility without deleting records; permanent tree codes and sample markers.
-- One explicitly requested sample farm with six editable trees and five persistent illustrative photos.
-- Direct App Storage uploads with ownership/type/size limits, decoded/re-encoded WebP,
-  stripped metadata and sealed public images that outstanding upload URLs cannot replace.
-- Refreshed homepage/navigation, no global prelaunch banners, and Pick My Tree branding.
-- Automated API checks covered persistence, scope denials, stale edits, actual storage PUT/CORS,
-  photo processing/serving, disguised-script rejection and non-destructive archiving.
+All rows below are partial until their remaining acceptance is satisfied.
+Software gaps and external dependencies are deliberately distinguished.
 
-## Coverage register
+| ID / requirements | Screen and API evidence | Persistent rules / checks | Remaining software and acceptance |
+|---|---|---|---|
+| C01 Public website | `/`, `/adopt`, `/adopt/:id`, `/farms`, information/gift/contact/learning pages; `platform-public.ts` | Public listings, real enquiry persistence, no fabricated adoption availability | Farm detail, complete CMS/banner/FAQ/translation publication; SEO and accessibility acceptance; genuine operational content |
+| C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, sign-in number cannot be rewritten through profile | Complete profile/address book, critical-account-change/recovery and privacy fulfilment; actual signed-in/mobile acceptance |
+| C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review | Physical QR, identity audits, boundary/zone mapping, approved replacement/reassignment, private authority uploads and scoped team workflows; real inspections |
+| C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
+| C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements | Refund requests/independent approval/provider execution/reconciliation; downloadable agreement PDF/statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
+| C06 Passport/media | `/portal/trees/:adoptionId`; `passport.ts` | Own activated adoption only; masks exact GPS/private documents; current inspection distinct from accepted agreement; only independently reviewed exact-version observations | Private-original evidence upload, provenance moderation UI, physical QR, full media/care/season/harvest timelines; current observation-publishing guard remains closed |
+| C07 Field operations | `/workspace/tasks` document editor | Assigned worker record access, initial state controls and version/audit checks | Full evidence-backed completion, assignment validation by farm/role, camera/QR, offline drafts/sync/conflicts and device acceptance |
+| C08 Agronomy | Assessment/recommendation document editors | Scoped drafts and review restrictions; no autonomous prescriptions or pretend purchasing | Dedicated qualified-expert approvals, safety/product/dose/follow-up history and complete staff queue |
+| C09 Optional Nourish | Public explanation; recommendation drafts | Purchasing is deliberately unavailable; no customer charges or hidden deductions | Explicit presentation/view/expiry/approve/decline/payment/application/verification journey, versioned consent and stoppage controls |
+| C10 Products/batches | Product and batch draft editors | Basic fields/date validation | Suppliers, normalized stock/movement/recall ledger, expiry/approved-use checks during actual application, safe traceable batch consumption |
+| C11 Harvest capture | Harvest-observation drafts | Basic gross/reject/retention validation; not usable as verified allocation ledger | Constrained measured lots, calibration/method/grade/loss records, independent verification, append-only corrections and reconciled totals |
+| C12 Entitlement/fulfilment | Customer harvest empty state, accepted scheme snapshots | No invented yield, dispatch, delivery or sale proceeds | Purchased-version allocation engine, multi-window balances, packing/chain of custody, tracking/acceptance, remedies, realised-sale evidence/costs and settlement ledger |
+| C13 Personal/corporate gifting | Public gifting/enquiry pages, real staff enquiry follow-up | Persisted enquiries without false confirmations | Quotes/tiers, proofs, personalization, bulk recipients, payment/order/allocation, certificates/codes, scheduled dispatch and private redemption |
+| C14 Experiences | Visit enquiries only | No unapproved visit availability is advertised | Approved offers, capacity/availability, safety/accessibility/consent, paid/free booking, weather cancellation/refunds and fulfilment |
+| C15 Notifications/localization | `/portal/notifications`, localized event DTOs, profile language/preferences | Transactional deduplicated in-app events, own read markers, Tamil rendering; no unconfigured SMS/WhatsApp send claims | Editable versioned templates, complete event coverage, full Tamil UI/content, durable external delivery outbox/retry/operator controls and approved providers |
+| C16 Support/privacy | `/portal/support`, `/workspace/support`, profile privacy requests; `customer-service.ts` | Own/queue separation, private internal notes, idempotent replies, real first-response times, targets/escalation, owners, resolution/reopen/rating | Private attachments, full customer-visible event history, policy-configurable targets/business hours, approved financial remedies, actual access/export/deletion/retention fulfilment and grievance process |
+| C17 Administration/CMS | `/manage/access`, scoped workspace; `access-management.ts` | Super Admin + recent MFA for grants; no self change; protected owner; immediately effective revocation; permission audit | Complete CMS/settings/access reviews/break-glass governance, DB-level protected-history enforcement and every remaining named admin console |
+| C18 Reports/KPIs | `/manage/reports`; `operations-reports.ts` | Scoped persisted inventory/task/support/payment metrics; India-day filters, exact paise and test/live segregation, audited contact-free CSV | Complete funnels/view analytics, costs/margin, harvest/stock/Nourish/gifting/visits/refunds/renewal KPIs once the actual source workflows exist; unavailable data is not represented as zero |
+| C19 Security/reliability | Access middleware, origin/CSRF controls, headers/rate limiting, SDK auth, upload validation and commerce safeguards | Private-schema API permission/concurrency tests; no credentials in responses; customer data isolation | Full security/access review, private upload scanning/lifecycle, external job/outbox delivery controls, alerts and recovery/incident acceptance |
+| C20 Delivery/acceptance | Generated API contracts, shared type checks, verification scripts, existing public/mobile browser pass | Tests are evidence only for their exercised paths, not full release approval | Full reference journey, signed-in screens, paid sandbox flow, accessibility/load/device/field acceptance, recovery rehearsal, operational training and external deployment handover |
 
-| Coverage | Current state | Remaining acceptance |
-|---|---|---|
-| C01 Public website | Refined homepage/navigation, real directory APIs, labelled sample inventory | CMS page/banner workflows, real approved inventory, SEO/accessibility verification |
-| C02 Customer accounts/portal | Auth0 SMS-only sessions, verified phone-number screen and configured owner-phone allowlist | Verify SMS delivery/completed login and align hosted branding, onboarding and commercial records |
-| C03 Farm/tree inventory | Editable scoped farm/tree catalogue, sample inventory and persistent public photos | Dedicated normalized inventory, private evidence/inspection approval, identity audits/reassignment |
-| C04 Schemes | Commercial draft editor | Approved immutable versions, eligibility and legally approved formulas |
-| C05 Commerce | Explicitly unavailable | Reservation/payment/refund/contract/invoice ledgers and provider verification |
-| C06 Passport/media | Public explainer | Private owned Passport, upload provenance, moderation and true history |
-| C07 Field operations | Initial task drafts/states | Assignment validation, QR camera, offline drafts/sync, evidence and independent completion |
-| C08 Agronomy | Assessment/recommendation drafts | Qualified approval workflow, follow-up and immutable expert history |
-| C09 Nourish | Public explainer; charging unavailable | Customer approval/payment/work order/application/verification journey |
-| C10 Product inventory | Draft product/batch records | Stock movement ledger, safety evidence and application restrictions |
-| C11 Harvest capture | Draft observations | Dedicated measurement ledger, verification and corrections |
-| C12 Harvest fulfilment | Unavailable | Entitlement engine, reconciliation, dispatch, remedies, settlement |
-| C13 Gifting | Real enquiry capture | Quotes/proofs/orders/personalization/redemption/fulfilment |
-| C14 Experiences | Enquiry capability only | Offer configuration, capacity, safe bookings/cancellation and policy approval |
-| C15 Notifications/Tamil | Preference data and UI foundation | Outbox, templates/translations, in-app events and connected delivery providers |
-| C16 Support/privacy | Own-case and request records | Threads, attachments, owners, SLA/escalation/remedies/retention fulfillment |
-| C17 Administration | Scoped draft-workspace foundation | User/role management UI, immutable DB enforcement, access review and full CMS |
-| C18 Reports | Scoped record counts only | All operational/commercial KPIs, scoped export and metric definitions |
-| C19 Security/reliability | Initial access and API controls | Phone-session/MFA validation, upload scanning, security checks, durable jobs, recovery rehearsal |
-| C20 Full delivery | Initial static checks and preview | Full workflow tests, devices, field acceptance, operational/portability/runbook evidence |
+## Verification evidence
 
-The workflow document store is not a financial or harvest ledger and must not
-be used to enable checkout, approved treatment purchasing or verified allocations.
-Dedicated domain schemas and transactional tests are still required by the plan.
+- `verify-farm-management.ts`: catalogue persistence/access, stale edits,
+  actual storage PUT/CORS/photo sealing and disguised content rejection.
+- `verify-scheme-management.ts`: five groups including exact paise, calendar
+  validation, concurrent edits, retained versions, publication transitions and
+  no approval bypass.
+- `verify-adoption-commerce.ts`: five groups in an isolated schema, including
+  approval chronology/MFA, capacity, accepted agreements and provider rejection.
+  It created one unpaid Razorpay Test Mode order. Its domain capture assertions
+  used simulated trusted-provider responses, not an actual paid checkout.
+- `verify-customer-service.ts`: seven groups in a disposable private schema:
+  case idempotency/access, conversations/internal notes/MFA, triage/reopening/
+  escalation, notifications/Tamil/verified phone, grants/revocation/audit,
+  Passport ownership/masked data and report scope/paise/mode/export.
+- Current API and web TypeScript checks pass. The newly added signed-in screens
+  have not had an authenticated browser acceptance pass.
+- Existing browser checks covered public tree/blocked checkout, phone sign-in
+  entry, signed-out gates and mobile navigation. No OTP was requested by that
+  test, and no authenticated approval, payment or receipt flow was verified.
 
-## External/business dependencies
+## External dependencies — distinct from unfinished software
 
-Founder/legal: contracting entity, approved terms/remedies, privacy retention,
-farm authority, visit policy. Finance: prices, costs, taxes, refund/payout policy.
-Operations/agronomist: real farms/trees, productive-stage evidence, qualified
-assessments, original media, weighing/delivery procedures.
-Providers: managed phone identity/SMS, payments, notifications and logistics.
+- Actual farm authority, current qualified inspections, real tree/farm photos
+  and approved scheme agreements. Catalogue publication cannot substitute.
+- Actual Auth0 MFA enrollment/enforcement for privileged approvals and roles.
+  Primary mobile OTP alone is not a second factor.
+- Razorpay is configured in **Test Mode**, including a webhook signing secret.
+  Actual provider webhook delivery and paid sandbox completion are unverified.
+  Live activation/publication are separate owner-approved actions.
+- Approved legal/tax/privacy/care/food-handling/visit policies, professional
+  reviews, weighing/delivery/settlement SOPs, qualified staff and support owners.
+- Authorized external notification/logistics/payout providers and templates.
 
-Production publication and live external side effects require separate approval.
+No production database was migrated by app startup. No real farm proof, expert
+approval, live charge, customer payout or external notification was fabricated.

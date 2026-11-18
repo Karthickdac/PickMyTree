@@ -21,6 +21,9 @@ import { ManageFarmDetailPage, ManageFarmsPage } from '@/pages/manage';
 import { SchemesPage, SchemeEditorPage, SchemeCheckoutPreviewPage } from '@/pages/schemes';
 import AdoptionReadinessPage from '@/pages/readiness';
 import { AdoptionOrderPage, CheckoutPage } from '@/pages/checkout';
+import AccessPage from '@/pages/access';
+import PrivatePassportPage from '@/pages/private-passport';
+import ReportsPage from '@/pages/reports';
 import { basePath, errorStatus } from '@/lib/brand';
 
 const queryClient = new QueryClient({
@@ -75,14 +78,18 @@ function Router() {
         <Route path="/sign-in/*?" component={SignInPage} />
         <Route path="/sign-up/*?" component={SignInPage} />
         <Route path="/portal"><RequireSession><PortalPage /></RequireSession></Route>
+        <Route path="/portal/trees/:id"><RequireSession><PrivatePassportPage /></RequireSession></Route>
         <Route path="/portal/:section"><RequireSession><PortalPage /></RequireSession></Route>
         <Route path="/workspace"><RequireSession><WorkspacePage /></RequireSession></Route>
+        <Route path="/workspace/tickets"><RequireSession><Redirect to="/workspace/support" /></RequireSession></Route>
         <Route path="/workspace/schemes"><RequireSession><Redirect to="/manage/schemes" /></RequireSession></Route>
         <Route path="/workspace/:module"><RequireSession><WorkspacePage /></RequireSession></Route>
         <Route path="/manage"><RequireSession><ManageFarmsPage /></RequireSession></Route>
         <Route path="/manage/farms"><RequireSession><ManageFarmsPage /></RequireSession></Route>
         <Route path="/manage/farms/:id"><RequireSession><ManageFarmDetailPage /></RequireSession></Route>
         <Route path="/manage/adoption-readiness"><RequireSession><AdoptionReadinessPage /></RequireSession></Route>
+        <Route path="/manage/access"><RequireSession><AccessPage /></RequireSession></Route>
+        <Route path="/manage/reports"><RequireSession><ReportsPage /></RequireSession></Route>
         <Route path="/checkout/:treeId"><Public><CheckoutPage /></Public></Route>
         <Route path="/adoption-orders/:id"><Public><RequireSession><AdoptionOrderPage /></RequireSession></Public></Route>
         <Route path="/manage/schemes"><RequireSession><SchemesPage /></RequireSession></Route>

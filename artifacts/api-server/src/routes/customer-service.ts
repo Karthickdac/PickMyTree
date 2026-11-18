@@ -16,7 +16,8 @@ router.use(["/v1/support", "/v1/me/notifications"], identify, (_req, res, next) 
 
 router.get("/v1/support/cases", async (req, res): Promise<void> => {
   const a = actor(req), q = ListSupportCasesQueryParams.parse(req.query), page = q.page ?? 1, pageSize = 20;
-  const where = and(eq(workflowRecords.module, "tickets"), supportStaff(a) ? undefined : eq(workflowRecords.customerId, a.id),
+  if (q.view === "queue" && !supportStaff(a)) throw new PlatformError(403, "Global support access is required.");
+  const where = and(eq(workflowRecords.module, "tickets"), q.view === "queue" ? undefined : eq(workflowRecords.customerId, a.id),
     q.status ? eq(workflowRecords.status, q.status) : undefined, q.search ? ilike(workflowRecords.title, `%${q.search}%`) : undefined);
   const [rows, [total]] = await Promise.all([
     db.select().from(workflowRecords).where(where).orderBy(desc(workflowRecords.updatedAt), desc(workflowRecords.id)).limit(pageSize).offset((page - 1) * pageSize),
@@ -55,8 +56,8 @@ router.get("/v1/support/cases/:id", async (req, res): Promise<void> => {
 });
 router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> => {
   const { id } = GetSupportCaseParams.parse(req.params), a = actor(req), input = AddSupportMessageBody.parse(req.body);
-  await findCase(a, id);
-  const staff = supportStaff(a);
+  const existingCase = await findCase(a, id);
+  const staff = supportStaff(a) && (existingCase.customerId !== a.id || input.audience === "internal");
   if (staff) requireMfa(a);
   if (!staff && input.audience === "internal") throw new PlatformError(403, "Internal notes are reserved for support staff.");
   if (!input.body.trim()) throw new PlatformError(400, "Message cannot be blank.");
@@ -87,8 +88,10 @@ router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> =>
 });
 router.patch("/v1/support/cases/:id", async (req, res): Promise<void> => {
   const { id } = GetSupportCaseParams.parse(req.params), a = actor(req), input = UpdateSupportCaseBody.parse(req.body);
-  await findCase(a, id);
-  const staff = supportStaff(a);
+  const existingCase = await findCase(a, id);
+  const customerAction = existingCase.customerId === a.id && (input.rating !== undefined || input.feedback !== undefined ||
+    (input.status === "reopened" && input.ownerId === undefined && input.resolution === undefined));
+  const staff = supportStaff(a) && !customerAction;
   const keys = Object.keys(input).filter(k => !["version", "reason"].includes(k));
   if (!keys.length) throw new PlatformError(400, "Choose a case change.");
   if (staff) requireMfa(a);
