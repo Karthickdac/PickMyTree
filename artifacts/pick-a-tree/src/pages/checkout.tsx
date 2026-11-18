@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Lock, Printer, RefreshCw, TreeDeciduous } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Lock, Printer, RefreshCw, TreeDeciduous } from 'lucide-react';
 import {
   getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetMeQueryKey,
   useGetAdoptionCheckout, useGetAdoptionOrder, useGetMe, useReserveAdoption, useStartAdoptionPayment, useVerifyAdoptionPayment,
@@ -44,7 +44,7 @@ export function CheckoutPage() {
   useSeo('Review & adopt', 'Choose an approved harvest scheme and reserve your tree.');
   if (q.isLoading) return <Section><Skeleton className="h-6 w-32" /><div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]"><Skeleton className="h-96 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div></Section>;
   if (q.isError || !q.data) return <Section>{errorStatus(q.error) === 404
-    ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not open for adoption." body="It may be reserved, paused, or not yet approved."><Link href="/adopt" className={btn}>Back to catalogue</Link></EmptyState>
+    ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently available." body="Explore another tree in the catalogue, or contact us with its tree code."><Link href="/adopt" className={btn}>Back to catalogue</Link></EmptyState>
     : <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}</Section>;
   return <CheckoutForm key={treeId} data={q.data} preferred={preferred} />;
 }
@@ -94,16 +94,12 @@ function CheckoutForm({ data, preferred }: { data: AdoptionCheckout; preferred: 
       <div><p className="font-mono text-xs text-harvest">{tree.treeCode} · {tree.farmName}</p><h1 className="text-3xl font-light text-emerald md:text-4xl">Review & adopt</h1></div>
     </div>
     {!open ? <div className="mt-8 rounded-2xl border border-border bg-card p-6" data-testid="panel-checkout-closed">
-      <p className="flex items-center gap-2 font-semibold text-emerald"><Lock className="h-4 w-4" />Adoption is not open for this tree right now</p>
-      <ul className="mt-3 space-y-1.5">{(blockers.length ? blockers : [
-        ...(offers.length ? [] : ['No approved scheme is attached to this tree.']),
-        ...(tree.adoptionEligible ? [] : ['The tree is not approved for adoption.']),
-        ...(payment.acceptingPayments ? [] : ['Payments are not being accepted.']),
-      ]).map(b => <li key={b} className="flex items-start gap-2 text-sm text-soil"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}</ul>
+      <p className="flex items-center gap-2 font-semibold text-emerald"><Lock className="h-4 w-4" />Online checkout is unavailable for this tree</p>
+      <p className="mt-3 text-sm text-muted-foreground">Contact our team to discuss this tree and its harvest options, or explore another tree in the catalogue.</p>
       <Link href="/contact" className="mt-5 inline-block text-sm font-semibold text-emerald underline underline-offset-4">Ask about this tree</Link>
     </div> : <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-6">
-        <Step n={1} title="Choose an approved scheme">
+        <Step n={1} title="Choose your harvest scheme">
           <div className="space-y-2">{offers.map(o => <label key={o.id} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors', o.id === offerId ? 'border-emerald bg-secondary/50' : 'border-border hover:border-leaf')} data-testid={`option-offer-${o.id}`}>
             <input type="radio" name="offer" className="mt-1 accent-emerald" checked={o.id === offerId} onChange={() => setOfferId(o.id)} />
             <span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-display text-lg text-emerald">{o.name}</span><span className="font-semibold text-harvest">{formatPaise(o.feePaise)}</span></span>

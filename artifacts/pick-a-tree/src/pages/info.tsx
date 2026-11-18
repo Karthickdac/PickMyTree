@@ -1,8 +1,8 @@
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, FileWarning, Heart, Mail, MapPin, QrCode, Sprout, Tractor } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, Heart, Mail, MapPin, QrCode, Sprout, Tractor } from 'lucide-react';
 import { useListArticles, useListPublicFarms } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, useSeo } from '@/lib/brand';
-import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, SampleBadge, Section } from '@/components/site/bits';
+import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section } from '@/components/site/bits';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -28,19 +28,19 @@ export function HowItWorksPage() {
   return (
     <>
       <PageHero eyebrow="ADOPT • GROW • HARVEST" title={<>From one tree to <em className="text-harvest">one honest harvest</em>.</>}
-        lede="Choose a tree, review its scheme and follow the harvest. Each step shows its availability and any approvals still required." image={IMAGES.mango} imageAlt="Mango species imagery" />
+        lede="Choose a tree, discover its growing season and select the harvest scheme that suits you." image={IMAGES.mango} imageAlt="Mango species imagery" />
       <Section>
         <div className="grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-4"><Eyebrow>The journey</Eyebrow><h2 className="mt-4 text-4xl font-light text-emerald">Nine steps, each one recorded.</h2>
-            <div className="mt-8"><AvailabilityNote>Availability is shown on each tree. Online checkout is not connected yet, so no tree can be paid for on this site today.</AvailabilityNote></div>
+            <div className="mt-8"><AvailabilityNote>Compare each tree’s harvest choices, duration and total price before deciding.</AvailabilityNote></div>
           </div>
           <div className="lg:col-span-8">
             <Steps items={[
-              { t: 'Discover a verified tree', d: 'Browse only trees that are registered, physically inspected and approved, each with a permanent code.' },
+              { t: 'Discover your tree', d: 'Explore mango, guava and coconut trees by farm, variety and permanent tree code.' },
               { t: 'Compare schemes', d: 'Each scheme states term, fee, exact entitlement formula, deductions, risks and remedies — versioned, never edited after you accept.' },
               { t: 'Create a verified account', d: 'Your profile, delivery address and communication preferences in English or Tamil.' },
               { t: 'Reserve with a short hold', d: 'A time-limited hold prevents two families adopting the same exclusive tree.' },
-              { t: 'Pay through an approved gateway', d: 'Itemised checkout, receipt and agreement. Not connected yet; each tree page says whether it can be reserved.' },
+              { t: 'Review and pay securely', d: 'Where online adoption is available, review the itemised total and agreement, then pay through Razorpay. Your order confirms the payment status.' },
               { t: 'Open your Tree Passport', d: 'A private record of identity, inspections, care and moderated field updates.' },
               { t: 'Follow the season', d: 'Flowering, fruit set, care tasks and any weather events, logged by people on the farm.' },
               { t: 'Harvest, weighed and reconciled', d: 'Gross quantity, grades and losses recorded; your allocation calculated using your scheme version.' },
@@ -54,12 +54,12 @@ export function HowItWorksPage() {
 }
 
 export function FarmsPage() {
-  useSeo('Our farms', 'Farm partners in the Madurai–Dindigul region, listed only after their authority and agreements are verified.');
+  useSeo('Our farms', 'Explore orchards, growing regions and individually coded trees in the Madurai–Dindigul region.');
   const { data: farms, isLoading, isError, error, refetch } = useListPublicFarms();
   return (
     <>
       <PageHero eyebrow="Our farms" title={<>Meet the farms behind <em className="text-harvest">your harvest</em>.</>}
-        lede="Explore farm profiles, growing regions and individually coded trees. Owner authority and tree details must be verified before adoption opens." image={IMAGES.farmLandscape} imageAlt="Orchard landscape" />
+        lede="Get to know the orchard, its growing region and the trees that make every harvest different." image={IMAGES.farmLandscape} imageAlt="Orchard landscape" />
       <Section>
         {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? (
           <div className="grid gap-6 md:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-[2rem]" />)}</div>
@@ -70,10 +70,9 @@ export function FarmsPage() {
                 {(f.images?.[0]?.url ?? f.image) && <div className="relative"><img src={f.images?.[0]?.url ?? f.image} alt={f.images?.[0]?.name ?? f.name} className="aspect-[16/9] w-full object-cover" />{f.images?.[0]?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/85 px-2 py-0.5 text-[10px] text-soil">Orchard image</span>}</div>}
                 {f.images && f.images.length > 1 && <div className="flex gap-1.5 overflow-x-auto px-7 pt-4">{f.images.slice(1, 6).map((img) => <img key={img.id} src={img.url} alt={img.name} className="h-14 w-20 shrink-0 rounded-lg object-cover" />)}</div>}
                 <div className="p-7">
-                  <div className="flex flex-wrap items-center gap-2"><p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{f.location ? `${f.location}, ` : ''}{f.district}</p>{f.isSample && <SampleBadge />}</div>
+                  <div className="flex flex-wrap items-center gap-2"><p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{f.location ? `${f.location}, ` : ''}{f.district}</p></div>
                   <h3 className="mt-2 font-display text-3xl text-emerald">{f.name}</h3>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{f.description}</p>
-                  {f.isSample && <p className="mt-3 text-sm text-soil">Farm details and visit arrangements are subject to confirmation.</p>}
                   <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs text-muted-foreground">{f.areaAcres !== undefined && <span>{f.areaAcres} acres</span>}{f.treeCount !== undefined && <span>{f.treeCount} listed trees</span>}<Link href="/adopt" className="font-sans text-sm font-semibold text-emerald underline underline-offset-4" data-testid={`link-farm-trees-${f.id}`}>Browse trees</Link></div>
                   {f.practices && f.practices.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{f.practices.map((p) => <span key={p} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-emerald">{p}</span>)}</div>}
                 </div>
@@ -179,7 +178,7 @@ export function LearnPage() {
             ))}
           </div>
         ) : (
-          <EmptyState icon={<BookOpen className="h-6 w-6" />} title="The first field notes are being reviewed." body="Articles are published only after agronomic review. Check back soon." />
+          <EmptyState icon={<BookOpen className="h-6 w-6" />} title="Explore the growing season." body="For a question about a tree or its care, speak with our team." />
         )}
       </Section>
     </>
@@ -229,7 +228,7 @@ export function NourishPage() {
             {['No auto-renewal and no hidden harvest deductions.', 'Recommended, purchased and applied quantities are shown separately.', 'Expired or recalled product batches are blocked from use.', 'Recommendations are never autonomous prescriptions.'].map((t) => (
               <div key={t} className="flex gap-4 rounded-2xl border border-border bg-card p-5"><Sprout className="h-5 w-5 shrink-0 text-leaf" /><p>{t}</p></div>
             ))}
-            <AvailabilityNote>Nourish is not yet available. It requires agronomist approval workflows, product inventory and payments to be live.</AvailabilityNote>
+            <AvailabilityNote>Talk to our team about optional care recommendations. Additional care is never charged without your explicit consent.</AvailabilityNote>
           </div>
         </div>
       </Section>
@@ -282,13 +281,13 @@ export function CorporatePage() {
 }
 
 const FAQS = [
-  ['How are scheme benefits and returns defined?', 'Benefits, any yield-linked returns, applicable costs and capital repayment are defined separately for each scheme. Review the selected scheme’s terms, agreement and risk disclosures before committing. Participation does not transfer ownership of land or trees.'],
-  ['Can I adopt a tree today?', 'Not yet. Adoption opens only after real trees are verified, schemes and legal terms are approved, and a payment provider is connected. You can leave an enquiry now.'],
+  ['How do harvest schemes work?', 'Choose a scheme for a fixed harvest quantity or the full actual yield of a tree. Delivery, collection or sale of the harvest and settlement of proceeds depend on the selected scheme. Review its costs, terms and risks before paying. Adoption does not transfer land or tree ownership.'],
+  ['How do I adopt a tree?', 'Browse the catalogue, open a tree profile and compare its harvest schemes. Use online checkout where available, or contact our team about that tree’s availability and options.'],
   ['What if my tree has a poor season?', 'Each scheme will state, before you pay, how losses, shortfalls and remedies are handled. We record actual measured quantities and do not promise yields.'],
-  ['Where are the farms?', 'The first region is the Madurai–Dindigul belt in Tamil Nadu. Farms are named publicly only after verification.'],
+  ['Where are the farms?', 'Explore our orchard profiles in the Madurai–Dindigul belt of Tamil Nadu. Each listed tree identifies its farm and growing region.'],
   ['Do the images show my individual tree?', 'Images labelled Species image or Orchard image show a species or setting, not evidence of an individual tree. Verified tree photos belong on the tree profile and in its private Passport. Farm managers can upload and replace catalogue images.'],
   ['Is Nourish required?', 'Never. It is optional extra care, and declining has no effect on core care or your harvest share.'],
-  ['Can I visit my tree?', 'Farm visits are being considered but are not offered yet. You can register interest through the contact form.'],
+  ['Can I visit my tree?', 'Contact our team about farm access and any visit options. Please arrange access before travelling to a farm.'],
 ];
 
 export function FaqPage() {
@@ -320,8 +319,8 @@ export function ContactPage() {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-4">
             <div className="flex gap-4"><MapPin className="h-5 w-5 text-leaf" /><div><p className="font-semibold">Region</p><p className="text-muted-foreground">Madurai–Dindigul, Tamil Nadu</p></div></div>
-            <div className="flex gap-4"><Mail className="h-5 w-5 text-leaf" /><div><p className="font-semibold">Replies</p><p className="text-muted-foreground">By email from our team. Support hours are being finalised.</p></div></div>
-            <div className="flex gap-4"><Clock className="h-5 w-5 text-leaf" /><div><p className="font-semibold">Payments</p><p className="text-muted-foreground">We never request payment by phone, SMS or WhatsApp. Online checkout is not connected yet.</p></div></div>
+            <div className="flex gap-4"><Mail className="h-5 w-5 text-leaf" /><div><p className="font-semibold">Replies</p><p className="text-muted-foreground">Send an enquiry below, or use Support in your account to follow a conversation.</p></div></div>
+            <div className="flex gap-4"><Clock className="h-5 w-5 text-leaf" /><div><p className="font-semibold">Payments</p><p className="text-muted-foreground">Review your order in checkout before paying through Razorpay. Never share your OTP, card PIN or banking password.</p></div></div>
           </div>
           <div className="lg:col-span-8"><EnquiryForm kinds={['contact', 'adoption', 'visit']} defaultKind="contact" /></div>
         </div>
@@ -332,28 +331,22 @@ export function ContactPage() {
 
 export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
   const isPrivacy = kind === 'privacy';
-  useSeo(isPrivacy ? 'Privacy notice' : 'Terms', isPrivacy ? 'Draft privacy notice for Pick My Tree — pending legal review.' : 'Draft terms for Pick My Tree — pending legal review.');
+  useSeo(isPrivacy ? 'Privacy notice' : 'Terms', isPrivacy ? 'How Pick My Tree uses account and enquiry information, and how to contact us about your data.' : 'Using Pick My Tree and reviewing the terms of your selected harvest scheme.');
   return (
     <>
-      <PageHero eyebrow={isPrivacy ? 'Privacy notice' : 'Terms of service'} title={isPrivacy ? 'Privacy notice' : 'Terms of service'} lede="Status: draft, awaiting professional legal review. Nothing on this page is a final legal term." />
+      <PageHero eyebrow={isPrivacy ? 'Your information' : 'Using Pick My Tree'} title={isPrivacy ? 'Privacy notice' : 'Terms of service'} lede={isPrivacy ? 'How we use the information you share, and how to raise a question about your data.' : 'Understand your selected scheme, harvest choices and order before making a payment.'} />
       <Section className="max-w-3xl">
-        <div className="flex items-start gap-4 rounded-2xl border-2 border-harvest/50 bg-harvest/8 p-6" data-testid="notice-legal-review">
-          <FileWarning className="h-6 w-6 shrink-0 text-harvest" />
-          <div>
-            <p className="font-semibold text-soil">Review status: not approved</p>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/80">The approved {isPrivacy ? 'privacy notice, retention schedule and grievance contact' : 'terms, adoption agreement, cancellation and refund policy'} will be published here once reviewed by qualified counsel. Until then, no adoption contract can be formed on this website.</p>
-          </div>
-        </div>
-        <div className="mt-10 space-y-6 text-lg leading-relaxed text-foreground/85">
+        <div className="space-y-6 text-lg leading-relaxed text-foreground/85">
           {isPrivacy ? (
             <>
-              <p>What we currently do: when you submit an enquiry or create an account, we store the details you give us to respond and to maintain your profile. Authentication is handled by a managed identity provider.</p>
+              <p>When you submit an enquiry or create an account, we store the details you give us to respond, maintain your profile and operate your account. Authentication is handled by a managed identity provider.</p>
               <p>You can request access, correction or deletion of your data from your portal under Profile. Requests are recorded and handled by our team; some records may need to be retained where law requires.</p>
             </>
           ) : (
             <>
-              <p>What applies today: this website is informational. Enquiries do not create reservations, adoptions or obligations to pay.</p>
-              <p>Each scheme defines its benefits, any yield-linked returns, costs and capital repayment terms. Review the plan agreement and risk disclosures before accepting. Participation does not transfer ownership of land or trees.</p>
+              <p>Browsing the catalogue or sending an enquiry does not create an adoption or an obligation to pay. A reservation has a displayed expiry; an adoption is confirmed only after payment has been verified for the selected order.</p>
+              <p>Your selected scheme’s agreement defines harvest benefits, duration, fulfilment choices, applicable costs, cancellation terms, shortfall remedies and risks. Read that agreement before accepting. Adoption does not transfer ownership of land or trees, and actual yields vary with the season.</p>
+              <p>For questions about an order, cancellation or your personal information, <Link href="/contact" className="font-semibold text-emerald underline underline-offset-4">contact our team</Link> or open a case in your customer portal. A support request does not itself execute a refund.</p>
             </>
           )}
         </div>

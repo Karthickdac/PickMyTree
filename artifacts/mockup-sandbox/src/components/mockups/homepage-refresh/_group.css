@@ -1,0 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@theme inline {
+  --color-emerald: hsl(var(--emerald));
+  --color-ivory: hsl(var(--ivory));
+  --color-harvest: hsl(var(--harvest));
+}
+
+/* Main-app hero styles, isolated from other sandbox groups. */
+.current-home-hero {
+  --emerald: 160 62% 15%;
+  --leaf: 146 38% 36%;
+  --ivory: 42 50% 95%;
+  --harvest: 24 86% 52%;
+  --soil: 14 48% 36%;
+  --sage: 100 18% 84%;
+  --app-font-sans: 'Figtree', ui-sans-serif, sans-serif;
+  --app-font-serif: 'Fraunces', Georgia, serif;
+  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--app-font-sans);
+}
+.current-home-hero .bg-emerald { background-color: hsl(var(--emerald)); }
+.current-home-hero .bg-harvest { background-color: hsl(var(--harvest)); }
+.current-home-hero .bg-ivory { background-color: hsl(var(--ivory)); }
+.current-home-hero .text-emerald { color: hsl(var(--emerald)); }
+.current-home-hero .text-harvest { color: hsl(var(--harvest)); }
+.current-home-hero .text-ivory { color: hsl(var(--ivory)); }
+.current-home-hero .font-display { font-family: var(--app-font-serif); letter-spacing: -0.02em; }
+.current-home-hero .eyebrow { font-family: var(--app-font-mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; }
+@keyframes current-home-slowzoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+.current-home-hero .animate-slowzoom { animation: current-home-slowzoom 9s cubic-bezier(.2,.7,.2,1) forwards; }

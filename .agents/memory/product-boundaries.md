@@ -43,7 +43,7 @@ The user wants usable farm administration with persistent photo uploads, no prel
 
 **Why:** After initially asking for test inventory, the user superseded that presentation: "Remove sample text and sample items. Now the system should be ready with production data. Keep one farm, few trees, few schemes. I can edit and update that later. But nowhere I should see the test or sample those kind of words".
 
-**How to apply:** Use ordinary catalogue names and concise, accurate availability notices instead of sample/test/demo labels. Removing development wording must not fabricate inspections, farm authority, legal approval, real-tree photo evidence or payment readiness.
+**How to apply:** Use ordinary catalogue names and concise, accurate availability notices instead of sample/test/demo labels. The user reiterated that customers must not see “waiting for approval” wording either; keep internal readiness and approval diagnostics in staff tools, with useful enquiry options on unavailable listings. Removing development wording must not fabricate inspections, farm authority, legal approval, real-tree photo evidence or payment readiness.
 
 The login page must not have lengthy content.
 

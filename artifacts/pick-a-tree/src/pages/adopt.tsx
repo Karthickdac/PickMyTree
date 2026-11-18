@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearch } from 'wouter';
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarCheck, Leaf, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarCheck, Leaf, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
 import { getGetAdoptionCheckoutQueryKey, getGetPublicTreeQueryKey, useGetAdoptionCheckout, useGetPublicTree, useListPublicTrees, type CatalogueImage } from '@workspace/api-client-react';
 import { errorMessage, errorStatus, formatDate, formatPaise, IMAGES, SPECIES, useSeo } from '@/lib/brand';
-import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, SampleBadge, Section, StatusPill } from '@/components/site/bits';
+import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -56,7 +56,7 @@ export function AdoptPage() {
                     {(t.images?.[0]?.url ?? t.image) ? <img src={t.images?.[0]?.url ?? t.image} alt={t.images?.[0]?.name ?? t.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : (
                       <div className="flex h-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>
                     )}
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-2"><StatusPill status={t.status} className="bg-card/90" />{t.isSample && <SampleBadge className="bg-card/90" />}</div>
+                    <div className="absolute left-3 top-3 flex flex-wrap gap-2"><StatusPill status={t.status} className="bg-card/90" /></div>
                     {t.images?.[0]?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/85 px-2 py-0.5 text-[10px] text-soil">Species image</span>}
                   </div>
                   <div className="mt-4 flex items-start justify-between gap-3">
@@ -74,10 +74,10 @@ export function AdoptPage() {
           </div>
         ) : (
           <EmptyState icon={<Sprout className="h-6 w-6" />}
-            title={filtered ? 'No verified trees match yet.' : 'No trees are listed right now.'}
+            title={filtered ? 'No trees match your search.' : 'Find a tree with our team.'}
             body={filtered
-              ? `No approved ${species || ''} trees match this search. Listings appear only after inspection and approval.`
-              : 'Trees appear here as farm managers list them. Check back soon, or tell us what you are looking for.'}>
+              ? 'Try another variety, species or tree code, or clear your filters.'
+              : 'Tell us your preferred fruit and growing region, and we will help you explore the options.'}>
             {filtered && <button type="button" onClick={() => { setSpecies(''); setText(''); }} className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald" data-testid="button-clear-filters">Clear filters</button>}
             <Link href="/contact" className="rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-empty-enquire">Register adoption interest</Link>
           </EmptyState>
@@ -98,7 +98,7 @@ export function TreeDetailPage() {
     return (
       <Section>
         {errorStatus(error) === 404 || !data && !isError ? (
-          <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not publicly listed." body="It may have been reserved, paused for inspection, or never approved. Only verified trees have public pages.">
+          <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently listed." body="Explore the catalogue to find another tree, or contact us with its tree code.">
             <Link href="/adopt" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-back-catalogue">Back to catalogue</Link>
           </EmptyState>
         ) : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />}
@@ -109,11 +109,6 @@ export function TreeDetailPage() {
   const co = checkout.data;
   const canAdopt = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
   const offerFor = (schemeId: string) => co?.offers.find((o) => o.schemeId === schemeId);
-  const blockers = co ? (co.blockers.length ? co.blockers : [
-    ...(co.offers.length ? [] : ['No approved scheme is attached to this tree yet.']),
-    ...(co.tree.adoptionEligible ? [] : ['This tree has not been approved for adoption yet.']),
-    ...(co.payment.acceptingPayments ? [] : ['Online payments are not being accepted yet.']),
-  ]) : [];
   const facts = [
     ['Species', tree.species], ['Variety', tree.variety], ['Farm', tree.farmName], ['Zone', tree.zone],
     ['Estimated age', tree.age ?? 'Not recorded'], ['Last inspected', formatDate(tree.inspectedAt)],
@@ -128,7 +123,7 @@ export function TreeDetailPage() {
             <TreeGallery images={tree.images ?? []} fallback={tree.image} name={tree.name} species={tree.species} />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3"><span className="font-mono text-sm text-harvest" data-testid="text-tree-code">{tree.treeCode}</span><StatusPill status={tree.status} />{tree.isSample && <SampleBadge />}</div>
+            <div className="flex flex-wrap items-center gap-3"><span className="font-mono text-sm text-harvest" data-testid="text-tree-code">{tree.treeCode}</span><StatusPill status={tree.status} /></div>
             <h1 className="mt-3 text-3xl font-light leading-tight text-emerald lg:text-4xl" data-testid="text-tree-name">{tree.name}</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{tree.description}</p>
             <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
@@ -149,7 +144,7 @@ export function TreeDetailPage() {
         <Eyebrow>Adoption schemes</Eyebrow>
         <h2 className="mt-2 text-2xl font-light text-emerald md:text-3xl">Choose your harvest scheme</h2>
         {schemes.length === 0 ? (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-4"><CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-leaf" /><div><p className="font-medium text-emerald">No schemes published for this tree</p><p className="mt-1 text-sm text-muted-foreground">Current status is shown below.</p></div></div>
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-4"><CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-leaf" /><div><p className="font-medium text-emerald">Find the right harvest plan</p><p className="mt-1 text-sm text-muted-foreground">Contact us about harvest choices for this tree.</p></div></div>
         ) : (
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
             {schemes.map((s) => (
@@ -176,7 +171,7 @@ export function TreeDetailPage() {
             <div data-testid="text-adoption-availability">{checkout.isLoading ? <span>Checking current adoption status.</span>
               : checkout.isError ? <span>Adoption status could not be loaded. <button type="button" onClick={() => checkout.refetch()} className="font-semibold underline">Retry</button></span>
               : canAdopt ? <span><strong>Open for adoption.</strong> Choose a scheme above to review the full agreement and total.{co!.payment.mode === 'test' && ' Payments currently run in a non-live environment; no real money is collected.'}</span>
-              : <><strong>Online adoption is not open for this tree.</strong><ul className="mt-2 space-y-1">{blockers.map((b) => <li key={b} className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}</ul></>}</div>
+              : <><strong>Interested in this tree?</strong><p className="mt-1">Online checkout is unavailable for this tree. Ask our team about its harvest plans and availability.</p></>}</div>
             {!canAdopt && <div className="mt-3"><Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">Ask about this tree</Link></div>}
           </AvailabilityNote>
         </div>

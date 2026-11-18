@@ -18,7 +18,7 @@ export async function publishedSchemesForTree(tree: WorkflowRecord) {
       id: record.id, name: record.title, version: record.version, feePaise: c.feePaise,
       durationMonths: c.durationMonths, entitlement: schemeBenefit(c),
       disclosures: [c.risks, c.shortfallPolicy, c.cancellationPolicy,
-        "Review the final harvest, fulfilment and cancellation terms before purchase. Publishing a scheme does not confirm tree verification or availability."].filter(Boolean).join("\n\n"),
+        "Review the harvest, fulfilment, costs and cancellation terms before purchase. Availability is specific to each tree."].filter(Boolean).join("\n\n"),
     }];
   });
 }

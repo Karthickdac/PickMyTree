@@ -20,13 +20,19 @@ try {
       let title = before.title;
       if (before.module === "farms") {
         if (title === "Vaigai Sample Farm") title = "Vaigai Orchard";
-        if (/illustrative/i.test(String(data.location))) data.location = "Location pending confirmation";
-        if (/sample|test content|illustrative/i.test(String(data.description))) data.description = "A mango, guava and coconut orchard profile. Explore individual varieties and growing blocks. Farm details and visit arrangements are subject to confirmation.";
+        if (/illustrative/i.test(String(data.location)) || data.location === "Location pending confirmation") data.location = "";
+        if (/sample|test content|illustrative/i.test(String(data.description))
+          || data.description === "A mango, guava and coconut orchard profile. Explore individual varieties and growing blocks. Farm details and visit arrangements are subject to confirmation.") {
+          data.description = "Explore mango, guava and coconut varieties across the orchard’s growing blocks. Find each tree by its individual code and discover its harvest options.";
+        }
       } else if (before.module === "trees") {
         title = title.replace(/\s*·\s*Sample\s*(\d+)$/i, " · $1");
         if (String(data.treeCode).startsWith("SAMPLE-")) data.treeCode = String(data.treeCode).replace(/^SAMPLE-/, "PAT-");
         if (/sample/i.test(String(data.condition))) data.condition = "Inspection pending";
-        if (/sample|illustrative/i.test(String(data.description))) data.description = `${data.variety} ${String(data.species).toLowerCase()} in ${data.zone}. Tree measurements and harvest availability are subject to on-farm verification.`;
+        if (/sample|illustrative/i.test(String(data.description))
+          || data.description === `${data.variety} ${String(data.species).toLowerCase()} in ${data.zone}. Tree measurements and harvest availability are subject to on-farm verification.`) {
+          data.description = `${data.variety} ${String(data.species).toLowerCase()} in ${data.zone}. Explore this tree’s profile and seasonal harvest options.`;
+        }
       }
       // Retain source/provenance flags and photos. Copy editing is not verification.
       if (title !== before.title || JSON.stringify(data) !== JSON.stringify(before.data)) {
@@ -62,7 +68,7 @@ try {
         reason: "Owner requested editable initial schemes; commercial terms require completion and approval", after: schemeSnapshot(created) });
     }
   });
-  console.log("Prepared the existing farm, six tree profiles and three editable scheme drafts. Verification and payment gates were retained.");
+  console.log("Catalogue copy prepared. Existing schemes, source records, verification and payment safeguards were preserved.");
 } finally {
   await pool.end();
 }
