@@ -1,159 +1,48 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation, useParams, useSearch } from 'wouter';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Lock, Printer, RefreshCw, TreeDeciduous } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Printer, RefreshCw, TreeDeciduous } from 'lucide-react';
 import {
-  getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetMeQueryKey,
-  useGetAdoptionCheckout, useGetAdoptionOrder, useGetMe, useReserveAdoption, useStartAdoptionPayment, useVerifyAdoptionPayment,
-  type AdoptionCheckout, type AdoptionOffer, type AdoptionOrder, type AdoptionReservationInputFulfilment,
+  getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetPublicTreeQueryKey, getListPublicPlansQueryKey,
+  useGetAdoptionCheckout, useGetAdoptionOrder, useGetPublicTree, useListPublicPlans, useStartAdoptionPayment, useVerifyAdoptionPayment,
+  type AdoptionOrder,
 } from '@workspace/api-client-react';
 import { EmptyState, ErrorState, Section } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatDate, formatPaise, useSeo } from '@/lib/brand';
 import { invalidateCatalogue } from '@/lib/manage';
+import { consumeAdoptionPayment } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
+import { GuidedCheckout } from '@/components/adoption/guided-checkout';
+import { AgreementText } from '@/components/adoption/agreement';
+import { FULFIL } from '@/components/adoption/plan-model';
 
-const FULFIL: Record<string, string> = { pickup: 'Collect from the farm', delivery: 'Deliver my harvest', 'sale-settlement': 'Sell the harvest and settle proceeds later' };
 const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45';
 const btn2 = 'inline-flex items-center justify-center gap-2 rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald';
+const live = { staleTime: 15000, refetchInterval: 30000 };
 
 function PaymentModeNote({ mode }: { mode: string }) {
   if (mode !== 'test') return null;
   return <p className="rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="text-nonlive">Non-live payment environment. Payments here are not real and no money is collected.</p>;
 }
+function Row({ k, v }: { k: string; v: string }) { return <div className="flex justify-between gap-4"><dt className="opacity-80">{k}</dt><dd>{v}</dd></div>; }
 
 /* ---------------- Checkout ---------------- */
-
-const KEY_STORE = 'pmt-reserve-keys';
-function idempotencyKeyFor(fingerprint: string) {
-  let map: Record<string, string> = {};
-  try { map = JSON.parse(sessionStorage.getItem(KEY_STORE) || '{}'); } catch { map = {}; }
-  if (!map[fingerprint]) { map[fingerprint] = crypto.randomUUID(); sessionStorage.setItem(KEY_STORE, JSON.stringify(map)); }
-  return map[fingerprint];
-}
-function clearKey(fingerprint: string) {
-  try { const map = JSON.parse(sessionStorage.getItem(KEY_STORE) || '{}'); delete map[fingerprint]; sessionStorage.setItem(KEY_STORE, JSON.stringify(map)); } catch { /* ignore */ }
-}
 
 export function CheckoutPage() {
   const { treeId = '' } = useParams<{ treeId: string }>();
   const preferred = new URLSearchParams(useSearch()).get('offer');
-  const q = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId) } });
-  useSeo('Review & adopt', 'Choose an approved harvest scheme and reserve your tree.');
-  if (q.isLoading) return <Section><Skeleton className="h-6 w-32" /><div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]"><Skeleton className="h-96 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div></Section>;
+  const q = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId), ...live } });
+  const pub = useGetPublicTree(treeId, { query: { enabled: !!treeId, queryKey: getGetPublicTreeQueryKey(treeId), ...live } });
+  const plans = useListPublicPlans({ query: { queryKey: getListPublicPlansQueryKey(), ...live } });
+  useSeo('Adopt your tree', 'Choose a harvest plan, your harvest method, then review and pay.');
+  if (q.isLoading || plans.isLoading) return <Section className="pt-6 md:pt-6"><Skeleton className="h-6 w-40" /><Skeleton className="mt-6 h-8 w-full rounded-full" /><div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]"><div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-96 rounded-[1.6rem]" /><Skeleton className="h-96 rounded-[1.6rem]" /></div><Skeleton className="h-72 rounded-[1.6rem]" /></div></Section>;
   if (q.isError || !q.data) return <Section>{errorStatus(q.error) === 404
-    ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently available." body="Explore another tree in the catalogue, or contact us with its tree code."><Link href="/adopt" className={btn}>Back to catalogue</Link></EmptyState>
+    ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently available." body="Explore another tree in the catalogue, or contact us with its tree code."><Link href="/adopt" className={btn}>Back to catalogue</Link><Link href="/contact" className={btn2}>Contact us</Link></EmptyState>
     : <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}</Section>;
-  return <CheckoutForm key={treeId} data={q.data} preferred={preferred} />;
-}
-
-function CheckoutForm({ data, preferred }: { data: AdoptionCheckout; preferred: string | null }) {
-  const { tree, offers, payment, blockers } = data;
-  const [offerId, setOfferId] = useState(() => offers.find(o => o.id === preferred)?.id ?? offers[0]?.id ?? '');
-  const offer = offers.find(o => o.id === offerId);
-  const [fulfilment, setFulfilment] = useState('');
-  const method = offer?.fulfilmentMethods.includes(fulfilment) ? fulfilment : offer?.fulfilmentMethods[0] ?? '';
-  const [name, setName] = useState(''), [address, setAddress] = useState(''), [accepted, setAccepted] = useState(false);
-  const me = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
-  const reserve = useReserveAdoption(), qc = useQueryClient();
-  const [, navigate] = useLocation();
-  useEffect(() => { setAccepted(false); }, [offerId]);
-  useEffect(() => { if (me.data && !name) setName(me.data.profile.displayName || me.data.displayName || ''); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (me.data?.profile.address && !address) setAddress(me.data.profile.address); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const open = offers.length > 0 && !!tree.adoptionEligible && payment.acceptingPayments && blockers.length === 0;
-  const isDelivery = method === 'delivery';
-  const tax = offer ? Math.round(offer.feePaise * offer.taxBps / 10000) : 0;
-  const delivery = offer && isDelivery ? offer.deliveryFeePaise : 0;
-  const valid = !!offer && !!method && name.trim().length >= 2 && (!isDelivery || address.trim().length >= 10) && accepted;
-  const signedIn = !!me.data;
-  const returnTo = `/checkout/${tree.id}`;
-
-  function submit() {
-    if (!offer || !valid) return;
-    const payload = { treeId: tree.id, offerId: offer.id, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), acceptedTerms: true as const };
-    const fingerprint = JSON.stringify([payload, offer.version, offer.agreementVersion]);
-    reserve.mutate({ data: { ...payload, idempotencyKey: idempotencyKeyFor(fingerprint) } }, {
-      onSuccess: (order) => {
-        clearKey(fingerprint);
-        qc.setQueryData(getGetAdoptionOrderQueryKey(order.id), order);
-        void qc.invalidateQueries({ queryKey: getGetAdoptionCheckoutQueryKey(tree.id) });
-        void qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
-        void invalidateCatalogue(qc);
-        navigate(`/adoption-orders/${order.id}`);
-      },
-    });
-  }
-
   return <Section className="pb-14 pt-6 md:pt-6">
-    <Link href={`/adopt/${tree.id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald" data-testid="link-back-tree"><ArrowLeft className="h-4 w-4" />{tree.name}</Link>
-    <div className="mt-5 flex items-center gap-4">
-      {(tree.images?.[0]?.url ?? tree.image) && <img src={tree.images?.[0]?.url ?? tree.image} alt={tree.name} className="h-16 w-16 rounded-xl object-cover" />}
-      <div><p className="font-mono text-xs text-harvest">{tree.treeCode} · {tree.farmName}</p><h1 className="text-3xl font-light text-emerald md:text-4xl">Review & adopt</h1></div>
-    </div>
-    {!open ? <div className="mt-8 rounded-2xl border border-border bg-card p-6" data-testid="panel-checkout-closed">
-      <p className="flex items-center gap-2 font-semibold text-emerald"><Lock className="h-4 w-4" />Online checkout is unavailable for this tree</p>
-      <p className="mt-3 text-sm text-muted-foreground">Contact our team to discuss this tree and its harvest options, or explore another tree in the catalogue.</p>
-      <Link href="/contact" className="mt-5 inline-block text-sm font-semibold text-emerald underline underline-offset-4">Ask about this tree</Link>
-    </div> : <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="space-y-6">
-        <Step n={1} title="Choose your harvest scheme">
-          <div className="space-y-2">{offers.map(o => <label key={o.id} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors', o.id === offerId ? 'border-emerald bg-secondary/50' : 'border-border hover:border-leaf')} data-testid={`option-offer-${o.id}`}>
-            <input type="radio" name="offer" className="mt-1 accent-emerald" checked={o.id === offerId} onChange={() => setOfferId(o.id)} />
-            <span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-display text-lg text-emerald">{o.name}</span><span className="font-semibold text-harvest">{formatPaise(o.feePaise)}</span></span>
-              <span className="block text-sm text-foreground/80">{o.benefit}</span>
-              <span className="block font-mono text-xs text-muted-foreground">Version {o.version} · {o.durationMonths} months · agreement {o.agreementVersion}</span></span>
-          </label>)}</div>
-        </Step>
-        {offer && <Step n={2} title="How would you like your harvest?">
-          <div className="grid gap-2 sm:grid-cols-3">{offer.fulfilmentMethods.map(m => <label key={m} className={cn('flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm', method === m ? 'border-emerald bg-secondary/50' : 'border-border')} data-testid={`option-fulfilment-${m}`}>
-            <input type="radio" name="fulfil" className="accent-emerald" checked={method === m} onChange={() => setFulfilment(m)} />{FULFIL[m] ?? m}</label>)}</div>
-          {method === 'sale-settlement' && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">The adoption fee is paid now. Any later harvest-sale proceeds depend on actual yield, sale prices and the scheme's deductions, and are never guaranteed. Settlement details are collected later, not now.</p>}
-          {isDelivery && <p className="mt-3 text-sm text-muted-foreground">Delivers to: {offer.deliveryRegions || 'regions not stated'}. Delivery fee {formatPaise(offer.deliveryFeePaise)}, tax inclusive.</p>}
-          {offer.fulfilmentPolicy && <p className="mt-2 whitespace-pre-line text-xs text-muted-foreground">{offer.fulfilmentPolicy}</p>}
-        </Step>}
-        <Step n={3} title="Your details">
-          <label className="block space-y-1.5 text-sm font-medium text-emerald">Adopter name<Input value={name} onChange={e => setName(e.target.value)} maxLength={120} className="bg-background" data-testid="input-adopter-name" /></label>
-          {isDelivery && <label className="mt-4 block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => setAddress(e.target.value)} maxLength={2000} className="bg-background" placeholder="House, street, town, district, PIN" data-testid="input-delivery-address" /></label>}
-        </Step>
-        {offer && <Step n={4} title={`Agreement ${offer.agreementVersion}`}>
-          <AgreementText offer={offer} />
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm">
-            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-1 accent-emerald" data-testid="checkbox-accept-terms" />
-            <span>I have read and accept agreement {offer.agreementVersion} for {offer.name} version {offer.version}, exactly as shown above, including the risks and shortfall policy.</span>
-          </label>
-        </Step>}
-      </div>
-      <aside className="space-y-4 rounded-2xl bg-emerald p-6 text-ivory lg:sticky lg:top-24">
-        <p className="eyebrow text-ivory/65">Estimate</p>
-        {offer && <dl className="space-y-2 text-sm">
-          <Row k="Adoption fee" v={formatPaise(offer.feePaise)} /><Row k={`Tax (${offer.taxBps / 100}%)`} v={formatPaise(tax)} />{isDelivery && <Row k="Delivery, tax inclusive" v={formatPaise(delivery)} />}
-          <div className="flex justify-between border-t border-ivory/20 pt-3 text-xl font-semibold"><dt>Total</dt><dd data-testid="text-estimate-total">{formatPaise(offer.feePaise + tax + delivery)}</dd></div>
-        </dl>}
-        <p className="text-xs text-ivory/70">The reservation shows the confirmed total from our server. You pay on the next screen; the tree is held for a limited time.</p>
-        {payment.mode === 'test' && <p className="rounded-xl bg-ivory/10 p-3 text-xs">Non-live payment environment. No real money is collected.</p>}
-        {reserve.isError && <p role="alert" className="rounded-xl bg-ivory p-3 text-sm text-destructive">{errorMessage(reserve.error)}{errorStatus(reserve.error) === undefined && ' Retrying is safe; the same request will not reserve twice.'}</p>}
-        {me.isLoading ? <Skeleton className="h-12 rounded-full bg-ivory/20" /> : signedIn
-          ? <button type="button" disabled={!valid || reserve.isPending} onClick={submit} className="flex w-full items-center justify-center gap-2 rounded-full bg-harvest px-5 py-3 font-semibold text-ivory disabled:opacity-45" data-testid="button-reserve">{reserve.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Reserve & continue to payment</button>
-          : <Link href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className="flex w-full items-center justify-center gap-2 rounded-full bg-harvest px-5 py-3 font-semibold text-ivory" data-testid="link-signin-continue"><Lock className="h-4 w-4" />Sign in with mobile to reserve</Link>}
-        {signedIn && !valid && <p className="text-xs text-ivory/70">{!accepted ? 'Accept the agreement to continue.' : name.trim().length < 2 ? 'Enter the adopter name.' : 'Enter a delivery address.'}</p>}
-      </aside>
-    </div>}
+    <GuidedCheckout key={treeId} data={q.data} plans={plans.data ?? []} schemes={pub.data?.schemes ?? []} preferred={preferred} plansFailed={plans.isError} retryPlans={() => { void plans.refetch(); void pub.refetch(); }} />
   </Section>;
-}
-
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  return <section className="rounded-2xl border border-border bg-card p-5 md:p-6"><h2 className="mb-4 flex items-center gap-3 text-xl text-emerald"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald font-mono text-xs text-ivory">{n}</span>{title}</h2>{children}</section>;
-}
-function Row({ k, v }: { k: string; v: string }) { return <div className="flex justify-between gap-4"><dt className="opacity-80">{k}</dt><dd>{v}</dd></div>; }
-
-function AgreementText({ offer }: { offer: AdoptionOffer }) {
-  const parts: [string, string][] = [['Benefit', offer.benefit], ['Included', offer.inclusions], ['Not included', offer.exclusions], ['Risks', offer.risks], ['Harvest shortfall', offer.shortfallPolicy], ['Fulfilment', offer.fulfilmentPolicy], ['Delivery regions', offer.deliveryRegions], ['Cancellation', offer.cancellationPolicy], ['Terms', offer.terms]];
-  return <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-border bg-background p-4 text-sm print:max-h-none print:overflow-visible" data-testid="text-agreement">
-    {parts.filter(([, v]) => v).map(([k, v]) => <div key={k}><p className="eyebrow text-[10px] text-muted-foreground">{k}</p><p className="mt-1 whitespace-pre-line leading-relaxed">{v}</p></div>)}
-  </div>;
 }
 
 /* ---------------- Order ---------------- */
@@ -200,6 +89,7 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
   const [notice, setNotice] = useState(''), [loading, setLoading] = useState(false), [verifyFailed, setVerifyFailed] = useState(false);
   const { ms, label } = useCountdown(order.expiresAt);
   const verifyRef = useRef(verify.mutate); verifyRef.current = verify.mutate;
+  const paymentWindowLock = useRef(false);
   const held = PENDING.includes(order.status) && ms > 0;
 
   const settle = useMemo(() => (o: AdoptionOrder) => {
@@ -212,6 +102,8 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
   }, [qc]);
 
   async function pay() {
+    if (paymentWindowLock.current || !held || order.status === 'creating-payment' || verify.isPending || verifyFailed) return;
+    paymentWindowLock.current = true;
     setNotice(''); setVerifyFailed(false); setLoading(true);
     try {
       const session = await start.mutateAsync({ orderId: order.id });
@@ -224,18 +116,29 @@ function OrderView({ order, refetch, refetching }: { order: AdoptionOrder; refet
         handler: (r: RazorpayResponse) => {
           setNotice('Confirming your payment with our server. Do not pay again.');
           verifyRef.current({ orderId: order.id, data: { paymentId: r.razorpay_payment_id, providerOrderId: r.razorpay_order_id, signature: r.razorpay_signature } }, {
-            onSuccess: (o) => { settle(o); setNotice(o.status === 'active' ? '' : o.message); },
-            onError: () => { setVerifyFailed(true); setNotice('We could not reach our server to confirm the payment. Check status instead of paying again.'); },
+            onSuccess: (o) => { paymentWindowLock.current = false; settle(o); setNotice(o.status === 'active' ? '' : o.message); },
+            onError: () => { paymentWindowLock.current = false; setVerifyFailed(true); setNotice('We could not reach our server to confirm the payment. Check status instead of paying again.'); },
           });
         },
-        modal: { ondismiss: () => setNotice((n) => n || 'Payment window closed. Your reservation is still held; you can try again before it expires.') },
+        modal: { ondismiss: () => { paymentWindowLock.current = false; setNotice((n) => n || 'Payment window closed. Your reservation is still held; you can try again before it expires.'); } },
       });
       rz.on('payment.failed', (r) => setNotice(`Payment was not completed${r.error?.description ? `: ${r.error.description}` : ''}. Your reservation is still held.`));
       rz.open();
     } catch (e) {
+      paymentWindowLock.current = false;
       setNotice(errorMessage(e));
     } finally { setLoading(false); }
   }
+
+  // One-use intent from the explicit final Pay action: open payment once, never from URL or reload.
+  const payRef = useRef(pay); payRef.current = pay;
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (autoOpened.current || !held || order.status === 'creating-payment') return;
+    if (!consumeAdoptionPayment(order.id)) return;
+    autoOpened.current = true;
+    void payRef.current();
+  }, [order.id, order.status, held]);
 
   const header = <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
     <Link href={`/adopt/${order.treeId}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald"><ArrowLeft className="h-4 w-4" />{order.treeName}</Link>

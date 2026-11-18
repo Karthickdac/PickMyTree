@@ -998,6 +998,51 @@ export interface Scheme {
   disclosures: string;
 }
 
+export interface PublicPlanTree {
+  id: string;
+  name: string;
+  treeCode: string;
+  species: string;
+  variety: string;
+  farmName: string;
+}
+
+export type PublishedPlanAllocationType = typeof PublishedPlanAllocationType[keyof typeof PublishedPlanAllocationType];
+
+
+export const PublishedPlanAllocationType = {
+  'fixed-quantity': 'fixed-quantity',
+  'harvest-share': 'harvest-share',
+  'exclusive-harvest': 'exclusive-harvest',
+  'sale-proceeds': 'sale-proceeds',
+} as const;
+
+export type PublishedPlanFulfilmentMethodsItem = typeof PublishedPlanFulfilmentMethodsItem[keyof typeof PublishedPlanFulfilmentMethodsItem];
+
+
+export const PublishedPlanFulfilmentMethodsItem = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+  'sale-settlement': 'sale-settlement',
+} as const;
+
+export type PublishedPlan = Scheme & {
+  description: string;
+  species: string;
+  allocationType: PublishedPlanAllocationType;
+  taxBps: number;
+  fulfilmentMethods: PublishedPlanFulfilmentMethodsItem[];
+  deliveryFeePaise: number;
+  deliveryRegions: string;
+  fulfilmentPolicy: string;
+  inclusions: string;
+  exclusions: string;
+  risks: string;
+  shortfallPolicy: string;
+  cancellationPolicy: string;
+  trees: PublicPlanTree[];
+};
+
 export interface TreeDetail {
   tree: Tree;
   schemes: Scheme[];

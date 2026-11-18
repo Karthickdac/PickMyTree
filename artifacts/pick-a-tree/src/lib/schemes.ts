@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCatalogue } from '@/lib/manage';
 import {
   getGetManagedSchemeQueryKey, getGetWorkspaceSummaryQueryKey, getListManagedSchemesQueryKey, getListSchemeRevisionsQueryKey,
   type ManagedScheme, type ManagedTree, type SchemeConfiguration, type SchemeConfigurationAllocationType,
@@ -172,6 +173,7 @@ export function useSchemeCache() {
   return async (saved: ManagedScheme) => {
     qc.setQueryData(getGetManagedSchemeQueryKey(saved.id), saved);
     await Promise.all([
+      invalidateCatalogue(qc, saved.configuration.farmId ?? undefined),
       qc.invalidateQueries({ queryKey: getListManagedSchemesQueryKey() }),
       qc.invalidateQueries({ queryKey: getListSchemeRevisionsQueryKey(saved.id) }),
       qc.invalidateQueries({ queryKey: getGetWorkspaceSummaryQueryKey() }),

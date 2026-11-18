@@ -15,11 +15,11 @@ The commercial model is tree adoption with harvest entitlements, not direct inve
 
 **How to apply:** Use normal scheme configuration for fixed-quantity and full-harvest entitlements, with delivery or sale-proceeds settlement as applicable. Do not invent a separate investment-plan type or ROI calculator, and do not restore blanket "not an investment"/"no returns" copy. Distinguish the initial purchase payment from later payments of harvest-sale proceeds. Keep scheme-specific terms, deductions, risks and legal-review notices. Describe the actual model, including the cash-settlement option, when confirming payment-provider eligibility; do not infer its legal classification from the label.
 
-Checkout should be very smooth and easy to pay.
+Checkout should be very smooth and easy to pay, using plan comparisons with features and a guided Next → Next → Pay flow.
 
-**Why:** The user asked: "Check-out purchase should be very smooth and easy to pay. It should drive the user to pay without any second thoughts".
+**Why:** The user asked: "Check-out purchase should be very smooth and easy to pay. It should drive the user to pay without any second thoughts". They later rejected the long tree-details purchase page and specified "next,next,pay like ui" and "show all the plan like software subsription with features".
 
-**How to apply:** Minimize required fields and repeated sign-in, show the scheme and full payable amount before payment, support the connected provider's available payment methods, and preserve progress on failed payments. Confirm purchases only after server-side payment verification; keep scheme terms and risks visible.
+**How to apply:** Compare all published plans with their actual features and matching trees, then guide the customer through one step at a time. Minimize required fields and repeated sign-in, show the scheme and full payable amount before payment, support the connected provider's available payment methods, and preserve progress on back navigation, sign-in and failed payments. Confirm purchases only after server-side payment verification; keep scheme terms and risks visible.
 
 The user wants Razorpay as the payment gateway, not Shopify.
 

@@ -1618,6 +1618,40 @@ export const ListPublicTreesResponseItem = zod.object({
 export const ListPublicTreesResponse = zod.array(ListPublicTreesResponseItem)
 
 
+export const ListPublicPlansResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "entitlement": zod.string(),
+  "disclosures": zod.string()
+}).and(zod.object({
+  "description": zod.string(),
+  "species": zod.string(),
+  "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
+  "taxBps": zod.number().int(),
+  "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])),
+  "deliveryFeePaise": zod.number().int(),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "trees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "treeCode": zod.string(),
+  "species": zod.string(),
+  "variety": zod.string(),
+  "farmName": zod.string()
+}))
+}))
+export const ListPublicPlansResponse = zod.array(ListPublicPlansResponseItem)
+
+
 export const GetPublicTreeParams = zod.object({
   "id": zod.coerce.string()
 })

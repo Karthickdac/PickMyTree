@@ -341,6 +341,15 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Tree" } }
+  /v1/public/plans:
+    get:
+      operationId: listPublicPlans
+      responses:
+        "200":
+          description: Published harvest plans and their compatible public trees; not permission to purchase
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PublishedPlan" } }
   /v1/public/trees/{id}:
     get:
       operationId: getPublicTree
@@ -1236,6 +1245,36 @@ components:
         durationMonths: { type: integer }
         entitlement: { type: string }
         disclosures: { type: string }
+    PublicPlanTree:
+      type: object
+      required: [id, name, treeCode, species, variety, farmName]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        treeCode: { type: string }
+        species: { type: string }
+        variety: { type: string }
+        farmName: { type: string }
+    PublishedPlan:
+      allOf:
+        - $ref: "#/components/schemas/Scheme"
+        - type: object
+          required: [description, species, allocationType, taxBps, fulfilmentMethods, deliveryFeePaise, deliveryRegions, fulfilmentPolicy, inclusions, exclusions, risks, shortfallPolicy, cancellationPolicy, trees]
+          properties:
+            description: { type: string }
+            species: { type: string }
+            allocationType: { type: string, enum: [fixed-quantity, harvest-share, exclusive-harvest, sale-proceeds] }
+            taxBps: { type: integer }
+            fulfilmentMethods: { type: array, items: { type: string, enum: [pickup, delivery, sale-settlement] } }
+            deliveryFeePaise: { type: integer }
+            deliveryRegions: { type: string }
+            fulfilmentPolicy: { type: string }
+            inclusions: { type: string }
+            exclusions: { type: string }
+            risks: { type: string }
+            shortfallPolicy: { type: string }
+            cancellationPolicy: { type: string }
+            trees: { type: array, items: { $ref: "#/components/schemas/PublicPlanTree" } }
     TreeDetail:
       type: object
       required: [tree, schemes]

@@ -75,6 +75,15 @@ Software gaps and external dependencies are deliberately distinguished.
   case idempotency/access, conversations/internal notes/MFA, triage/reopening/
   escalation, notifications/Tamil/verified phone, grants/revocation/audit,
   Passport ownership/masked data and report scope/paise/mode/export.
+- `verify-guided-adoption.ts`: pure selection, paise totals, detail validation,
+  consent/eligibility gates, one-use payment intent, hashed retry keys and
+  non-sensitive draft checks; read-only comparison of all published plans with
+  their actual public tree assignments. No orders or payments are created.
+- `pick-a-tree/scripts/verify-guided-ui.ts`: isolated DOM component checks for
+  all-plan comparison, cross-tree selection, Next/Back, delivery validation,
+  consent reset, totals, duplicate-click prevention, payment-intent handoff,
+  sign-in return choices and unavailable-plan enquiry. HTTP is intercepted with
+  local fixtures; this is not an authenticated browser or provider payment test.
 - Current API and web TypeScript checks pass. The newly added signed-in screens
   have not had an authenticated browser acceptance pass.
 - Existing browser checks covered public tree/blocked checkout, phone sign-in

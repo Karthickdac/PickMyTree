@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearch } from 'wouter';
-import { ArrowLeft, ArrowRight, CalendarCheck, Leaf, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
-import { getGetAdoptionCheckoutQueryKey, getGetPublicTreeQueryKey, useGetAdoptionCheckout, useGetPublicTree, useListPublicTrees, type CatalogueImage } from '@workspace/api-client-react';
-import { errorMessage, errorStatus, formatDate, formatPaise, IMAGES, SPECIES, useSeo } from '@/lib/brand';
-import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
+import { Link, useSearch } from 'wouter';
+import { ArrowRight, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
+import { useListPublicTrees } from '@workspace/api-client-react';
+import { errorMessage, SPECIES, useSeo } from '@/lib/brand';
+import { EmptyState, ErrorState, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
+export { TreeDetailPage } from '@/components/adoption/tree-plans-page';
 
 export function AdoptPage() {
   useSeo('Adopt a Tree', 'Explore tree profiles, farms and growing seasons in the Madurai–Dindigul region.');
@@ -84,126 +84,5 @@ export function AdoptPage() {
         )}
       </Section>
     </>
-  );
-}
-
-export function TreeDetailPage() {
-  const { id = '' } = useParams<{ id: string }>();
-  const { data, isLoading, isError, error, refetch } = useGetPublicTree(id, { query: { enabled: !!id, queryKey: getGetPublicTreeQueryKey(id), staleTime: 15000, refetchInterval: 30000 } });
-  const checkout = useGetAdoptionCheckout(id, { query: { enabled: !!id, retry: false, queryKey: getGetAdoptionCheckoutQueryKey(id) } });
-  useSeo(data ? `${data.tree.name} (${data.tree.treeCode})` : 'Tree detail', data ? `${data.tree.species} · ${data.tree.variety} at ${data.tree.farmName}. Inspection, scheme and disclosures.` : 'Verified tree listing on Pick My Tree.');
-
-  if (isLoading) return <Section><Skeleton className="h-6 w-32" /><div className="mt-6 grid items-start gap-6 md:grid-cols-[280px_minmax(0,1fr)]"><Skeleton className="h-52 w-full rounded-2xl" /><div className="space-y-4"><Skeleton className="h-10 w-3/4" /><Skeleton className="h-16 w-full" /><Skeleton className="h-32 w-full" /></div></div></Section>;
-  if (isError || !data) {
-    return (
-      <Section>
-        {errorStatus(error) === 404 || !data && !isError ? (
-          <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently listed." body="Explore the catalogue to find another tree, or contact us with its tree code.">
-            <Link href="/adopt" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-back-catalogue">Back to catalogue</Link>
-          </EmptyState>
-        ) : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />}
-      </Section>
-    );
-  }
-  const { tree, schemes } = data;
-  const co = checkout.data;
-  const canAdopt = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
-  const offerFor = (schemeId: string) => co?.offers.find((o) => o.schemeId === schemeId);
-  const facts = [
-    ['Species', tree.species], ['Variety', tree.variety], ['Farm', tree.farmName], ['Zone', tree.zone],
-    ['Estimated age', tree.age ?? 'Not recorded'], ['Last inspected', formatDate(tree.inspectedAt)],
-  ];
-
-  return (
-    <>
-      <Section className="pb-6 pt-6 md:pb-6 md:pt-6">
-        <Link href="/adopt" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-emerald" data-testid="link-back"><ArrowLeft className="h-4 w-4" /> Catalogue</Link>
-        <div className="mt-6 grid items-start gap-6 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8">
-          <div className="w-full max-w-sm">
-            <TreeGallery images={tree.images ?? []} fallback={tree.image} name={tree.name} species={tree.species} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3"><span className="font-mono text-sm text-harvest" data-testid="text-tree-code">{tree.treeCode}</span><StatusPill status={tree.status} /></div>
-            <h1 className="mt-3 text-3xl font-light leading-tight text-emerald lg:text-4xl" data-testid="text-tree-name">{tree.name}</h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{tree.description}</p>
-            <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
-              {facts.map(([k, v]) => (
-                <div key={k} className="bg-card p-3"><dt className="eyebrow text-[10px] text-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-medium">{v}</dd></div>
-              ))}
-            </dl>
-            {tree.productiveAssessment && (
-              <div className="mt-4 rounded-2xl bg-secondary/70 p-4">
-                <p className="flex items-center gap-2 font-semibold text-emerald"><Leaf className="h-4 w-4" /> Productive-stage assessment</p>
-                <p className="mt-2 text-sm leading-relaxed text-foreground/80">{tree.productiveAssessment}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </Section>
-      <Section className="pb-10 pt-4 md:pb-12 md:pt-4">
-        <Eyebrow>Adoption schemes</Eyebrow>
-        <h2 className="mt-2 text-2xl font-light text-emerald md:text-3xl">Choose your harvest scheme</h2>
-        {schemes.length === 0 ? (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-4"><CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-leaf" /><div><p className="font-medium text-emerald">Find the right harvest plan</p><p className="mt-1 text-sm text-muted-foreground">Contact us about harvest choices for this tree.</p></div></div>
-        ) : (
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            {schemes.map((s) => (
-              <div key={s.id} className="rounded-[1.75rem] border border-border bg-card p-7" data-testid={`card-scheme-${s.id}`}>
-                <div className="flex items-start justify-between gap-4">
-                  <div><h3 className="font-display text-2xl text-emerald">{s.name}</h3><p className="font-mono text-xs text-muted-foreground">Version {s.version} · {s.durationMonths} months</p></div>
-                  <p className="font-display text-3xl text-harvest" data-testid={`text-fee-${s.id}`}>{formatPaise(s.feePaise)}</p>
-                </div>
-                <p className="mt-5 eyebrow text-[10px] text-muted-foreground">Entitlement</p>
-                <p className="mt-1 leading-relaxed">{s.entitlement}</p>
-                <Accordion type="single" collapsible className="mt-4">
-                  <AccordionItem value="d" className="border-border">
-                    <AccordionTrigger className="text-sm font-semibold" data-testid={`button-disclosures-${s.id}`}>Disclosures and risks</AccordionTrigger>
-                    <AccordionContent className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{s.disclosures}</AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-                {canAdopt && offerFor(s.id) && <Link href={`/checkout/${tree.id}?offer=${offerFor(s.id)!.id}`} className="mt-5 inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory" data-testid={`link-adopt-${s.id}`}>Review & adopt <ArrowRight className="h-4 w-4" /></Link>}
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="mt-4">
-          <AvailabilityNote>
-            <div data-testid="text-adoption-availability">{checkout.isLoading ? <span>Checking current adoption status.</span>
-              : checkout.isError ? <span>Adoption status could not be loaded. <button type="button" onClick={() => checkout.refetch()} className="font-semibold underline">Retry</button></span>
-              : canAdopt ? <span><strong>Open for adoption.</strong> Choose a scheme above to review the full agreement and total.{co!.payment.mode === 'test' && ' Payments currently run in a non-live environment; no real money is collected.'}</span>
-              : <><strong>Interested in this tree?</strong><p className="mt-1">Online checkout is unavailable for this tree. Ask our team about its harvest plans and availability.</p></>}</div>
-            {!canAdopt && <div className="mt-3"><Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">Ask about this tree</Link></div>}
-          </AvailabilityNote>
-        </div>
-      </Section>
-    </>
-  );
-}
-
-function TreeGallery({ images, fallback, name, species }: { images: CatalogueImage[]; fallback?: string; name: string; species: string }) {
-  const [active, setActive] = useState(0);
-  const current = images[Math.min(active, images.length - 1)];
-  if (!current) {
-    return fallback
-      ? <img src={fallback} alt={name} className="h-48 w-full rounded-2xl object-cover shadow-sm sm:h-56 lg:h-60" data-testid="img-tree" />
-      : <IllustrativeImage src={SPECIES.find((s) => s.key === species)?.image ?? IMAGES.heroOrchard} alt="Species imagery" className="h-48 rounded-2xl shadow-sm sm:h-56 lg:h-60" />;
-  }
-  return (
-    <div>
-      <div className="relative">
-        <img src={current.url} alt={current.name} className="h-48 w-full rounded-2xl object-cover shadow-sm sm:h-56 lg:h-60" data-testid="img-tree" />
-        {current.isIllustrative && <span className="absolute bottom-4 left-4 rounded-full bg-card/85 px-3 py-1 text-[11px] text-soil">Species image</span>}
-      </div>
-      {images.length > 1 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-          {images.map((img, i) => (
-            <button key={img.id} type="button" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active}
-              className={cn('h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity', i === active ? 'border-harvest' : 'border-transparent opacity-70 hover:opacity-100')} data-testid={`button-photo-${i}`}>
-              <img src={img.url} alt="" className="h-full w-full object-cover" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
-  getGetWorkspaceSummaryQueryKey, getListManagedFarmsQueryKey, getListManagedTreesQueryKey, getListPublicFarmsQueryKey, getListPublicTreesQueryKey,
+  getGetWorkspaceSummaryQueryKey, getListManagedFarmsQueryKey, getListManagedTreesQueryKey, getListPublicFarmsQueryKey, getListPublicTreesQueryKey, getListPublicPlansQueryKey, getGetAdoptionCheckoutQueryKey,
 } from '@workspace/api-client-react';
 import { errorMessage, errorStatus } from '@/lib/brand';
 
@@ -12,11 +12,14 @@ export function canManageFarms(roles?: string[] | null) {
 
 export async function invalidateCatalogue(qc: QueryClient, farmId?: string) {
   const publicTreePrefix = String(getListPublicTreesQueryKey()[0]);
+  const checkoutPrefix = String(getGetAdoptionCheckoutQueryKey('')[0]);
   await Promise.all([
     qc.invalidateQueries({ queryKey: getListManagedFarmsQueryKey() }),
     farmId ? qc.invalidateQueries({ queryKey: getListManagedTreesQueryKey(farmId) }) : Promise.resolve(),
     qc.invalidateQueries({ queryKey: getListPublicFarmsQueryKey() }),
+    qc.invalidateQueries({ queryKey: getListPublicPlansQueryKey() }),
     qc.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === 'string' && (q.queryKey[0] as string).startsWith(publicTreePrefix) }),
+    qc.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === 'string' && (q.queryKey[0] as string).startsWith(checkoutPrefix) }),
     qc.invalidateQueries({ queryKey: getGetWorkspaceSummaryQueryKey() }),
   ]);
 }

@@ -1,0 +1,251 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'wouter';
+import { useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Info, Loader2, Lock, MessageCircle, Smartphone } from 'lucide-react';
+import {
+  getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetMeQueryKey,
+  useGetMe, useReserveAdoption,
+  type AdoptionCheckout, type AdoptionReservationInputFulfilment, type PublishedPlan, type Scheme,
+} from '@workspace/api-client-react';
+import { EmptyState } from '@/components/site/bits';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
+import { invalidateCatalogue } from '@/lib/manage';
+import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
+import { cn } from '@/lib/utils';
+import { buildTreePlans, FULFIL, FULFIL_NOTE } from './plan-model';
+import { PlanTier, TierGrid, TierSlot } from './plan-tiers';
+import { StepRail } from './step-rail';
+import { AgreementText } from './agreement';
+import { clearDraft, readDraft, writeDraft } from './draft';
+
+const STEPS = ['Choose plan', 'Harvest & details', 'Review & pay'];
+const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
+const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-emerald hover:border-emerald';
+
+export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, retryPlans }: {
+  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; plansFailed: boolean; retryPlans: () => void;
+}) {
+  const { tree, offers, payment, blockers } = data;
+  const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, plans, schemes, offers }), [tree.id, tree.species, plans, schemes, offers]);
+  const open = offers.length > 0 && tree.adoptionEligible === true && payment.acceptingPayments && blockers.length === 0;
+
+  const [init] = useState(() => {
+    const d = readDraft(tree.id);
+    const keys = forTree.map(p => p.key);
+    const q = preferred ? (resolveAdoptionOffer(offers, preferred)?.schemeId ?? preferred) : null;
+    const scheme = q && keys.includes(q) ? q : d && keys.includes(d.scheme) ? d.scheme : '';
+    const v = forTree.find(p => p.key === scheme);
+    const same = !!d && d.scheme === scheme;
+    const method = v && same && v.fulfilmentMethods.includes(d!.method) ? d!.method : '';
+    return { scheme, method, step: scheme && same ? Math.min(d!.step, 1) : 0 };
+  });
+  const [selected, setSelected] = useState(init.scheme);
+  const [method, setMethod] = useState(init.method);
+  const [step, setStep] = useState(init.step);
+  const [dir, setDir] = useState(1);
+  const [name, setName] = useState(''), [address, setAddress] = useState('');
+  const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const submissionLock = useRef(false);
+  const [preparationError, setPreparationError] = useState('');
+  const reduce = useReducedMotion();
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const plan = forTree.find(p => p.key === selected);
+  const offer = plan?.offer;
+  const consentKey = JSON.stringify([selected, offer?.id, offer?.version, offer?.agreementVersion, method, name, address]);
+  const accepted = acceptedFor === consentKey;
+  const purchasable = open && !!offer;
+  const methodOk = !!plan && plan.fulfilmentMethods.includes(method);
+  const isDelivery = method === 'delivery';
+
+  // Discard selections that no longer exist in current data.
+  useEffect(() => { if (selected && !plan) { setSelected(''); setStep(0); } }, [selected, plan]);
+  useEffect(() => {
+    if (!plan) return;
+    if (method && !plan.fulfilmentMethods.includes(method)) setMethod('');
+    else if (!method && plan.fulfilmentMethods.length === 1) setMethod(plan.fulfilmentMethods[0]);
+  }, [plan, method]);
+  useEffect(() => { writeDraft(tree.id, { scheme: selected, method, step }); }, [tree.id, selected, method, step]);
+  // Consent never survives a change of agreement.
+  useEffect(() => { setAcceptedFor(null); }, [selected, offer?.id, offer?.version, offer?.agreementVersion, method, name, address]);
+
+  const me = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
+  const signedIn = !!me.data;
+  useEffect(() => { if (me.data && !name) setName(me.data.profile.displayName || me.data.displayName || ''); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me.data?.profile.address && !address) setAddress(me.data.profile.address); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const reserve = useReserveAdoption(), qc = useQueryClient();
+  const [, navigate] = useLocation();
+  const estimate = plan && methodOk ? adoptionEstimate(plan, method) : null;
+
+  const stepError = step === 0 ? (plan ? null : 'Choose a plan to continue.')
+    : step === 1 ? (!methodOk ? 'Choose how to receive your harvest.' : purchasable ? (signedIn ? adoptionDetailsError(method, name, address) : 'Sign in with your mobile number to continue.') : null)
+    : null;
+  const canPay = purchasable && !!offer && canReserveAdoption(data, offer.id, method, name, address, accepted);
+
+  function go(n: number) {
+    if (submissionLock.current || n < 0 || n > 2 || (n > step && stepError)) return;
+    setDir(n > step ? 1 : -1); setStep(n);
+    topRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  async function pay() {
+    if (step !== 2 || !signedIn || !offer || !canPay || reserve.isPending || submitted || submissionLock.current) return;
+    const payload = { treeId: tree.id, offerId: offer.id, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), acceptedTerms: true as const };
+    const fingerprint = JSON.stringify([payload, offer.version, offer.agreementVersion]);
+    submissionLock.current = true;
+    setSubmitted(true); setPreparationError('');
+    try {
+      const request = await prepareAdoptionRequest(fingerprint);
+      reserve.mutate({ data: { ...payload, idempotencyKey: request.idempotencyKey } }, {
+        onSuccess: (order) => {
+          clearAdoptionRequest(request.storageKey);
+          clearDraft(tree.id);
+          qc.setQueryData(getGetAdoptionOrderQueryKey(order.id), order);
+          void qc.invalidateQueries({ queryKey: getGetAdoptionCheckoutQueryKey(tree.id) });
+          void qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
+          void invalidateCatalogue(qc);
+          requestAdoptionPayment(order.id);
+          navigate(`/adoption-orders/${order.id}`);
+        },
+        onError: () => { submissionLock.current = false; setSubmitted(false); },
+      });
+    } catch (error) {
+      submissionLock.current = false; setSubmitted(false); setPreparationError(errorMessage(error));
+    }
+  }
+
+  const returnTo = `/checkout/${tree.id}?offer=${offer?.id ?? selected}`;
+  const unavailable = !open
+    ? 'Online adoption is not open for this tree right now. You can explore every plan and its options, then send us an enquiry.'
+    : plan && !offer ? 'This plan cannot be adopted online for this tree right now. Explore it, then send us an enquiry.' : '';
+
+  const header = <div ref={topRef} className="scroll-mt-24">
+    <Link href={`/adopt/${tree.id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald" data-testid="link-back-tree"><ArrowLeft className="h-4 w-4" />All plans for {tree.name}</Link>
+    <div className="mt-4 flex items-center gap-4">
+      {(tree.images?.[0]?.url ?? tree.image) && <img src={tree.images?.[0]?.url ?? tree.image} alt={tree.name} className="h-14 w-14 rounded-xl object-cover" />}
+      <div className="min-w-0"><p className="font-mono text-xs text-harvest">{tree.treeCode} · {tree.farmName}</p><h1 className="text-2xl font-light text-emerald md:text-3xl">Adopt {tree.name}</h1></div>
+    </div>
+    <div className="mt-6"><StepRail steps={STEPS} current={step} onJump={go} /></div>
+  </div>;
+
+  if (forTree.length === 0) return <>{header}<div className="mt-8">
+    <EmptyState icon={<MessageCircle className="h-6 w-6" />} title="No harvest plan is available for this tree yet." body={plansFailed ? 'Plan details could not be loaded.' : 'Send us an enquiry and our team will help you find the right tree and plan.'}>
+      {plansFailed && <button type="button" onClick={retryPlans} className={primary} data-testid="button-retry-plans">Try again</button>}
+      <Link href="/contact" className={primary} data-testid="link-enquire">Send an enquiry</Link>
+      <Link href={`/adopt/${tree.id}`} className={ghost}>Back to tree</Link>
+    </EmptyState></div></>;
+
+  const motionProps = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
+    : { initial: { opacity: 0, x: dir * 28 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: dir * -28 }, transition: { duration: 0.32, ease: [0.2, 0.7, 0.2, 1] as const } };
+
+  return <>
+    {header}
+    {unavailable && step === 0 && <Notice>{unavailable}</Notice>}
+    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 overflow-x-clip">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={step} {...motionProps}>
+            {step === 0 && <div role="radiogroup" aria-label="Harvest plans">
+              <h2 className="text-2xl text-emerald">Which plan suits your family?</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
+              <div className="mt-5"><TierGrid count={Math.min(forTree.length, 2)}>
+                {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => setSelected(p.key)}
+                  badge={open && !p.offer ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">Enquiry only</span> : undefined} /></TierSlot>)}
+              </TierGrid></div>
+            </div>}
+
+            {step === 1 && plan && <div className="space-y-6">
+              <Panel title="How should your harvest reach you?">
+                <div role="radiogroup" aria-label="Harvest fulfilment options" className="grid gap-2 sm:grid-cols-3">
+                  {plan.fulfilmentMethods.map(m => <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} data-testid={`option-fulfilment-${m}`}
+                    className={cn('rounded-xl border p-4 text-left transition-[border-color,background-color,transform] duration-200 motion-reduce:transition-none', method === m ? 'border-harvest bg-harvest/10 ring-1 ring-harvest' : 'border-border bg-background hover:border-leaf')}>
+                    <span className="block font-semibold text-emerald">{FULFIL[m] ?? m}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{FULFIL_NOTE[m]}</span>
+                    {m === 'delivery' && <span className="mt-2 block font-mono text-xs text-soil">+{formatPaise(plan.deliveryFeePaise)} delivery</span>}
+                  </button>)}
+                </div>
+                {method === 'sale-settlement' && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">The adoption fee is paid now. Any later harvest-sale proceeds depend on actual yield, sale prices and the plan's deductions, and are never guaranteed. Settlement details are collected later.</p>}
+                {isDelivery && <p className="mt-3 text-sm text-muted-foreground">Delivers to: {plan.deliveryRegions || 'regions not stated'}.</p>}
+                {plan.fulfilmentPolicy && <p className="mt-2 whitespace-pre-line text-xs text-muted-foreground">{plan.fulfilmentPolicy}</p>}
+              </Panel>
+              {purchasable && <Panel title="Adopter details">
+                {me.isLoading ? <Skeleton className="h-20 rounded-xl" /> : !signedIn ? <div className="rounded-xl bg-secondary/70 p-4" data-testid="panel-signin-first">
+                  <p className="font-semibold text-emerald">Sign in with your mobile number first</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Your plan and harvest choice are kept. You will return here to add your name{isDelivery ? ' and address' : ''}.</p>
+                  <Link href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className={cn(primary, 'mt-4')} data-testid="link-signin-continue"><Smartphone className="h-4 w-4" />Sign in with mobile</Link>
+                </div> : <div className="space-y-4">
+                  <label className="block space-y-1.5 text-sm font-medium text-emerald">Adopter name<Input value={name} onChange={e => setName(e.target.value)} maxLength={120} className="bg-background" data-testid="input-adopter-name" /></label>
+                  {isDelivery && <label className="block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => setAddress(e.target.value)} maxLength={2000} className="bg-background" placeholder="House, street, town, district, PIN" data-testid="input-delivery-address" /></label>}
+                </div>}
+              </Panel>}
+            </div>}
+
+            {step === 2 && plan && <div className="space-y-6">
+              {unavailable && <Notice>{unavailable}</Notice>}
+              <Panel title={offer && purchasable ? `Agreement ${offer.agreementVersion}` : 'Published plan terms'}>
+                {!purchasable && <p className="mb-3 text-xs text-muted-foreground">This is the plan's published configuration for reference. It is not an agreement you can accept online right now.</p>}
+                <dl className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                  {[['Tree', `${tree.name} (${tree.treeCode})`], ['Plan', `${plan.name} · v${plan.version}`], ['Duration', `${plan.durationMonths} months`], ['Harvest', FULFIL[method] ?? method],
+                    ...(purchasable && name ? [['Adopter', name.trim()]] : []), ...(purchasable && isDelivery && address ? [['Deliver to', address.trim()]] : [])].map(([k, v]) =>
+                    <div key={k} className="min-w-0"><dt className="eyebrow text-[10px] text-muted-foreground">{k}</dt><dd className="mt-1 break-words font-medium">{v}</dd></div>)}
+                </dl>
+                <AgreementText offer={{ ...plan, benefit: plan.entitlement }} />
+                {purchasable && offer && <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm">
+                  <input type="checkbox" checked={accepted} disabled={submitted || reserve.isPending} onChange={e => setAcceptedFor(e.target.checked ? consentKey : null)} className="mt-1 accent-emerald" data-testid="checkbox-accept-terms" />
+                  <span>I have read and accept agreement {offer.agreementVersion} for {offer.name} version {offer.version}, exactly as shown above, including the risks and shortfall policy.</span>
+                </label>}
+              </Panel>
+            </div>}
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-5 py-3 shadow-[0_-8px_24px_-16px_hsl(var(--emerald)/0.3)] backdrop-blur-md lg:static lg:mt-8 lg:bg-transparent lg:px-0 lg:pt-5 lg:shadow-none lg:backdrop-blur-none">
+          {step > 0 ? <button type="button" disabled={submitted || reserve.isPending} onClick={() => go(step - 1)} className={ghost} data-testid="button-back"><ArrowLeft className="h-4 w-4" />Back</button> : <Link href={`/adopt/${tree.id}`} className={ghost}>Cancel</Link>}
+          {plan && step < 2 && <div className="text-center lg:hidden"><p className="text-[10px] text-muted-foreground">{estimate ? 'Estimated total' : 'Plan fee'}</p><p className="text-sm font-semibold text-emerald">{formatPaise(estimate?.totalPaise ?? plan.feePaise)}</p></div>}
+          <div className="flex flex-col items-end gap-1.5">
+            {step < 2 ? <button type="button" disabled={!!stepError} onClick={() => go(step + 1)} className={primary} data-testid="button-next">Next<ArrowRight className="h-4 w-4" /></button>
+              : purchasable ? <button type="button" disabled={!canPay || reserve.isPending || submitted} onClick={pay} className={cn(primary, 'bg-harvest px-7')} data-testid="button-reserve">
+                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}Pay {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
+              : <Link href="/contact" className={cn(primary, 'bg-harvest')} data-testid="link-enquire-plan"><MessageCircle className="h-4 w-4" />Send an enquiry</Link>}
+            {step < 2 && stepError && <p className="text-xs text-muted-foreground" data-testid="text-step-hint">{stepError}</p>}
+            {step === 2 && purchasable && !accepted && <p className="text-xs text-muted-foreground">Accept the agreement to pay.</p>}
+          </div>
+        </div>
+        {reserve.isError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage(reserve.error)}{errorStatus(reserve.error) === undefined && ' Retrying is safe; the same request will not reserve twice.'}</p>}
+        {preparationError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{preparationError}</p>}
+      </div>
+
+      <aside className="space-y-4 rounded-[1.6rem] bg-emerald p-6 text-ivory lg:sticky lg:top-24" data-testid="panel-summary">
+        <p className="eyebrow text-ivory/60">Your selection</p>
+        {plan ? <>
+          <div><p className="font-display text-2xl">{plan.name}</p><p className="text-xs text-ivory/65">{plan.durationMonths} months · one-time fee{method ? ` · ${FULFIL[method] ?? method}` : ''}</p></div>
+          <dl className="space-y-2 text-sm">
+            <Row k="Adoption fee" v={formatPaise(plan.feePaise)} />
+            {estimate && plan.taxKnown && <Row k={`Tax (${plan.taxBps / 100}%)`} v={formatPaise(estimate.taxPaise)} />}
+            {estimate && isDelivery && <Row k="Delivery, tax inclusive" v={formatPaise(estimate.deliveryFeePaise)} />}
+            <div className="flex justify-between border-t border-ivory/20 pt-3 text-xl font-semibold"><dt>{estimate ? 'Estimated total' : 'From'}</dt><dd data-testid="text-estimate-total">{formatPaise(estimate && plan.taxKnown ? estimate.totalPaise : plan.feePaise)}</dd></div>
+          </dl>
+          <p className="text-xs text-ivory/65">{purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
+        </> : <p className="text-sm text-ivory/70">Select a plan to see its total.</p>}
+        {payment.mode === 'test' && <p className="rounded-xl bg-ivory/10 p-3 text-xs" data-testid="text-nonlive">Non-live payment environment. No real money is collected.</p>}
+        {plansFailed && <button type="button" onClick={retryPlans} className="text-xs underline">Some plan details did not load. Retry</button>}
+      </aside>
+    </div>
+    <div className="h-28 lg:hidden" aria-hidden="true" />
+  </>;
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="rounded-[1.4rem] border border-border bg-card p-5 md:p-6"><h2 className="mb-4 text-xl text-emerald">{title}</h2>{children}</section>;
+}
+function Notice({ children }: { children: ReactNode }) {
+  return <p className="mt-6 flex items-start gap-2 rounded-2xl border border-harvest/35 bg-harvest/8 px-4 py-3 text-sm text-soil" data-testid="panel-checkout-closed"><Info className="mt-0.5 h-4 w-4 shrink-0" />{children}</p>;
+}
+function Row({ k, v }: { k: string; v: string }) { return <div className="flex justify-between gap-4"><dt className="opacity-80">{k}</dt><dd>{v}</dd></div>; }

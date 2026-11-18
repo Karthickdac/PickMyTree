@@ -2,14 +2,14 @@ import { Router, type IRouter } from "express";
 import { and, eq, ilike, or } from "drizzle-orm";
 import { db, workflowRecords, consentEvents } from "@workspace/db";
 import {
-  ListPublicTreesQueryParams, ListPublicTreesResponse, GetPublicTreeResponse,
+  ListPublicTreesQueryParams, ListPublicTreesResponse, GetPublicTreeResponse, ListPublicPlansResponse,
   ListPublicFarmsResponse, ListArticlesResponse, SubmitEnquiryBody, SubmitEnquiryResponse, GetReadinessResponse,
 } from "@workspace/api-zod";
 import { PlatformError } from "../lib/platform/access";
 import { isPublicFarm, isPublicTree, farmDTO, photos } from "../lib/platform/catalogue";
 import { currentApproval, treeOffers, offerFromApproval, capacityUsed } from "../lib/platform/adoption-eligibility";
 import { paymentAvailability } from "../lib/platform/razorpay";
-import { publishedSchemesForTree } from "../lib/platform/public-schemes";
+import { publishedSchemesForTree, publishedPlanListings } from "../lib/platform/public-schemes";
 const router: IRouter = Router();
 
 router.get("/v1/readiness", async (_req, res): Promise<void> => {
@@ -53,6 +53,10 @@ router.get("/v1/public/trees", async (req, res): Promise<void> => {
   const trees = (await treeInventory()).filter(t => (!query.species || String(t.species).toLowerCase() === query.species.toLowerCase()) &&
     (!query.search || `${t.name} ${t.variety} ${t.treeCode}`.toLowerCase().includes(query.search.toLowerCase())));
   res.json(ListPublicTreesResponse.parse(trees));
+});
+router.get("/v1/public/plans", async (_req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(ListPublicPlansResponse.parse(await publishedPlanListings()));
 });
 router.get("/v1/public/trees/:id", async (req, res): Promise<void> => {
   const tree = (await treeInventory()).find(t => t.id === req.params.id || t.treeCode === req.params.id);

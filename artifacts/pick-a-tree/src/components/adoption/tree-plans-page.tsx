@@ -1,0 +1,124 @@
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'wouter';
+import { ArrowLeft, ArrowRight, CalendarCheck, ChevronDown, MapPin, TreeDeciduous } from 'lucide-react';
+import {
+  getGetAdoptionCheckoutQueryKey, getGetPublicTreeQueryKey, getListPublicPlansQueryKey,
+  useGetAdoptionCheckout, useGetPublicTree, useListPublicPlans, type CatalogueImage,
+} from '@workspace/api-client-react';
+import { errorMessage, errorStatus, formatDate, IMAGES, SPECIES, useSeo } from '@/lib/brand';
+import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, Section, StatusPill } from '@/components/site/bits';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { buildTreePlans } from './plan-model';
+import { PlanTier, TierGrid, TierSlot } from './plan-tiers';
+
+const live = { staleTime: 15000, refetchInterval: 30000 };
+
+export function TreeDetailPage() {
+  const { id = '' } = useParams<{ id: string }>();
+  const { data, isLoading, isError, error, refetch } = useGetPublicTree(id, { query: { enabled: !!id, queryKey: getGetPublicTreeQueryKey(id), ...live } });
+  const checkout = useGetAdoptionCheckout(id, { query: { enabled: !!id, retry: false, queryKey: getGetAdoptionCheckoutQueryKey(id), ...live } });
+  const plansQ = useListPublicPlans({ query: { queryKey: getListPublicPlansQueryKey(), ...live } });
+  useSeo(data ? `${data.tree.name} (${data.tree.treeCode})` : 'Tree detail', data ? `${data.tree.species} · ${data.tree.variety} at ${data.tree.farmName}. Compare harvest plans.` : 'Tree listing on Pick My Tree.');
+
+  const co = checkout.data;
+  const { forTree, elsewhere } = useMemo(() => data ? buildTreePlans({ treeId: data.tree.id, species: data.tree.species, plans: plansQ.data ?? [], schemes: data.schemes, offers: co?.offers ?? [] }) : { forTree: [], elsewhere: [] },
+    [data, plansQ.data, co?.offers]);
+  const all = useMemo(() => [...forTree, ...elsewhere], [forTree, elsewhere]);
+
+  if (isLoading) return <Section className="pt-6 md:pt-6"><Skeleton className="h-24 w-full rounded-2xl" /><div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-96 rounded-[1.6rem]" />)}</div></Section>;
+  if (isError || !data) {
+    return <Section>{errorStatus(error) === 404 || (!data && !isError)
+      ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently listed." body="Explore the catalogue to find another tree, or contact us with its tree code.">
+          <Link href="/adopt" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-back-catalogue">Back to catalogue</Link>
+        </EmptyState>
+      : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />}</Section>;
+  }
+  const { tree } = data;
+  const open = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
+
+  return <>
+    <Section className="pb-4 pt-6 md:pb-4 md:pt-6">
+      <Link href="/adopt" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-emerald" data-testid="link-back"><ArrowLeft className="h-4 w-4" /> Catalogue</Link>
+      <div className="mt-5 flex flex-col gap-5 rounded-[1.75rem] border border-border bg-card p-4 sm:flex-row sm:items-center md:p-5">
+        <TreeThumb images={tree.images ?? []} fallback={tree.image} name={tree.name} species={tree.species} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-harvest" data-testid="text-tree-code">{tree.treeCode}</span><StatusPill status={tree.status} /></div>
+          <h1 className="mt-1 text-3xl font-light leading-tight text-emerald md:text-4xl" data-testid="text-tree-name">{tree.name}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><span>{tree.species} · {tree.variety}</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{tree.farmName}{tree.zone ? ` · ${tree.zone}` : ''}</span></p>
+          <TreeFacts tree={tree} />
+        </div>
+      </div>
+    </Section>
+
+    <Section className="pb-14 pt-6 md:pb-16 md:pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-2 text-3xl font-light text-emerald md:text-4xl">Compare harvest plans</h2>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">Compare the price, harvest and features. Each plan names its matching tree and has a one-time fee for the stated duration.</p></div>
+      </div>
+      <div className="mt-5" data-testid="text-adoption-availability">
+        {checkout.isLoading ? <Skeleton className="h-12 rounded-2xl" />
+          : checkout.isError ? <AvailabilityNote>Online availability could not be checked. <button type="button" onClick={() => checkout.refetch()} className="font-semibold underline" data-testid="button-retry-availability">Retry</button></AvailabilityNote>
+          : open ? <AvailabilityNote><strong>Open for online adoption.</strong> {co!.payment.mode === 'test' && 'Payments currently run in a non-live environment; no real money is collected.'}</AvailabilityNote>
+          : <AvailabilityNote><strong>Online adoption is not open for this tree right now.</strong> You can still explore each plan and its options, then send our team an enquiry. <Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">Ask about this tree</Link></AvailabilityNote>}
+      </div>
+
+      {plansQ.isLoading && all.length === 0 ? <div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-96 rounded-[1.6rem]" />)}</div>
+        : all.length === 0 ? <div className="mt-8">
+          {plansQ.isError ? <ErrorState message={errorMessage(plansQ.error)} onRetry={() => plansQ.refetch()} />
+            : <EmptyState icon={<CalendarCheck className="h-6 w-6" />} title="No harvest plan is published yet." body="Tell us what you are looking for and our team will help, or explore other trees.">
+                <Link href="/contact" className="rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-enquire-plans">Send an enquiry</Link>
+                <Link href="/adopt" className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald">Other trees</Link>
+              </EmptyState>}
+        </div>
+        : <div className="mt-8">
+          {forTree.length === 0 && <p className="mb-4 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">No plan is assigned to {tree.name} yet. Each plan below shows the tree it belongs to.</p>}
+          <TierGrid count={all.length}>
+            {all.map(p => {
+              const mine = forTree.includes(p);
+              const buyable = mine && open && !!p.offer;
+              const cta = cn('flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-90', buyable ? 'bg-harvest text-ivory' : 'border border-emerald text-emerald');
+              const assigned = mine ? [{ id: tree.id, name: tree.name, treeCode: tree.treeCode }] : p.assignedTrees;
+              const badge = <div className="rounded-xl bg-secondary/60 px-3 py-2 text-xs" data-testid={`text-assigned-${p.key}`}>
+                <span className="eyebrow text-[10px] text-muted-foreground">{mine ? 'For this tree' : assigned.length ? 'Assigned to' : 'Assignment'}</span>
+                {assigned.length ? <ul className="mt-1 space-y-0.5">{assigned.map(t => <li key={t.id} className="text-emerald"><span className="font-mono text-harvest">{t.treeCode}</span> {t.name}</li>)}</ul>
+                  : <p className="mt-1 text-muted-foreground">No tree assigned yet</p>}
+              </div>;
+              const footer = mine
+                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'Explore this plan'}<ArrowRight className="h-4 w-4" /></Link>
+                : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}>Choose with {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
+                : <Link href="/contact" className={cta} data-testid={`link-enquire-${p.key}`}>Ask about this plan</Link>;
+              return <TierSlot key={p.key}><PlanTier plan={p} badge={badge} footer={footer} /></TierSlot>;
+            })}
+          </TierGrid>
+          {plansQ.isError && <p className="mt-3 text-xs text-muted-foreground">Some plan details could not be loaded. <button type="button" onClick={() => plansQ.refetch()} className="font-semibold underline">Retry</button></p>}
+        </div>}
+    </Section>
+  </>;
+}
+
+function TreeFacts({ tree }: { tree: { species: string; variety: string; farmName: string; zone: string; age?: string; inspectedAt?: string; description: string; productiveAssessment?: string } }) {
+  const [open, setOpen] = useState(false);
+  const facts = [['Species', tree.species], ['Variety', tree.variety], ['Farm', tree.farmName], ['Zone', tree.zone || 'Not recorded'], ['Estimated age', tree.age || 'Not recorded'], ['Last inspected', formatDate(tree.inspectedAt)]];
+  return <div className="mt-3">
+    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-sm font-semibold text-emerald" data-testid="button-tree-facts">
+      Tree facts<ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', open && 'rotate-180')} /></button>
+    {open && <div className="mt-3">
+      {tree.description && <p className="text-sm leading-relaxed text-muted-foreground">{tree.description}</p>}
+      <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+        {facts.map(([k, v]) => <div key={k} className="bg-background p-2.5"><dt className="eyebrow text-[10px] text-muted-foreground">{k}</dt><dd className="mt-0.5 text-sm">{v}</dd></div>)}
+      </dl>
+      {tree.productiveAssessment && <p className="mt-3 text-sm text-foreground/80"><span className="font-semibold text-emerald">Productive-stage assessment: </span>{tree.productiveAssessment}</p>}
+    </div>}
+  </div>;
+}
+
+function TreeThumb({ images, fallback, name, species }: { images: CatalogueImage[]; fallback?: string; name: string; species: string }) {
+  const first = images[0];
+  const src = first?.url ?? fallback ?? SPECIES.find(s => s.key === species)?.image ?? IMAGES.heroOrchard;
+  const illustrative = first ? first.isIllustrative : !fallback;
+  return <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-2xl bg-secondary sm:h-32 sm:w-40">
+    <img src={src} alt={first?.name ?? name} className="h-full w-full object-cover" data-testid="img-tree" />
+    {illustrative && <span className="absolute bottom-2 left-2 rounded-full bg-card/85 px-2 py-0.5 text-[10px] text-soil">Species image</span>}
+  </div>;
+}
