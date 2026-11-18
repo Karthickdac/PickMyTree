@@ -70,7 +70,7 @@ export async function createTestOrder(customerId: string, phone: string, input: 
       feePaise: offer.feePaise, taxPaise, deliveryFeePaise, totalPaise: offer.feePaise + taxPaise + deliveryFeePaise,
       fulfilment: input.fulfilment, customerName: input.name.trim(), verifiedPhone: phone,
       deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
-      treeSnapshot: { name: tree.name, treeCode: tree.treeCode }, agreement: offer,
+      treeSnapshot: { name: tree.name, treeCode: tree.treeCode, farmName: tree.farmName, species: tree.species, variety: tree.variety }, agreement: offer,
       expiresAt: new Date(Date.now() + 10 * 60_000),
     }).returning();
     return row!;

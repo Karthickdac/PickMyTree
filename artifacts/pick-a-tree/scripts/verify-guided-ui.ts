@@ -53,8 +53,26 @@ const order = { id: orderId, treeId, treeName: tree.name, treeCode: tree.treeCod
 let testOrder = { ...order, testOnly: true, activatedAt: null, endsAt: null, paymentId: null as string | null,
   message: 'No real money was collected and no adoption or tree reservation was created.' };
 const requests: { url: string; body: Record<string, unknown> }[] = [];
+let certificateFailure = false, pdfFailure = false;
+let certificateTestMode = true;
+const downloaded: { name: string; href: string }[] = [];
+const metadata = () => ({
+  id: `PMT-${certificateTestMode ? 'TEST-' : ''}2026-${orderId.replaceAll('-', '').toUpperCase()}`,
+  orderId, testOnly: certificateTestMode, adopterName: 'Flow Adopter',
+  treeName: tree.name, treeCode: tree.treeCode, farmName: 'Orchard', species: 'Mango', variety: 'Neelum',
+  schemeName: offer.name, harvestBenefit: offer.benefit, durationMonths: 12,
+  issuedAt: '2026-11-18T06:00:00.000Z', startsAt: null, endsAt: null,
+});
 globalThis.fetch = async (input, init) => {
   const url = String(input);
+  if (url.endsWith('/certificate')) {
+    requests.push({ url, body: {} });
+    return new Response(JSON.stringify(certificateFailure ? { error: 'Certificate temporarily unavailable' } : metadata()), { status: certificateFailure ? 503 : 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.endsWith('/certificate.pdf')) {
+    requests.push({ url, body: {} });
+    return new Response(pdfFailure ? JSON.stringify({ error: 'PDF temporarily unavailable' }) : '%PDF-1.7\nPrivate component fixture', { status: pdfFailure ? 503 : 200, headers: { 'Content-Type': pdfFailure ? 'application/json' : 'application/pdf' } });
+  }
   if (url.includes('/v1/payment-tests')) {
     requests.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {} });
     if (url.endsWith('/payment')) return new Response(JSON.stringify({ keyId: 'rzp_test_PublicFixture', providerOrderId: 'order_PrivateVerification', amount: testOrder.totalPaise, currency: 'INR', name: 'Flow Adopter', contact: '+919000001001', order: { ...testOrder, status: 'payment-pending' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -78,6 +96,7 @@ try {
   const { GuidedCheckout } = await vite.ssrLoadModule('/src/components/adoption/guided-checkout.tsx');
   const { TreeDetailPage } = await vite.ssrLoadModule('/src/components/adoption/tree-plans-page.tsx');
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
+  const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
   async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
@@ -221,9 +240,55 @@ try {
   await payment.close();
   const receipt = await mount(AdoptionOrderPage, { testOnly: true }, true, 'test-order');
   assert.ok(receipt.host.textContent?.includes('Test payment successful'));
+  assert.ok(receipt.host.querySelector('[data-testid="panel-certificate"]'));
+  assert.ok(receipt.host.querySelector('[data-testid="text-certificate-test"]'));
   assert.equal(windows.length, 3, 'Reopening the confirmation never opens another payment.');
   await receipt.close();
   console.log('PASS isolated Test pay, automatic Razorpay handoff, double-click protection, dismissal, same-order retry, decline, verified confirmation and no payment on reload');
+
+  const originalAnchorClick = win.HTMLAnchorElement.prototype.click;
+  win.HTMLAnchorElement.prototype.click = function () {
+    if (this.download) downloaded.push({ name: this.download, href: this.href });
+    else originalAnchorClick.call(this);
+  };
+  const certificate = await mount(CertificatePanel, { orderId, testOnly: true }, true);
+  assert.ok(certificate.host.querySelector('[data-testid="text-certificate-id"]')?.textContent?.startsWith('PMT-TEST-'));
+  const preview = certificate.host.querySelector('[data-testid="img-certificate-preview"]') as HTMLImageElement;
+  assert.ok(preview.src.includes(`/payment-tests/${orderId}/certificate/preview.svg`));
+  await act(() => { preview.dispatchEvent(new win.Event('error')); });
+  assert.ok(certificate.host.querySelector('[data-testid="button-retry-preview"]'));
+  await click(certificate.host.querySelector('[data-testid="button-retry-preview"]'));
+  assert.ok((certificate.host.querySelector('[data-testid="img-certificate-preview"]') as HTMLImageElement).src.includes('r=1'));
+  const downloadButton = certificate.host.querySelector('[data-testid="button-download-certificate"]') as HTMLButtonElement;
+  const beforeDownloads = requests.filter(r => r.url.endsWith('/certificate.pdf')).length;
+  await act(async () => { downloadButton.click(); downloadButton.click(); await new Promise(resolve => setTimeout(resolve, 250)); });
+  assert.equal(requests.filter(r => r.url.endsWith('/certificate.pdf')).length - beforeDownloads, 1);
+  assert.equal(downloaded.length, 1); assert.equal(downloaded[0].name, `${metadata().id}.pdf`);
+  assert.ok(downloaded[0].href.startsWith('blob:'));
+  pdfFailure = true;
+  await click(certificate.host.querySelector('[data-testid="button-download-certificate"]'));
+  assert.ok(certificate.host.querySelector('[data-testid="status-download-error"]')?.textContent?.includes('payment is unaffected'));
+  assert.equal(downloaded.length, 1);
+  await certificate.close();
+  pdfFailure = false; certificateFailure = true;
+  const recovery = await mount(CertificatePanel, { orderId, testOnly: true }, true);
+  assert.ok(recovery.host.querySelector('[data-testid="status-certificate-error"]'));
+  assert.ok(recovery.host.textContent?.includes('payment confirmation above still stands'));
+  certificateFailure = false;
+  await click(recovery.host.querySelector('[data-testid="button-retry-certificate"]'));
+  assert.ok(recovery.host.querySelector('[data-testid="button-download-certificate"]'));
+  await recovery.close();
+  const legacy = await mount(CertificatePanel, { orderId, testOnly: false }, true);
+  assert.ok(legacy.host.querySelector('[data-testid="text-certificate-test"]'), 'Saved test status wins even when the source is the legacy adoption table.');
+  assert.ok((legacy.host.querySelector('[data-testid="img-certificate-preview"]') as HTMLImageElement).src.includes(`/adoption-orders/${orderId}/certificate/preview.svg`));
+  await legacy.close();
+  certificateTestMode = false;
+  const real = await mount(CertificatePanel, { orderId, testOnly: false }, true);
+  assert.equal(real.host.querySelector('[data-testid="text-certificate-test"]'), null);
+  assert.equal(real.host.querySelector('[data-testid="button-download-certificate"]')?.textContent?.trim(), 'Download PDF');
+  await real.close();
+  win.HTMLAnchorElement.prototype.click = originalAnchorClick;
+  console.log('PASS certificate appears on verified success, private preview/PDF download, duplicate-click protection, preview/download/metadata recovery and correct live-versus-test labels');
 } finally {
   await Promise.race([vite.close(), new Promise(resolve => setTimeout(resolve, 1500))]);
   win.close();

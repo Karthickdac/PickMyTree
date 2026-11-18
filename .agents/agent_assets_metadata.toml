@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "BqzLSXUXMezM19obl8uSS"
+uri = "file://generated-artifacts/certificates/test-adoption-certificate.pdf"
+type = "pdf"
+title = "Tree Adoption Certificate — Test Preview"
+description = "A preview of the premium certificate design using Test Mode details. No real payment, adoption or tree allocation was created."
+logical_id = "972dd139-b4fc-4344-bb21-b9f6f1d9c5f2"
+content_hash = "sha256:a9187b5f764b129c52bd3a42a99367f55a6442cb380570505409425d25170b34"
+size = 713224
+mtime_ms = 1795008980286
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:688aabd1-1d0a-4bf0-80b3-9c39da11ed03/972dd139-b4fc-4344-bb21-b9f6f1d9c5f2/ad841db6-c843-4b86-9063-b7ccbaa90ad4"
+storage_version_token = "1795009266983407"
+content_type = "application/pdf"

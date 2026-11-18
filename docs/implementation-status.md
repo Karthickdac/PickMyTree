@@ -18,6 +18,10 @@ refer to `.local/tasks/pick-a-tree-full-platform.md` and the supplied requiremen
   agreements, direct Razorpay Orders and Standard Checkout, captured-payment
   verification, signed raw-body webhooks and pending-payment reconciliation.
 - Own orders, payment recovery/status and printable agreement/receipt.
+- Private tree-adoption certificates after verified payment, with saved purchaser,
+  tree and scheme facts, stable certificate numbers, illustrated previews and
+  A4 landscape PDF downloads. Test certificates are visibly marked and never
+  claim an actual adoption.
 - Own activated adoption Passport, compact tree imagery, masked location,
   current inspection status, immutable accepted agreement and recorded history.
 - Support conversations, internal staff notes, assignee validation, optimistic
@@ -94,6 +98,13 @@ Software gaps and external dependencies are deliberately distinguished.
   webhook replay, no adoption/approval side effects and rejection with live keys.
   The component checks additionally covered automatic payment handoff, duplicate
   clicks, dismissal, same-order retry, decline, confirmation and reopening.
+- `verify-adoption-certificates.ts`: three private-schema groups covered
+  purchaser-only access, unpaid/review states, stable IDs and saved purchase
+  details, test/legacy-test markings, escaped SVG, long Tamil names and single-page
+  PDF output. No gateway calls, public catalogue changes or real certificates.
+  The isolated component checks covered automatic success-screen presentation,
+  PDF download, double-click prevention, preview retry and download/metadata
+  recovery without changing the payment confirmation.
 - Current API and web TypeScript checks pass. The newly added signed-in screens
   have not had an authenticated browser acceptance pass.
 - Existing browser checks covered public tree/blocked checkout, phone sign-in

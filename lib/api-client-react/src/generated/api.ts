@@ -29,6 +29,7 @@ import type {
   AccessGrantAction,
   AccessUserPage,
   AdoptionApprovalInput,
+  AdoptionCertificate,
   AdoptionCheckout,
   AdoptionOrder,
   AdoptionPaymentProof,
@@ -1043,6 +1044,576 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getVerifyRazorpayTestPaymentMutationOptions(options), queryClient);
     }
+
+export const getGetAdoptionCertificateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/certificate`
+}
+
+export const getAdoptionCertificate = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionCertificate> => {
+
+  return customFetch<AdoptionCertificate>(getGetAdoptionCertificateUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdoptionCertificateQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/adoption-orders/${orderId}/certificate`
+    ] as const;
+    }
+
+
+export const getGetAdoptionCertificateQueryOptions = <TData = Awaited<ReturnType<typeof getAdoptionCertificate>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdoptionCertificateQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdoptionCertificate>>> = ({ signal }) => getAdoptionCertificate(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdoptionCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof getAdoptionCertificate>>>
+export type GetAdoptionCertificateQueryError = ErrorType<unknown>
+
+
+export function useGetAdoptionCertificate<TData = Awaited<ReturnType<typeof getAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdoptionCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof getAdoptionCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdoptionCertificate<TData = Awaited<ReturnType<typeof getAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdoptionCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof getAdoptionCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdoptionCertificate<TData = Awaited<ReturnType<typeof getAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdoptionCertificate<TData = Awaited<ReturnType<typeof getAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdoptionCertificateQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdoptionCertificatePreviewUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/certificate/preview.svg`
+}
+
+export const getAdoptionCertificatePreview = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdoptionCertificatePreviewUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdoptionCertificatePreviewQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/adoption-orders/${orderId}/certificate/preview.svg`
+    ] as const;
+    }
+
+
+export const getGetAdoptionCertificatePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdoptionCertificatePreviewQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>> = ({ signal }) => getAdoptionCertificatePreview(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdoptionCertificatePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>>
+export type GetAdoptionCertificatePreviewQueryError = ErrorType<unknown>
+
+
+export function useGetAdoptionCertificatePreview<TData = Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdoptionCertificatePreview>>,
+          TError,
+          Awaited<ReturnType<typeof getAdoptionCertificatePreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdoptionCertificatePreview<TData = Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdoptionCertificatePreview>>,
+          TError,
+          Awaited<ReturnType<typeof getAdoptionCertificatePreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdoptionCertificatePreview<TData = Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdoptionCertificatePreview<TData = Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdoptionCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdoptionCertificatePreviewQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDownloadAdoptionCertificateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/certificate.pdf`
+}
+
+export const downloadAdoptionCertificate = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadAdoptionCertificateUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadAdoptionCertificateQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/adoption-orders/${orderId}/certificate.pdf`
+    ] as const;
+    }
+
+
+export const getDownloadAdoptionCertificateQueryOptions = <TData = Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadAdoptionCertificateQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadAdoptionCertificate>>> = ({ signal }) => downloadAdoptionCertificate(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadAdoptionCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof downloadAdoptionCertificate>>>
+export type DownloadAdoptionCertificateQueryError = ErrorType<unknown>
+
+
+export function useDownloadAdoptionCertificate<TData = Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAdoptionCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAdoptionCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAdoptionCertificate<TData = Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAdoptionCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAdoptionCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAdoptionCertificate<TData = Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadAdoptionCertificate<TData = Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadAdoptionCertificateQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRazorpayTestCertificateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}/certificate`
+}
+
+export const getRazorpayTestCertificate = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionCertificate> => {
+
+  return customFetch<AdoptionCertificate>(getGetRazorpayTestCertificateUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRazorpayTestCertificateQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/payment-tests/${orderId}/certificate`
+    ] as const;
+    }
+
+
+export const getGetRazorpayTestCertificateQueryOptions = <TData = Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRazorpayTestCertificateQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRazorpayTestCertificate>>> = ({ signal }) => getRazorpayTestCertificate(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRazorpayTestCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof getRazorpayTestCertificate>>>
+export type GetRazorpayTestCertificateQueryError = ErrorType<unknown>
+
+
+export function useGetRazorpayTestCertificate<TData = Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestCertificate<TData = Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestCertificate<TData = Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetRazorpayTestCertificate<TData = Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRazorpayTestCertificateQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRazorpayTestCertificatePreviewUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}/certificate/preview.svg`
+}
+
+export const getRazorpayTestCertificatePreview = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetRazorpayTestCertificatePreviewUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRazorpayTestCertificatePreviewQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/payment-tests/${orderId}/certificate/preview.svg`
+    ] as const;
+    }
+
+
+export const getGetRazorpayTestCertificatePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRazorpayTestCertificatePreviewQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>> = ({ signal }) => getRazorpayTestCertificatePreview(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRazorpayTestCertificatePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>>
+export type GetRazorpayTestCertificatePreviewQueryError = ErrorType<unknown>
+
+
+export function useGetRazorpayTestCertificatePreview<TData = Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestCertificatePreview<TData = Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>,
+          TError,
+          Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRazorpayTestCertificatePreview<TData = Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetRazorpayTestCertificatePreview<TData = Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRazorpayTestCertificatePreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRazorpayTestCertificatePreviewQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDownloadRazorpayTestCertificateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/payment-tests/${orderId}/certificate.pdf`
+}
+
+export const downloadRazorpayTestCertificate = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadRazorpayTestCertificateUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadRazorpayTestCertificateQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/payment-tests/${orderId}/certificate.pdf`
+    ] as const;
+    }
+
+
+export const getDownloadRazorpayTestCertificateQueryOptions = <TData = Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadRazorpayTestCertificateQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>> = ({ signal }) => downloadRazorpayTestCertificate(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadRazorpayTestCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>>
+export type DownloadRazorpayTestCertificateQueryError = ErrorType<unknown>
+
+
+export function useDownloadRazorpayTestCertificate<TData = Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadRazorpayTestCertificate<TData = Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadRazorpayTestCertificate<TData = Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadRazorpayTestCertificate<TData = Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadRazorpayTestCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadRazorpayTestCertificateQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListManagedSchemesUrl = () => {
 

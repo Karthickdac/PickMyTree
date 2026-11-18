@@ -753,6 +753,30 @@ export interface AdoptionReservationInput {
   acceptedTerms: boolean;
 }
 
+export interface AdoptionCertificate {
+  id: string;
+  orderId: string;
+  testOnly: boolean;
+  adopterName: string;
+  treeName: string;
+  treeCode: string;
+  /** @nullable */
+  farmName?: string | null;
+  /** @nullable */
+  species?: string | null;
+  /** @nullable */
+  variety?: string | null;
+  schemeName: string;
+  harvestBenefit: string;
+  /** @minimum 1 */
+  durationMonths: number;
+  issuedAt: string;
+  /** @nullable */
+  startsAt: string | null;
+  /** @nullable */
+  endsAt: string | null;
+}
+
 export type AdoptionPaymentSessionCurrency = typeof AdoptionPaymentSessionCurrency[keyof typeof AdoptionPaymentSessionCurrency];
 
 

@@ -80,3 +80,9 @@ Explicit Test Mode notices are permitted for Razorpay test checkout; the earlier
 **Why:** The user subsequently requested: "make the razor pay test and keep the flow properly". A test checkout must not misrepresent a payment as real or imply that an adoption was granted.
 
 **How to apply:** Keep testing clearly distinguished from real purchases and keep live adoption requirements intact. Do not interpret the request as permission to activate live charging or invent commercial approvals.
+
+Provide a premium and elegant Tree Adoption Certificate after successful payment.
+
+**Why:** The user asked: "once payment success, we need to provide the premium and elegant Tree Adoption Certificate".
+
+**How to apply:** Make the certificate available from the verified payment confirmation and on later visits. Keep test certificates clearly distinguished from actual adoptions.

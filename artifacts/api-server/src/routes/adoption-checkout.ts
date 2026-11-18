@@ -13,6 +13,7 @@ import { treeOffers, offerFromApproval, capacityUsed } from "../lib/platform/ado
 import { paymentAvailability, validSignature, verifyCheckoutSignature } from "../lib/platform/razorpay";
 import { reserve, ownOrder, orderDTO, startPayment, checkPayment } from "../lib/platform/adoption-orders";
 import { testOffersForTree, checkTestPayment } from "../lib/platform/razorpay-test-orders";
+import { attachCertificateRoutes } from "../lib/platform/certificates/certificate-routes";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -74,4 +75,5 @@ router.post("/v1/adoption-orders/:orderId/verify", async (req, res): Promise<voi
   if (!order.providerOrderId || order.providerOrderId !== input.providerOrderId || !verifyCheckoutSignature(order.providerOrderId, input.paymentId, input.signature)) throw new PlatformError(400, "Payment signature verification failed. No adoption has been confirmed.");
   res.json(VerifyAdoptionPaymentResponse.parse(orderDTO(await checkPayment(order, input.paymentId))));
 });
+attachCertificateRoutes(router, false);
 export default router;

@@ -16,6 +16,7 @@ import { consumeAdoptionPayment } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
 import { GuidedCheckout } from '@/components/adoption/guided-checkout';
 import { AgreementText } from '@/components/adoption/agreement';
+import { CertificatePanel } from '@/components/adoption/certificate-panel';
 import { FULFIL } from '@/components/adoption/plan-model';
 
 const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45';
@@ -169,6 +170,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       <div className="mt-6">{facts}</div>
       <div className="mt-6 max-w-sm">{totals}</div>
       {order.paymentMode === 'test' && <div className="mt-4"><PaymentModeNote mode="test" /></div>}
+      <CertificatePanel orderId={order.id} testOnly={testOnly} />
       <h2 className="mt-8 text-xl text-emerald">{testOnly ? 'Test checkout details' : `Accepted agreement ${order.agreement.agreementVersion}`}</h2>
       <div className="mt-3"><AgreementText offer={order.agreement} /></div>
       <div className="mt-6 flex flex-wrap gap-2 print:hidden">

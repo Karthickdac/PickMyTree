@@ -144,6 +144,72 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/adoption-orders/{orderId}/certificate:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdoptionCertificate
+      responses:
+        "200":
+          description: Private certificate for a verified completed adoption
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionCertificate" }
+  /v1/adoption-orders/{orderId}/certificate/preview.svg:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdoptionCertificatePreview
+      responses:
+        "200":
+          description: Private print-quality certificate preview
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+  /v1/adoption-orders/{orderId}/certificate.pdf:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadAdoptionCertificate
+      responses:
+        "200":
+          description: Downloadable A4 landscape certificate
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+  /v1/payment-tests/{orderId}/certificate:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getRazorpayTestCertificate
+      responses:
+        "200":
+          description: Clearly marked non-live certificate after a verified test payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionCertificate" }
+  /v1/payment-tests/{orderId}/certificate/preview.svg:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getRazorpayTestCertificatePreview
+      responses:
+        "200":
+          description: Private watermarked test certificate preview
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+  /v1/payment-tests/{orderId}/certificate.pdf:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadRazorpayTestCertificate
+      responses:
+        "200":
+          description: Watermarked test certificate PDF, not an adoption
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
   /v1/management/schemes:
     get:
       operationId: listManagedSchemes
@@ -1201,6 +1267,25 @@ components:
         testOnly: { type: boolean }
         agreement: { $ref: "#/components/schemas/AdoptionOffer" }
         message: { type: string }
+    AdoptionCertificate:
+      type: object
+      required: [id, orderId, testOnly, adopterName, treeName, treeCode, schemeName, harvestBenefit, durationMonths, issuedAt, startsAt, endsAt]
+      properties:
+        id: { type: string }
+        orderId: { type: string, format: uuid }
+        testOnly: { type: boolean }
+        adopterName: { type: string }
+        treeName: { type: string }
+        treeCode: { type: string }
+        farmName: { type: ["string", "null"] }
+        species: { type: ["string", "null"] }
+        variety: { type: ["string", "null"] }
+        schemeName: { type: string }
+        harvestBenefit: { type: string }
+        durationMonths: { type: integer, minimum: 1 }
+        issuedAt: { type: string, format: date-time }
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
     AdoptionPaymentSession:
       type: object
       required: [keyId, providerOrderId, amount, currency, name, contact, order]

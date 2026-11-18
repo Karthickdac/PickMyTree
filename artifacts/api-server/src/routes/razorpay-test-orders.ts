@@ -6,6 +6,7 @@ import {
 import { actor, identify, PlatformError } from "../lib/platform/access";
 import { paymentAvailability, verifyCheckoutSignature } from "../lib/platform/razorpay";
 import { createTestOrder, ownTestOrder, testOrderDTO, startTestPayment, checkTestPayment, requireTestMode } from "../lib/platform/razorpay-test-orders";
+import { attachCertificateRoutes } from "../lib/platform/certificates/certificate-routes";
 
 const router: IRouter = Router();
 router.use("/v1/payment-tests", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
@@ -34,4 +35,5 @@ router.post("/v1/payment-tests/:orderId/verify", async (req, res) => {
     !verifyCheckoutSignature(row.providerOrderId, proof.paymentId, proof.signature)) throw new PlatformError(400, "Test payment signature verification failed.");
   res.json(VerifyRazorpayTestPaymentResponse.parse(testOrderDTO(await checkTestPayment(row, proof.paymentId))));
 });
+attachCertificateRoutes(router, true);
 export default router;

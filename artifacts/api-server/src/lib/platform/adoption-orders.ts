@@ -56,12 +56,14 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
     if (used.reduce((total, o) => total + o.capacityBps, 0) + capacityBps > 10000 ||
       used.filter(o => o.approvalId === approval.id).length >= c.maxAdopters) throw new PlatformError(409, "This tree's harvest allocation is currently reserved. Please choose another available tree.");
     const taxPaise = Math.round(c.feePaise * c.taxBps / 10000), deliveryFeePaise = input.fulfilment === "delivery" ? c.deliveryFeePaise : 0;
+    const [farm] = await tx.select({ title: workflowRecords.title }).from(workflowRecords).where(eq(workflowRecords.id, tree.farmId!));
     const [order] = await tx.insert(adoptionOrders).values({
       id: randomUUID(), customerId: a.id, treeId: tree.id, approvalId: approval.id, idempotencyKey: input.idempotencyKey,
       state: "reserved", mode: availability.mode, capacityBps, feePaise: c.feePaise, taxPaise, deliveryFeePaise,
       totalPaise: c.feePaise + taxPaise + deliveryFeePaise, fulfilment: input.fulfilment,
       customerName: input.name.trim(), verifiedPhone, deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
-      treeSnapshot: { name: tree.title, treeCode: tree.data.treeCode, farmId: tree.farmId, sourceVersion: tree.version },
+      treeSnapshot: { name: tree.title, treeCode: tree.data.treeCode, farmId: tree.farmId, sourceVersion: tree.version,
+        farmName: farm?.title, species: tree.data.species, variety: tree.data.variety },
       agreement: { ...offer }, expiresAt: new Date(Date.now() + 10 * 60_000),
     }).returning();
     await tx.insert(auditEvents).values({ actorId: a.id, module: "adoptions", recordId: order!.id,

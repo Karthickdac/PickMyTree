@@ -638,6 +638,86 @@ export const VerifyRazorpayTestPaymentResponse = zod.object({
 })
 
 
+export const GetAdoptionCertificateParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const GetAdoptionCertificateResponse = zod.object({
+  "id": zod.string(),
+  "orderId": zod.string().uuid(),
+  "testOnly": zod.boolean(),
+  "adopterName": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string().nullish(),
+  "species": zod.string().nullish(),
+  "variety": zod.string().nullish(),
+  "schemeName": zod.string(),
+  "harvestBenefit": zod.string(),
+  "durationMonths": zod.number().int().min(1),
+  "issuedAt": zod.coerce.date(),
+  "startsAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable()
+})
+
+
+export const GetAdoptionCertificatePreviewParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetAdoptionCertificatePreviewResponse = zod.unknown()
+
+
+export const DownloadAdoptionCertificateParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const DownloadAdoptionCertificateResponse = zod.unknown()
+
+
+export const GetRazorpayTestCertificateParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const GetRazorpayTestCertificateResponse = zod.object({
+  "id": zod.string(),
+  "orderId": zod.string().uuid(),
+  "testOnly": zod.boolean(),
+  "adopterName": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string().nullish(),
+  "species": zod.string().nullish(),
+  "variety": zod.string().nullish(),
+  "schemeName": zod.string(),
+  "harvestBenefit": zod.string(),
+  "durationMonths": zod.number().int().min(1),
+  "issuedAt": zod.coerce.date(),
+  "startsAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable()
+})
+
+
+export const GetRazorpayTestCertificatePreviewParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetRazorpayTestCertificatePreviewResponse = zod.unknown()
+
+
+export const DownloadRazorpayTestCertificateParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const DownloadRazorpayTestCertificateResponse = zod.unknown()
+
+
 export const listManagedSchemesResponseOneNameMin = 2;
 export const listManagedSchemesResponseOneNameMax = 200;
 

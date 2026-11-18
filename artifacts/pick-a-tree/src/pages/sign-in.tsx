@@ -11,7 +11,7 @@ export default function SignInPage() {
   const { data: me } = useGetMe({ query: { retry: false } });
   const error = new URLSearchParams(window.location.search).get('error');
   const returnTo = new URLSearchParams(window.location.search).get('returnTo') ?? '/portal';
-  const continuation = /^\/(?:checkout|adoption-orders)\/[a-f0-9-]{36}(?:\?offer=[a-f0-9-]{36})?$/i.test(returnTo) ? returnTo : '/portal';
+  const continuation = /^\/(?:checkout|adoption-orders|payment-tests)\/[a-f0-9-]{36}(?:\?offer=[a-f0-9-]{36})?$/i.test(returnTo) ? returnTo : '/portal';
   const errorText = error === 'mobile-verification-required'
     ? 'Please verify your mobile number to continue.'
     : error ? 'Sign-in did not complete. Please try again or contact support.' : '';
