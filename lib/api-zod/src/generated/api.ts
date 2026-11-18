@@ -1997,6 +1997,361 @@ export const UpdateRecordResponse = zod.object({
 })
 
 
+export const listSupportCasesQueryPageDefault = 1;
+
+export const listSupportCasesQuerySearchMax = 200;
+
+
+
+export const ListSupportCasesQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listSupportCasesQueryPageDefault),
+  "status": zod.coerce.string().optional(),
+  "search": zod.coerce.string().max(listSupportCasesQuerySearchMax).optional()
+})
+
+export const ListSupportCasesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "audience": zod.enum(['customer', 'internal']),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "staff": zod.boolean(),
+  "responseDueAt": zod.string(),
+  "resolutionDueAt": zod.string(),
+  "firstResponseAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable(),
+  "ownerId": zod.string().nullable(),
+  "ownerName": zod.string().nullable(),
+  "rating": zod.number().int().nullable(),
+  "feedback": zod.string().nullable(),
+  "overdue": zod.boolean()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int(),
+  "staff": zod.boolean()
+})
+
+
+export const createSupportCaseBodyTitleMin = 2;
+export const createSupportCaseBodyTitleMax = 200;
+
+export const createSupportCaseBodyDescriptionMin = 10;
+export const createSupportCaseBodyDescriptionMax = 10000;
+
+
+
+export const CreateSupportCaseBody = zod.object({
+  "title": zod.string().min(createSupportCaseBodyTitleMin).max(createSupportCaseBodyTitleMax),
+  "category": zod.enum(['adoption', 'payment', 'tree identity', 'update', 'harvest', 'delivery', 'nutrition', 'gifting', 'farm visit', 'privacy', 'complaint']),
+  "severity": zod.enum(['normal', 'high', 'urgent']),
+  "description": zod.string().min(createSupportCaseBodyDescriptionMin).max(createSupportCaseBodyDescriptionMax),
+  "requestId": zod.string().uuid()
+})
+
+export const CreateSupportCaseResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "audience": zod.enum(['customer', 'internal']),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "staff": zod.boolean(),
+  "responseDueAt": zod.string(),
+  "resolutionDueAt": zod.string(),
+  "firstResponseAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable(),
+  "ownerId": zod.string().nullable(),
+  "ownerName": zod.string().nullable(),
+  "rating": zod.number().int().nullable(),
+  "feedback": zod.string().nullable(),
+  "overdue": zod.boolean()
+})
+
+
+export const GetSupportCaseParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetSupportCaseResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "audience": zod.enum(['customer', 'internal']),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "staff": zod.boolean(),
+  "responseDueAt": zod.string(),
+  "resolutionDueAt": zod.string(),
+  "firstResponseAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable(),
+  "ownerId": zod.string().nullable(),
+  "ownerName": zod.string().nullable(),
+  "rating": zod.number().int().nullable(),
+  "feedback": zod.string().nullable(),
+  "overdue": zod.boolean()
+})
+
+
+export const UpdateSupportCaseParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+
+export const updateSupportCaseBodyReasonMin = 5;
+export const updateSupportCaseBodyReasonMax = 2000;
+
+export const updateSupportCaseBodyResolutionMin = 10;
+export const updateSupportCaseBodyResolutionMax = 10000;
+
+export const updateSupportCaseBodyRatingMax = 5;
+
+export const updateSupportCaseBodyFeedbackMax = 2000;
+
+
+
+export const UpdateSupportCaseBody = zod.object({
+  "version": zod.number().int().min(1),
+  "reason": zod.string().min(updateSupportCaseBodyReasonMin).max(updateSupportCaseBodyReasonMax),
+  "status": zod.enum(['open', 'in-progress', 'escalated', 'resolved', 'reopened', 'closed']).optional(),
+  "ownerId": zod.string().uuid().nullish(),
+  "resolution": zod.string().min(updateSupportCaseBodyResolutionMin).max(updateSupportCaseBodyResolutionMax).optional(),
+  "rating": zod.number().int().min(1).max(updateSupportCaseBodyRatingMax).optional(),
+  "feedback": zod.string().max(updateSupportCaseBodyFeedbackMax).optional()
+})
+
+export const UpdateSupportCaseResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "audience": zod.enum(['customer', 'internal']),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "staff": zod.boolean(),
+  "responseDueAt": zod.string(),
+  "resolutionDueAt": zod.string(),
+  "firstResponseAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable(),
+  "ownerId": zod.string().nullable(),
+  "ownerName": zod.string().nullable(),
+  "rating": zod.number().int().nullable(),
+  "feedback": zod.string().nullable(),
+  "overdue": zod.boolean()
+})
+
+
+export const AddSupportMessageParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const addSupportMessageBodyBodyMax = 10000;
+
+
+
+export const AddSupportMessageBody = zod.object({
+  "body": zod.string().min(1).max(addSupportMessageBodyBodyMax),
+  "audience": zod.enum(['customer', 'internal']),
+  "requestId": zod.string().uuid()
+})
+
+export const AddSupportMessageResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "authorName": zod.string(),
+  "audience": zod.enum(['customer', 'internal']),
+  "body": zod.string(),
+  "createdAt": zod.string()
+})),
+  "staff": zod.boolean(),
+  "responseDueAt": zod.string(),
+  "resolutionDueAt": zod.string(),
+  "firstResponseAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable(),
+  "ownerId": zod.string().nullable(),
+  "ownerName": zod.string().nullable(),
+  "rating": zod.number().int().nullable(),
+  "feedback": zod.string().nullable(),
+  "overdue": zod.boolean()
+})
+
+
+export const listNotificationsQueryPageDefault = 1;
+
+
+
+export const ListNotificationsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listNotificationsQueryPageDefault)
+})
+
+export const ListNotificationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "href": zod.string(),
+  "createdAt": zod.string(),
+  "readAt": zod.string().nullable()
+})),
+  "total": zod.number().int(),
+  "unread": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
+export const readNotificationsBodyIdsMax = 100;
+
+
+
+export const ReadNotificationsBody = zod.object({
+  "ids": zod.array(zod.string().uuid()).min(1).max(readNotificationsBodyIdsMax)
+})
+
+export const ReadNotificationsResponse = zod.object({
+  "id": zod.string(),
+  "message": zod.string()
+})
+
+
+export const listAccessUsersQueryPageDefault = 1;
+
+export const listAccessUsersQuerySearchMax = 120;
+
+
+
+export const ListAccessUsersQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listAccessUsersQueryPageDefault),
+  "search": zod.coerce.string().max(listAccessUsersQuerySearchMax).optional()
+})
+
+export const ListAccessUsersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "grants": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.string(),
+  "scope": zod.string()
+}))
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int(),
+  "canManage": zod.boolean()
+})
+
+
+export const changeAccessGrantBodyScopeMax = 36;
+
+export const changeAccessGrantBodyReasonMin = 10;
+export const changeAccessGrantBodyReasonMax = 2000;
+
+
+
+export const ChangeAccessGrantBody = zod.object({
+  "userId": zod.string().uuid(),
+  "role": zod.enum(['super-administrator', 'administrator', 'farm-manager', 'farm-worker', 'agronomist', 'harvest-operator', 'support', 'finance', 'content-manager']),
+  "scope": zod.string().min(1).max(changeAccessGrantBodyScopeMax),
+  "action": zod.enum(['grant', 'revoke']),
+  "reason": zod.string().min(changeAccessGrantBodyReasonMin).max(changeAccessGrantBodyReasonMax)
+})
+
+export const ChangeAccessGrantResponse = zod.object({
+  "id": zod.string(),
+  "message": zod.string()
+})
+
+
+export const listAccessAuditQueryPageDefault = 1;
+
+
+
+export const ListAccessAuditQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listAccessAuditQueryPageDefault)
+})
+
+export const ListAccessAuditResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "action": zod.string(),
+  "reason": zod.string(),
+  "createdAt": zod.string(),
+  "targetId": zod.string().nullable(),
+  "role": zod.string(),
+  "scope": zod.string()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
 export const GetReadinessResponse = zod.object({
   "adoptionsOpen": zod.boolean(),
   "message": zod.string(),

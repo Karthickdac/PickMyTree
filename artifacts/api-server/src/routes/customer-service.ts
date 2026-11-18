@@ -1,0 +1,149 @@
+import { Router, type IRouter } from "express";
+import { and, eq, count, desc, ilike, inArray, isNull, sql } from "drizzle-orm";
+import { db, workflowRecords, supportCases, supportMessages, customerNotifications, roleGrants, auditEvents } from "@workspace/db";
+import {
+  ListSupportCasesQueryParams, ListSupportCasesResponse, CreateSupportCaseBody, CreateSupportCaseResponse,
+  GetSupportCaseParams, GetSupportCaseResponse, UpdateSupportCaseBody, UpdateSupportCaseResponse,
+  AddSupportMessageBody, AddSupportMessageResponse, ListNotificationsQueryParams, ListNotificationsResponse,
+  ReadNotificationsBody, ReadNotificationsResponse,
+} from "@workspace/api-zod";
+import { identify, actor, requireMfa, PlatformError } from "../lib/platform/access";
+import { supportStaff, caseDTO, caseTargets, findCase, caseTransitions } from "../lib/platform/support";
+import { notify, notificationDTO } from "../lib/platform/notifications";
+
+const router: IRouter = Router();
+router.use(["/v1/support", "/v1/me/notifications"], identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+
+router.get("/v1/support/cases", async (req, res): Promise<void> => {
+  const a = actor(req), q = ListSupportCasesQueryParams.parse(req.query), page = q.page ?? 1, pageSize = 20;
+  const where = and(eq(workflowRecords.module, "tickets"), supportStaff(a) ? undefined : eq(workflowRecords.customerId, a.id),
+    q.status ? eq(workflowRecords.status, q.status) : undefined, q.search ? ilike(workflowRecords.title, `%${q.search}%`) : undefined);
+  const [rows, [total]] = await Promise.all([
+    db.select().from(workflowRecords).where(where).orderBy(desc(workflowRecords.updatedAt), desc(workflowRecords.id)).limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ n: count() }).from(workflowRecords).where(where),
+  ]);
+  res.json(ListSupportCasesResponse.parse({ items: await Promise.all(rows.map(r => caseDTO(a, r, false))), total: total?.n ?? 0, page, pageSize, staff: supportStaff(a) }));
+});
+router.post("/v1/support/cases", async (req, res): Promise<void> => {
+  const a = actor(req), input = CreateSupportCaseBody.parse(req.body);
+  if (!input.title.trim() || input.description.trim().length < 10) throw new PlatformError(400, "Enter a subject and describe the issue.");
+  const result = await db.transaction(async tx => {
+    // Serialization makes repeated requests return one case and one acknowledgment.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.requestId}, 0))`);
+    const [existing] = await tx.select().from(workflowRecords).where(eq(workflowRecords.id, input.requestId));
+    if (existing) {
+      if (existing.module !== "tickets" || existing.customerId !== a.id || existing.title !== input.title ||
+        existing.data.category !== input.category || existing.data.severity !== input.severity || existing.data.description !== input.description)
+        throw new PlatformError(409, "This request ID was used for different content. Start a new request.");
+      return existing;
+    }
+    const [r] = await tx.insert(workflowRecords).values({ id: input.requestId, module: "tickets",
+      title: input.title, status: "open", customerId: a.id, createdBy: a.id,
+      data: { category: input.category, severity: input.severity, description: input.description } }).returning();
+    await tx.insert(supportCases).values(caseTargets(r!));
+    await tx.insert(auditEvents).values({ actorId: a.id, action: "support-opened", module: "tickets", recordId: r!.id, reason: "Customer opened a support case", after: { status: "open", severity: input.severity } });
+    await notify(tx, { userId: a.id, eventKey: `support:${r!.id}:opened`, title: "Support case received",
+      body: `We have recorded your case: ${r!.title}`, titleTa: "உதவி கோரிக்கை பெறப்பட்டது",
+      bodyTa: `உங்கள் கோரிக்கை பதிவு செய்யப்பட்டது: ${r!.title}`, href: `/portal/support?case=${r!.id}` });
+    return r!;
+  });
+  res.status(201).json(CreateSupportCaseResponse.parse(await caseDTO(a, result)));
+});
+router.get("/v1/support/cases/:id", async (req, res): Promise<void> => {
+  const { id } = GetSupportCaseParams.parse(req.params), a = actor(req);
+  res.json(GetSupportCaseResponse.parse(await caseDTO(a, await findCase(a, id))));
+});
+router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> => {
+  const { id } = GetSupportCaseParams.parse(req.params), a = actor(req), input = AddSupportMessageBody.parse(req.body);
+  await findCase(a, id);
+  const staff = supportStaff(a);
+  if (staff) requireMfa(a);
+  if (!staff && input.audience === "internal") throw new PlatformError(403, "Internal notes are reserved for support staff.");
+  if (!input.body.trim()) throw new PlatformError(400, "Message cannot be blank.");
+  await db.transaction(async tx => {
+    const [r] = await tx.select().from(workflowRecords).where(eq(workflowRecords.id, id)).for("update");
+    if (!r) throw new PlatformError(404, "Support case not found.");
+    const [existing] = await tx.select().from(supportMessages).where(and(eq(supportMessages.ticketId, id), eq(supportMessages.authorId, a.id), eq(supportMessages.requestId, input.requestId)));
+    if (existing) {
+      if (existing.body !== input.body || existing.audience !== input.audience) throw new PlatformError(409, "This request ID belongs to another message.");
+      return;
+    }
+    if (r.status === "closed") throw new PlatformError(409, "Reopen the case before adding a message.");
+    const [m] = await tx.insert(supportMessages).values({ ticketId: id, authorId: a.id, authorName: staff ? "Pick My Tree support" : a.displayName,
+      audience: input.audience, body: input.body, requestId: input.requestId }).returning();
+    await tx.insert(supportCases).values(caseTargets(r)).onConflictDoNothing();
+    if (staff && input.audience === "customer") {
+      await tx.update(supportCases).set({ firstResponseAt: new Date() }).where(and(eq(supportCases.ticketId, id), isNull(supportCases.firstResponseAt)));
+      if (r.customerId) await notify(tx, { userId: r.customerId, eventKey: `support:reply:${m!.id}`,
+        title: "A reply to your support case", body: `Open your case to read the response: ${r.title}`,
+        titleTa: "உங்கள் கோரிக்கைக்குப் பதில் வந்துள்ளது", bodyTa: `பதிலைப் படிக்க உங்கள் கோரிக்கையைத் திறக்கவும்: ${r.title}`, href: `/portal/support?case=${id}` });
+    }
+    await tx.update(workflowRecords).set({ updatedAt: new Date() }).where(eq(workflowRecords.id, id));
+    // Never copy message content into the general audit feed.
+    await tx.insert(auditEvents).values({ actorId: a.id, module: "tickets", recordId: id, action: "support-message-added",
+      reason: input.audience === "internal" ? "Added an internal note" : "Added a case reply", after: { messageId: m!.id, audience: input.audience } });
+  });
+  res.status(201).json(AddSupportMessageResponse.parse(await caseDTO(a, await findCase(a, id))));
+});
+router.patch("/v1/support/cases/:id", async (req, res): Promise<void> => {
+  const { id } = GetSupportCaseParams.parse(req.params), a = actor(req), input = UpdateSupportCaseBody.parse(req.body);
+  await findCase(a, id);
+  const staff = supportStaff(a);
+  const keys = Object.keys(input).filter(k => !["version", "reason"].includes(k));
+  if (!keys.length) throw new PlatformError(400, "Choose a case change.");
+  if (staff) requireMfa(a);
+  if (!staff && (input.ownerId !== undefined || input.resolution !== undefined || (input.status && input.status !== "reopened")))
+    throw new PlatformError(403, "Customers can reopen a case or provide satisfaction feedback.");
+  await db.transaction(async tx => {
+    const [r] = await tx.select().from(workflowRecords).where(eq(workflowRecords.id, id)).for("update");
+    if (!r) throw new PlatformError(404, "Support case not found.");
+    if (r.version !== input.version) throw new PlatformError(409, "This case changed. Refresh and try again.");
+    if (input.rating !== undefined || input.feedback !== undefined) {
+      if (r.customerId !== a.id || !["resolved", "closed"].includes(r.status)) throw new PlatformError(403, "Only the customer may rate their resolved case.");
+      if (input.rating === undefined) throw new PlatformError(400, "Choose a satisfaction rating.");
+      if (input.status || input.ownerId !== undefined || input.resolution !== undefined) throw new PlatformError(400, "Submit feedback separately from other changes.");
+    }
+    if (input.status && !(caseTransitions[r.status] ?? []).includes(input.status)) throw new PlatformError(409, "That case transition is not available.");
+    if (input.status === "resolved" && (!input.resolution || input.resolution.trim().length < 10)) throw new PlatformError(400, "Describe the resolution before resolving this case.");
+    if (input.resolution !== undefined && input.status !== "resolved") throw new PlatformError(400, "Resolution is recorded only when resolving a case.");
+    if (input.ownerId) {
+      const grants = await tx.select().from(roleGrants).where(eq(roleGrants.userId, input.ownerId));
+      if (!grants.some(g => ["support", "administrator", "super-administrator"].includes(g.role) && g.scope === "*"))
+        throw new PlatformError(400, "Assign an active global support team member.");
+    }
+    await tx.insert(supportCases).values(caseTargets(r)).onConflictDoNothing();
+    if (input.status === "resolved") await tx.update(supportCases).set({ resolvedAt: new Date() }).where(eq(supportCases.ticketId, id));
+    if (input.status === "reopened") {
+      const targets = caseTargets({ ...r, createdAt: new Date() });
+      await tx.update(supportCases).set({ resolvedAt: null, rating: null, feedback: null, firstResponseAt: null,
+        responseDueAt: targets.responseDueAt, resolutionDueAt: targets.resolutionDueAt }).where(eq(supportCases.ticketId, id));
+    }
+    if (input.rating !== undefined) await tx.update(supportCases).set({ rating: input.rating, feedback: input.feedback ?? null }).where(eq(supportCases.ticketId, id));
+    const data = input.resolution ? { ...r.data, resolution: input.resolution } : r.data;
+    await tx.update(workflowRecords).set({ data, status: input.status ?? r.status,
+      assigneeId: input.ownerId !== undefined ? input.ownerId : r.assigneeId, version: r.version + 1, updatedAt: new Date() }).where(eq(workflowRecords.id, id));
+    await tx.insert(auditEvents).values({ actorId: a.id, action: "support-case-changed", module: "tickets", recordId: id, reason: input.reason,
+      before: { status: r.status, ownerId: r.assigneeId, version: r.version },
+      after: { status: input.status ?? r.status, ownerId: input.ownerId !== undefined ? input.ownerId : r.assigneeId, version: r.version + 1, rating: input.rating } });
+    if (input.status && r.customerId) await notify(tx, { userId: r.customerId, eventKey: `support:${id}:v${r.version + 1}`,
+      title: "Support case updated", body: `${r.title}: ${input.status}`, titleTa: "உதவி கோரிக்கை புதுப்பிக்கப்பட்டது",
+      bodyTa: `உங்கள் கோரிக்கையின் நிலை புதுப்பிக்கப்பட்டுள்ளது: ${r.title}`, href: `/portal/support?case=${id}` });
+  });
+  res.json(UpdateSupportCaseResponse.parse(await caseDTO(a, await findCase(a, id))));
+});
+router.get("/v1/me/notifications", async (req, res): Promise<void> => {
+  const a = actor(req), q = ListNotificationsQueryParams.parse(req.query), page = q.page ?? 1, pageSize = 25;
+  const own = eq(customerNotifications.userId, a.id);
+  const [rows, [total], [unread]] = await Promise.all([
+    db.select().from(customerNotifications).where(own).orderBy(desc(customerNotifications.createdAt), desc(customerNotifications.id)).limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ n: count() }).from(customerNotifications).where(own),
+    db.select({ n: count() }).from(customerNotifications).where(and(own, isNull(customerNotifications.readAt))),
+  ]);
+  res.json(ListNotificationsResponse.parse({ items: rows.map(n => notificationDTO(n, a.profile.language)), total: total?.n ?? 0, unread: unread?.n ?? 0, page, pageSize }));
+});
+router.post("/v1/me/notifications/read", async (req, res): Promise<void> => {
+  const a = actor(req), { ids } = ReadNotificationsBody.parse(req.body);
+  await db.update(customerNotifications).set({ readAt: new Date() }).where(and(eq(customerNotifications.userId, a.id), inArray(customerNotifications.id, ids), isNull(customerNotifications.readAt)));
+  res.json(ReadNotificationsResponse.parse({ id: a.id, message: "Selected notifications marked as read." }));
+});
+export default router;

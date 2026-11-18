@@ -49,6 +49,7 @@ router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => 
   const a = actor(req), m = moduleByKey(module);
   if (!m || !a.grants.some(g => m.createRoles.includes(g.role))) throw new PlatformError(403, "You cannot create records in this area.");
   if (m.key === "schemes") throw new PlatformError(409, "Use Customize schemes to create a versioned scheme draft.");
+  if (m.key === "tickets") throw new PlatformError(409, "Use Support to open a case with a conversation and response targets.");
   staffMutation(a, m);
   const data = validateData(m, body.data);
   if (m.key === "tickets" && data.resolution !== undefined) throw new PlatformError(400, "Resolution is reserved for the support workflow.");
@@ -66,6 +67,7 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
   const a = actor(req), m = moduleByKey(module);
   if (!m || !a.grants.some(g => m.roles.includes(g.role))) throw new PlatformError(403, "You cannot access this area.");
   if (m.key === "schemes") throw new PlatformError(409, "Use Customize schemes to edit drafts. Commercial approval is not available through this generic editor.");
+  if (m.key === "tickets") throw new PlatformError(409, "Use Support to manage case status, replies and ownership.");
   const changed = await db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(73421891)`);
     const [before] = await tx.select().from(workflowRecords).where(and(eq(workflowRecords.id, id), eq(workflowRecords.module, m.key), visibleScope(a, m))).for("update");

@@ -7,6 +7,7 @@ import { PlatformError, type Actor } from "./access";
 import { capacityUsed, offerFromApproval, treeOffers } from "./adoption-eligibility";
 import { paymentAvailability, razorpayRequest, type GatewayOrder, type GatewayPayment } from "./razorpay";
 import { logger } from "../logger";
+import { notify } from "./notifications";
 
 export const commerceLock = sql`SELECT pg_advisory_xact_lock(73421891)`;
 export function orderDTO(row: AdoptionOrderRecord) {
@@ -66,6 +67,10 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
     await tx.insert(auditEvents).values({ actorId: a.id, module: "adoptions", recordId: order!.id,
       action: "adoption-reserved", reason: "Customer accepted this exact approved scheme version and price",
       after: { treeId: tree.id, approvalId: approval.id, totalPaise: order!.totalPaise, mode: availability.mode } });
+    await notify(tx, { userId: a.id, eventKey: `adoption:${order!.id}:reserved`, title: "Your reservation is held",
+      body: `${tree.title} is reserved for ten minutes. Payment must be verified before adoption is confirmed.`,
+      titleTa: "உங்கள் முன்பதிவு செய்யப்பட்டது", bodyTa: `${tree.title} பத்து நிமிடங்களுக்கு ஒதுக்கப்பட்டுள்ளது. பணம் செலுத்தியது சரிபார்க்கப்பட்ட பிறகே தத்தெடுப்பு உறுதியாகும்.`,
+      href: `/adoption-orders/${order!.id}` });
     return order!;
   });
 }
@@ -134,6 +139,14 @@ export async function applyCapturedPayment(order: AdoptionOrderRecord, payment: 
       action: canActivate ? "adoption-activated" : "captured-payment-needs-review",
       reason: canActivate ? "Server verified the captured payment, accepted scheme version and available tree capacity" : "Captured payment requires review because the hold, verification or capacity changed",
       after: { paymentId: payment.id, totalPaise: current.totalPaise, mode: current.mode } });
+    await notify(tx, { userId: current.customerId, eventKey: `adoption:${current.id}:${canActivate ? "active" : "review"}`,
+      title: canActivate ? (current.mode === "test" ? "Non-live payment verified" : "Your adoption is active") : "Payment needs staff review",
+      body: canActivate ? (current.mode === "test" ? "The non-live payment was verified. No live adoption or real charge was created." : "Your captured payment was verified. Your accepted agreement and receipt are available.") :
+        "Payment was received but adoption could not be confirmed. Do not pay again; contact support with this order reference.",
+      titleTa: canActivate ? (current.mode === "test" ? "நேரடி அல்லாத பணப்பரிமாற்றம் சரிபார்க்கப்பட்டது" : "உங்கள் தத்தெடுப்பு செயல்பாட்டில் உள்ளது") : "பணம் செலுத்தியதற்கு ஆய்வு தேவை",
+      bodyTa: canActivate ? (current.mode === "test" ? "நேரடி அல்லாத பணப்பரிமாற்றம் சரிபார்க்கப்பட்டது. உண்மையான கட்டணம் அல்லது நேரடி தத்தெடுப்பு உருவாக்கப்படவில்லை." : "உங்கள் கட்டணம் சரிபார்க்கப்பட்டது. ஒப்பந்தம் மற்றும் ரசீதை இங்கே பார்க்கலாம்.") :
+        "கட்டணம் பெறப்பட்டது, ஆனால் தத்தெடுப்பு உறுதியாகவில்லை. மீண்டும் பணம் செலுத்த வேண்டாம். உதவிக் குழுவைத் தொடர்புகொள்ளவும்.",
+      href: `/adoption-orders/${current.id}` });
     return changed!;
   });
 }

@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { reconcilePendingPayments } from "./lib/platform/adoption-orders";
+import { escalateOverdueCases } from "./lib/platform/support";
 
 const rawPort = process.env["PORT"];
 
@@ -27,4 +28,8 @@ app.listen(port, (err) => {
     void reconcilePendingPayments().catch(() => logger.warn({ event: "payment-reconciliation-delayed" }, "Payment reconciliation will retry"));
   }, 60_000);
   reconciliation.unref();
+  const supportEscalation = setInterval(() => {
+    void escalateOverdueCases().catch(() => logger.warn({ event: "support-escalation-delayed" }, "Support escalation will retry"));
+  }, 60_000);
+  supportEscalation.unref();
 });

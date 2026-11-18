@@ -491,6 +491,134 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformRecord" }
         "409":
           $ref: "#/components/responses/Failure"
+  /v1/support/cases:
+    get:
+      operationId: listSupportCases
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: search, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Own customer cases or globally authorized support queue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportCasePage" }
+    post:
+      operationId: createSupportCase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportCaseInput" }
+      responses:
+        "201":
+          description: Case with response and resolution targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportCaseDetail" }
+  /v1/support/cases/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getSupportCase
+      responses:
+        "200":
+          description: Authorized thread, excluding internal notes for customers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportCaseDetail" }
+    patch:
+      operationId: updateSupportCase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportCaseAction" }
+      responses:
+        "200":
+          description: Audited case change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportCaseDetail" }
+  /v1/support/cases/{id}/messages:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addSupportMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportMessageInput" }
+      responses:
+        "201":
+          description: Persisted message; retries with the same request ID are idempotent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportCaseDetail" }
+  /v1/me/notifications:
+    get:
+      operationId: listNotifications
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Private localized in-app inbox
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPage" }
+  /v1/me/notifications/read:
+    post:
+      operationId: readNotifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationSelection" }
+      responses:
+        "200":
+          description: Selected own notifications marked as read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Confirmation" }
+  /v1/administration/users:
+    get:
+      operationId: listAccessUsers
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: search, schema: { type: string, maxLength: 120 } }
+      responses:
+        "200":
+          description: Global administrators only; no credentials or verified phone numbers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessUserPage" }
+  /v1/administration/grants:
+    post:
+      operationId: changeAccessGrant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccessGrantAction" }
+      responses:
+        "200":
+          description: Super administrator MFA-protected, audited permission change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Confirmation" }
+  /v1/administration/audit:
+    get:
+      operationId: listAccessAudit
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Permission-change audit without private financial or support content
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessAuditPage" }
   /v1/readiness:
     get:
       operationId: getReadiness
@@ -508,6 +636,142 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    SupportCaseInput:
+      type: object
+      required: [title, category, severity, description, requestId]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        category: { type: string, enum: [adoption, payment, tree identity, update, harvest, delivery, nutrition, gifting, farm visit, privacy, complaint] }
+        severity: { type: string, enum: [normal, high, urgent] }
+        description: { type: string, minLength: 10, maxLength: 10000 }
+        requestId: { type: string, format: uuid }
+    SupportCaseAction:
+      type: object
+      required: [version, reason]
+      properties:
+        version: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 5, maxLength: 2000 }
+        status: { type: string, enum: [open, in-progress, escalated, resolved, reopened, closed] }
+        ownerId: { type: ["string", "null"], format: uuid }
+        resolution: { type: string, minLength: 10, maxLength: 10000 }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        feedback: { type: string, maxLength: 2000 }
+    SupportMessageInput:
+      type: object
+      required: [body, audience, requestId]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 10000 }
+        audience: { type: string, enum: [customer, internal] }
+        requestId: { type: string, format: uuid }
+    SupportMessage:
+      type: object
+      required: [id, authorName, audience, body, createdAt]
+      properties:
+        id: { type: string }
+        authorName: { type: string }
+        audience: { type: string, enum: [customer, internal] }
+        body: { type: string }
+        createdAt: { type: string }
+    SupportCaseDetail:
+      type: object
+      required: [record, messages, staff, responseDueAt, resolutionDueAt, overdue, firstResponseAt, resolvedAt, ownerId, ownerName, rating, feedback]
+      properties:
+        record: { $ref: "#/components/schemas/PlatformRecord" }
+        messages: { type: array, items: { $ref: "#/components/schemas/SupportMessage" } }
+        staff: { type: boolean }
+        responseDueAt: { type: string }
+        resolutionDueAt: { type: string }
+        firstResponseAt: { type: ["string", "null"] }
+        resolvedAt: { type: ["string", "null"] }
+        ownerId: { type: ["string", "null"] }
+        ownerName: { type: ["string", "null"] }
+        rating: { type: ["integer", "null"] }
+        feedback: { type: ["string", "null"] }
+        overdue: { type: boolean }
+    SupportCasePage:
+      type: object
+      required: [items, total, page, pageSize, staff]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupportCaseDetail" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        staff: { type: boolean }
+    Notification:
+      type: object
+      required: [id, title, body, href, createdAt, readAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        body: { type: string }
+        href: { type: string }
+        createdAt: { type: string }
+        readAt: { type: ["string", "null"] }
+    NotificationPage:
+      type: object
+      required: [items, total, unread, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+        total: { type: integer }
+        unread: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    NotificationSelection:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+    AccessUser:
+      type: object
+      required: [id, displayName, grants]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        grants: { type: array, items: { $ref: "#/components/schemas/AccessGrant" } }
+    AccessGrant:
+      type: object
+      required: [id, role, scope]
+      properties:
+        id: { type: string }
+        role: { type: string }
+        scope: { type: string }
+    AccessUserPage:
+      type: object
+      required: [items, total, page, pageSize, canManage]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AccessUser" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        canManage: { type: boolean }
+    AccessGrantAction:
+      type: object
+      required: [userId, role, scope, action, reason]
+      properties:
+        userId: { type: string, format: uuid }
+        role: { type: string, enum: [super-administrator, administrator, farm-manager, farm-worker, agronomist, harvest-operator, support, finance, content-manager] }
+        scope: { type: string, minLength: 1, maxLength: 36 }
+        action: { type: string, enum: [grant, revoke] }
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+    AccessAudit:
+      type: object
+      required: [id, action, reason, createdAt, targetId, role, scope]
+      properties:
+        id: { type: string }
+        action: { type: string }
+        reason: { type: string }
+        createdAt: { type: string }
+        targetId: { type: ["string", "null"] }
+        role: { type: string }
+        scope: { type: string }
+    AccessAuditPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AccessAudit" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
     CatalogueImage:
       type: object
       required: [id, url, name, isIllustrative]

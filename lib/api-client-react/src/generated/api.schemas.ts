@@ -5,6 +5,269 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+export type SupportCaseInputCategory = typeof SupportCaseInputCategory[keyof typeof SupportCaseInputCategory];
+
+
+export const SupportCaseInputCategory = {
+  adoption: 'adoption',
+  payment: 'payment',
+  tree_identity: 'tree identity',
+  update: 'update',
+  harvest: 'harvest',
+  delivery: 'delivery',
+  nutrition: 'nutrition',
+  gifting: 'gifting',
+  farm_visit: 'farm visit',
+  privacy: 'privacy',
+  complaint: 'complaint',
+} as const;
+
+export type SupportCaseInputSeverity = typeof SupportCaseInputSeverity[keyof typeof SupportCaseInputSeverity];
+
+
+export const SupportCaseInputSeverity = {
+  normal: 'normal',
+  high: 'high',
+  urgent: 'urgent',
+} as const;
+
+export interface SupportCaseInput {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  title: string;
+  category: SupportCaseInputCategory;
+  severity: SupportCaseInputSeverity;
+  /**
+     * @minLength 10
+     * @maxLength 10000
+     */
+  description: string;
+  requestId: string;
+}
+
+export type SupportCaseActionStatus = typeof SupportCaseActionStatus[keyof typeof SupportCaseActionStatus];
+
+
+export const SupportCaseActionStatus = {
+  open: 'open',
+  'in-progress': 'in-progress',
+  escalated: 'escalated',
+  resolved: 'resolved',
+  reopened: 'reopened',
+  closed: 'closed',
+} as const;
+
+export interface SupportCaseAction {
+  /** @minimum 1 */
+  version: number;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  reason: string;
+  status?: SupportCaseActionStatus;
+  /** @nullable */
+  ownerId?: string | null;
+  /**
+     * @minLength 10
+     * @maxLength 10000
+     */
+  resolution?: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating?: number;
+  /** @maxLength 2000 */
+  feedback?: string;
+}
+
+export type SupportMessageInputAudience = typeof SupportMessageInputAudience[keyof typeof SupportMessageInputAudience];
+
+
+export const SupportMessageInputAudience = {
+  customer: 'customer',
+  internal: 'internal',
+} as const;
+
+export interface SupportMessageInput {
+  /**
+     * @minLength 1
+     * @maxLength 10000
+     */
+  body: string;
+  audience: SupportMessageInputAudience;
+  requestId: string;
+}
+
+export type SupportMessageAudience = typeof SupportMessageAudience[keyof typeof SupportMessageAudience];
+
+
+export const SupportMessageAudience = {
+  customer: 'customer',
+  internal: 'internal',
+} as const;
+
+export interface SupportMessage {
+  id: string;
+  authorName: string;
+  audience: SupportMessageAudience;
+  body: string;
+  createdAt: string;
+}
+
+export type PlatformRecordData = { [key: string]: unknown };
+
+export interface PlatformRecord {
+  id: string;
+  title: string;
+  status: string;
+  version: number;
+  createdAt: string;
+  /** @nullable */
+  farmId?: string | null;
+  /** @nullable */
+  treeId?: string | null;
+  /** @nullable */
+  customerId?: string | null;
+  data: PlatformRecordData;
+  allowedTransitions?: string[];
+}
+
+export interface SupportCaseDetail {
+  record: PlatformRecord;
+  messages: SupportMessage[];
+  staff: boolean;
+  responseDueAt: string;
+  resolutionDueAt: string;
+  /** @nullable */
+  firstResponseAt: string | null;
+  /** @nullable */
+  resolvedAt: string | null;
+  /** @nullable */
+  ownerId: string | null;
+  /** @nullable */
+  ownerName: string | null;
+  /** @nullable */
+  rating: number | null;
+  /** @nullable */
+  feedback: string | null;
+  overdue: boolean;
+}
+
+export interface SupportCasePage {
+  items: SupportCaseDetail[];
+  total: number;
+  page: number;
+  pageSize: number;
+  staff: boolean;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  createdAt: string;
+  /** @nullable */
+  readAt: string | null;
+}
+
+export interface NotificationPage {
+  items: Notification[];
+  total: number;
+  unread: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface NotificationSelection {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  ids: string[];
+}
+
+export interface AccessGrant {
+  id: string;
+  role: string;
+  scope: string;
+}
+
+export interface AccessUser {
+  id: string;
+  displayName: string;
+  grants: AccessGrant[];
+}
+
+export interface AccessUserPage {
+  items: AccessUser[];
+  total: number;
+  page: number;
+  pageSize: number;
+  canManage: boolean;
+}
+
+export type AccessGrantActionRole = typeof AccessGrantActionRole[keyof typeof AccessGrantActionRole];
+
+
+export const AccessGrantActionRole = {
+  'super-administrator': 'super-administrator',
+  administrator: 'administrator',
+  'farm-manager': 'farm-manager',
+  'farm-worker': 'farm-worker',
+  agronomist: 'agronomist',
+  'harvest-operator': 'harvest-operator',
+  support: 'support',
+  finance: 'finance',
+  'content-manager': 'content-manager',
+} as const;
+
+export type AccessGrantActionAction = typeof AccessGrantActionAction[keyof typeof AccessGrantActionAction];
+
+
+export const AccessGrantActionAction = {
+  grant: 'grant',
+  revoke: 'revoke',
+} as const;
+
+export interface AccessGrantAction {
+  userId: string;
+  role: AccessGrantActionRole;
+  /**
+     * @minLength 1
+     * @maxLength 36
+     */
+  scope: string;
+  action: AccessGrantActionAction;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  reason: string;
+}
+
+export interface AccessAudit {
+  id: string;
+  action: string;
+  reason: string;
+  createdAt: string;
+  /** @nullable */
+  targetId: string | null;
+  role: string;
+  scope: string;
+}
+
+export interface AccessAuditPage {
+  items: AccessAudit[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface CatalogueImage {
   id: string;
   url: string;
@@ -724,24 +987,6 @@ export interface CurrentUser {
   profile: ProfileInput;
 }
 
-export type PlatformRecordData = { [key: string]: unknown };
-
-export interface PlatformRecord {
-  id: string;
-  title: string;
-  status: string;
-  version: number;
-  createdAt: string;
-  /** @nullable */
-  farmId?: string | null;
-  /** @nullable */
-  treeId?: string | null;
-  /** @nullable */
-  customerId?: string | null;
-  data: PlatformRecordData;
-  allowedTransitions?: string[];
-}
-
 export interface Dashboard {
   adoptions: PlatformRecord[];
   harvests: PlatformRecord[];
@@ -843,6 +1088,43 @@ species?: string;
 export type ListRecordsParams = {
 search?: string;
 status?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListSupportCasesParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+status?: string;
+/**
+ * @maxLength 200
+ */
+search?: string;
+};
+
+export type ListNotificationsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListAccessUsersParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @maxLength 120
+ */
+search?: string;
+};
+
+export type ListAccessAuditParams = {
 /**
  * @minimum 1
  */
