@@ -5,7 +5,7 @@ import {
   getGetAdoptionCheckoutQueryKey, getGetPublicTreeQueryKey, getListPublicPlansQueryKey,
   useGetAdoptionCheckout, useGetPublicTree, useListPublicPlans, type CatalogueImage,
 } from '@workspace/api-client-react';
-import { errorMessage, errorStatus, formatDate, IMAGES, SPECIES, useSeo } from '@/lib/brand';
+import { errorMessage, errorStatus, formatDate, formatPaise, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, Section, StatusPill } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -36,6 +36,8 @@ export function TreeDetailPage() {
   }
   const { tree } = data;
   const open = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
+  const purchasablePlans = open ? forTree.filter((plan) => !!plan.offer) : [];
+  const startingFeePaise = purchasablePlans.length ? Math.min(...purchasablePlans.map((plan) => plan.feePaise)) : null;
 
   return <>
     <Section className="pb-3 pt-4 md:pb-4 md:pt-5">
@@ -47,11 +49,20 @@ export function TreeDetailPage() {
           <h1 className="mt-1 text-[clamp(1.55rem,3vw,2rem)] font-medium leading-tight text-emerald" data-testid="text-tree-name">{tree.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><span>{tree.species} · {tree.variety}</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{tree.farmName}{tree.zone ? ` · ${tree.zone}` : ''}</span></p>
           <TreeFacts tree={tree} />
+          {startingFeePaise !== null && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary/65 px-3.5 py-3 sm:max-w-xl">
+            <div>
+              <p className="text-[11px] text-muted-foreground">Plans from</p>
+              <p className="font-display text-2xl leading-tight text-soil">{formatPaise(startingFeePaise)} <span className="font-sans text-xs text-muted-foreground">one-time fee</span></p>
+            </div>
+            <button type="button" onClick={() => document.getElementById('adoption-plans')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+              className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+              data-testid="button-view-plans">View plans <ArrowRight className="h-4 w-4" /></button>
+          </div>}
         </div>
       </div>
     </Section>
 
-    <Section className="pb-14 pt-4 md:pb-16 md:pt-5">
+    <Section id="adoption-plans" className="scroll-mt-24 pb-14 pt-4 md:pb-16 md:pt-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-1.5 text-2xl font-medium text-emerald sm:text-3xl">Choose a plan</h2>
           <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Compare the one-time fee, harvest and options before continuing.</p></div>

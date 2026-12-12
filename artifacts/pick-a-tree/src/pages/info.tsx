@@ -28,8 +28,8 @@ export function HowItWorksPage() {
   useSeo('How it works', 'From choosing a verified tree to a measured, reconciled harvest share — the full Pick My Tree journey.');
   return (
     <>
-      <PageHero eyebrow="ADOPT • GROW • HARVEST" title={<>From one tree to <em className="text-harvest">one honest harvest</em>.</>}
-        lede="Choose a tree, discover its growing season and select the harvest scheme that suits you." image={IMAGES.mango} imageAlt="Mango species imagery" />
+      <PageHero eyebrow="How it works" title="How tree adoption works"
+        lede="Choose a tree, compare its harvest schemes and follow each step through harvest." image={IMAGES.mango} imageAlt="Mango species imagery" />
       <Section>
         <div className="grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-4"><Eyebrow>The journey</Eyebrow><h2 className="mt-4 text-4xl font-light text-emerald">Nine steps, each one recorded.</h2>
@@ -61,9 +61,9 @@ export function FarmsPage() {
   return (
     <>
       <PageHero eyebrow="Our farms" title={locale === 'ta'
-        ? <>உங்கள் அறுவடைக்கு <em className="text-harvest">உயிரூட்டும் பண்ணைகள்</em>.</>
-        : <>Meet the farms behind <em className="text-harvest">your harvest</em>.</>}
-        lede="Get to know the orchard, its growing region and the trees that make every harvest different." image={IMAGES.farmLandscape} imageAlt="Orchard landscape" />
+        ? 'பண்ணைகள்'
+        : 'Explore our farms'}
+        lede="See farm regions, listed trees and orchard details." image={IMAGES.farmLandscape} imageAlt="Orchard landscape" />
       <Section>
         {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? (
           <div className="grid gap-6 md:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-[2rem]" />)}</div>
@@ -116,8 +116,8 @@ export function PassportPage() {
   ];
   return (
     <>
-      <PageHero eyebrow="Tree Passport" title={<>A tree&rsquo;s life, <em className="text-harvest">on the record</em>.</>}
-        lede="Every adopted tree gets a private Passport. It contains only evidence captured by people on the farm — never generated or staged media." image={IMAGES.coconut} imageAlt="Coconut palm imagery" />
+      <PageHero eyebrow="Tree Passport" title="What your Passport records"
+        lede="A private record of tree identity, inspections, care and reviewed field updates." image={IMAGES.coconut} imageAlt="Coconut palm imagery" />
       <Section>
         <div className="grid gap-px overflow-hidden rounded-[2rem] border border-border bg-border md:grid-cols-2">
           {rows.map(([t, d], i) => (
@@ -144,8 +144,8 @@ export function TransparencyPage() {
   const wont = ['Promise a yield, a return or a resale value', 'Transfer land or tree title', 'Publish generated photos as field evidence', 'List a farm or tree before it is verified', 'Make Nourish a condition of core care'];
   return (
     <>
-      <PageHero eyebrow="Transparency Centre" title={<>What we promise is <em className="text-harvest">smaller and truer</em>.</>}
-        lede="Agriculture is uncertain. We would rather tell you that plainly than sell you certainty a tree cannot give." />
+      <PageHero eyebrow="Transparency" title="What we verify and report"
+        lede="See what we measure, what remains uncertain and what we do not promise." />
       <Section>
         <div className="grid gap-8 md:grid-cols-2">
           <div className="rounded-[2rem] bg-emerald p-9 text-ivory"><h2 className="font-display text-3xl">We will</h2><ul className="mt-6 space-y-4">{will.map((w) => <li key={w} className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-harvest" />{w}</li>)}</ul></div>
@@ -162,7 +162,7 @@ export function LearnPage() {
   const { data: articles, isLoading, isError, error, refetch } = useListArticles();
   return (
     <>
-      <PageHero eyebrow="Learn agriculture" title={<>Field notes for <em className="text-harvest">curious families</em>.</>} lede="Seasons, care and harvest explained in plain language, reviewed before publication." />
+      <PageHero eyebrow="Learn" title="Tree growing guides" lede="Plain-language notes on growing seasons, tree care and harvest." />
       <Section>
         {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? (
           <div className="grid gap-8 md:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-[1.5rem]" />)}</div>
@@ -218,8 +218,8 @@ export function NourishPage() {
   useSeo('Nourish — optional extra care', 'Optional, expert-approved additional nutrition for your adopted tree. Never a condition of core care.');
   return (
     <>
-      <PageHero eyebrow="Nourish · optional" title={<>Extra care, only when <em className="text-harvest">you say yes</em>.</>}
-        lede="Core care is always funded by your adoption. Nourish is a separate, optional recommendation from a qualified agronomist — itemised, explained, and entirely yours to decline." image={IMAGES.guava} imageAlt="Guava species imagery" />
+      <PageHero eyebrow="Optional care" title="Additional tree care"
+        lede="Optional, itemised recommendations from a qualified agronomist. Core care is included; you can decline any extra." image={IMAGES.guava} imageAlt="Guava species imagery" />
       <Section>
         <div className="grid gap-12 lg:grid-cols-2">
           <Steps items={[
@@ -244,8 +244,8 @@ export function GiftPage() {
   useSeo('Gift a tree', 'Gift a tree adoption for weddings, birthdays and remembrance. Gift enquiries are open.');
   return (
     <>
-      <PageHero eyebrow="Gift a tree" title={<>A gift that <em className="text-harvest">fruits next summer</em>.</>}
-        lede="Weddings, naming ceremonies, anniversaries, remembrance. Tell us the occasion and we will come back with what is genuinely possible — no instant checkout until gifting operations are approved." image={IMAGES.harvestHands} imageAlt="Harvest basket imagery" />
+      <PageHero eyebrow="Personal and wedding gifts" title="Give a tree adoption"
+        lede="Tell us the occasion. Our team will confirm availability and gift options before taking an order." image={IMAGES.harvestHands} imageAlt="Harvest basket imagery" />
       <Section>
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -268,8 +268,8 @@ export function CorporatePage() {
   useSeo('Corporate gifting', 'Bulk tree-adoption gifting for teams and clients, quoted individually.');
   return (
     <>
-      <PageHero eyebrow="Corporate gifting" title={<>Gifts your team will <em className="text-harvest">actually follow</em>.</>}
-        lede="Bulk adoptions with recipient pages, co-branded certificates and corporate invoicing. Quoted individually against real verified inventory.">
+      <PageHero eyebrow="Corporate gifts" title="Tree gifts for teams"
+        lede="Bulk adoptions with recipient pages, co-branded certificates and itemised quotes.">
         <Link href="/gift" className="inline-flex items-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory" data-testid="link-bulk-gift-order">Order up to 500 harvest gifts online</Link>
       </PageHero>
       <Section>
@@ -300,7 +300,7 @@ export function FaqPage() {
   useSeo('Questions', 'Plain answers about adopting a tree with Pick My Tree.');
   return (
     <>
-      <PageHero eyebrow="Questions" title={<>Plain answers, <em className="text-harvest">including the awkward ones</em>.</>} lede="If yours is not here, ask us directly." />
+      <PageHero eyebrow="Questions" title="Common questions" lede="Answers about tree adoption, schemes, harvest and payments." />
       <Section className="max-w-4xl">
         <Accordion type="single" collapsible className="space-y-3">
           {FAQS.map(([q, a], i) => (
@@ -320,7 +320,7 @@ export function ContactPage() {
   useSeo('Contact', 'Contact Pick My Tree about adoption, gifting, farm visits or partnerships.');
   return (
     <>
-      <PageHero eyebrow="Contact" title={<>Talk to a person, <em className="text-harvest">not a funnel</em>.</>} lede="Adoption interest, farm partnerships, visits or anything else. We reply in English or Tamil." />
+      <PageHero eyebrow="Contact" title="Contact our team" lede="Ask about trees, adoption, gifts or farm visits. We reply in English or Tamil." />
       <Section>
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-4">
