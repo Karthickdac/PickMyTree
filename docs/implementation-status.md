@@ -61,7 +61,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C08 Agronomy | Assessment/recommendation document editors | Scoped drafts and review restrictions; no autonomous prescriptions or pretend purchasing | Dedicated qualified-expert approvals, safety/product/dose/follow-up history and complete staff queue |
 | C09 Optional Nourish | Public explanation; recommendation drafts | Purchasing is deliberately unavailable; no customer charges or hidden deductions | Explicit presentation/view/expiry/approve/decline/payment/application/verification journey, versioned consent and stoppage controls |
 | C10 Products/batches | Product and batch draft editors | Basic fields/date validation | Suppliers, normalized stock/movement/recall ledger, expiry/approved-use checks during actual application, safe traceable batch consumption |
-| C11 Harvest capture | Harvest-observation drafts | Basic gross/reject/retention validation; not usable as verified allocation ledger | Constrained measured lots, calibration/method/grade/loss records, independent verification, append-only corrections and reconciled totals |
+| C11 Harvest capture | `/workspace/harvest`; `harvest-ledger.ts` | Farm-scoped measured lots; exact gram totals; grade/loss reconciliation; calibrated-scale or standard-container method; recent MFA; recorder/submitter-independent reviews; monotonic review sequence; append-only corrections; only current verified revisions enter summary totals | Private evidence-file upload/provenance checks and real field/weight acceptance; lots do not allocate customer entitlements or settle sale proceeds (C12) |
 | C12 Entitlement/fulfilment | Customer harvest empty state, accepted scheme snapshots | No invented yield, dispatch, delivery or sale proceeds | Purchased-version allocation engine, multi-window balances, packing/chain of custody, tracking/acceptance, remedies, realised-sale evidence/costs and settlement ledger |
 | C13 Personal/corporate gifting | `/gift`, `/manage/gifts`, `/gift-orders`, `/redeem`, `/verify`, `/portal/gifts`; `tree-gifts.ts` | Existing scheme-version price/terms, test/live separation, backed yield capacity, own-batch access, unique encrypted one-use claim tokens, locked/idempotent redemption, no recipient payment/contact exposure | Business approval for live gifting, real public deployment URL, provider-paid bulk acceptance; quotation/tiered discounts, artwork approval/branding, bulk guest import/scheduled dispatch and harvest fulfilment source workflows |
 | C14 Experiences | Visit enquiries only | No unapproved visit availability is advertised | Approved offers, capacity/availability, safety/accessibility/consent, paid/free booking, weather cancellation/refunds and fulfilment |
@@ -95,12 +95,18 @@ Software gaps and external dependencies are deliberately distinguished.
   escalation, notifications/Tamil/verified phone, private account export and
   cross-customer isolation, grants/revocation/audit, Passport ownership/masked
   data and report scope/paise/mode/export.
+- `verify-harvest-ledger.ts`: isolated-schema checks cover farm scope, MFA,
+  balanced measurement/grade/loss records, recorder/submitter separation,
+  independent review, rejection, append-only corrections and current verified
+  summary totals. Evidence values are references only; this does not verify a
+  physical harvest, upload proof or allocate customer yield.
 - `verify-guided-adoption.ts`: pure selection, paise totals, detail validation,
   consent/eligibility gates, one-use payment intent, hashed retry keys and
   non-sensitive draft checks; read-only comparison of all published plans with
   their actual public tree assignments. No orders or payments are created.
 - `pick-a-tree/scripts/verify-guided-ui.ts`: isolated DOM component checks for
-  all-plan comparison, cross-tree selection, Next/Back, delivery validation,
+  harvest kilogram-to-gram conversion and reconciliation, all-plan comparison,
+  cross-tree selection, Next/Back, delivery validation,
   saved-address prefill/selection, consent reset, totals, duplicate-click prevention, payment-intent handoff,
   sign-in return choices and unavailable-plan enquiry. HTTP is intercepted with
   local fixtures; this is not an authenticated browser or provider payment test.

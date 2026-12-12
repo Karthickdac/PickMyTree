@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { errorMessage, errorStatus, formatDate, humanize, useSeo } from '@/lib/brand';
 import { SupportDesk } from '@/components/support/support-desk';
 import { useGetMe } from '@workspace/api-client-react';
+import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
 
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
@@ -141,6 +142,7 @@ export default function WorkspacePage() {
   else if (key === 'support') body = <SupportDesk mode="staff" header={actions => <AppHeading eyebrow="Operations" title="Support desk">{actions}</AppHeading>} />;
   else if (!key) body = <Overview modules={modules ?? []} />;
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
+  else if (key === 'harvest') body = <HarvestLedgerPage />;
   else body = <ModuleView key={mod.key} mod={mod} />;
   return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>{body}</AppShell>;
 }

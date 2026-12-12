@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 // Auth0 account, reservation or Razorpay session is created.
 const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://unit.invalid/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement', 'Element', 'Node', 'SVGElement', 'Event', 'MouseEvent', 'MutationObserver'] as const) {
+for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'Element', 'Node', 'SVGElement', 'Event', 'MouseEvent', 'MutationObserver'] as const) {
   Object.defineProperty(globalThis, key, { value: key === 'window' ? win : win[key], configurable: true });
 }
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
@@ -90,6 +90,16 @@ async function click(element: Element | null) {
   // Let exit animation commit, then let the following step mount.
   await settle(); await settle();
 }
+async function setValue(host: HTMLElement, selector: string, value: string) {
+  const element = host.querySelector(selector) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  assert.ok(element, `Expected input ${selector}.`);
+  await act(async () => {
+    const prototype = element instanceof win.HTMLSelectElement ? win.HTMLSelectElement.prototype
+      : element instanceof win.HTMLTextAreaElement ? win.HTMLTextAreaElement.prototype : win.HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(element, value);
+    element.dispatchEvent(new win.Event(element instanceof win.HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+  });
+}
 async function settle() { await act(async () => { await new Promise(resolve => setTimeout(resolve, 240)); }); }
 
 try {
@@ -98,6 +108,7 @@ try {
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
+  const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
   async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false, savedAddresses?: Array<{ id: string; label: string; recipient: string; address: string; isDefault: boolean }>) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
     qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: {
@@ -117,6 +128,40 @@ try {
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
   const props = { data: checkout, plans, schemes: [plan], preferred: offer.schemeId, plansFailed: false, retryPlans() {} };
+  let harvested: Record<string, unknown> | null = null;
+  const harvestForm = await mount(HarvestLotForm, {
+    mode: 'create',
+    farms: [{ id: '00000000-0000-4000-8000-000000000010', name: 'Orchard', trees: [{ id: treeId, name: tree.name, treeCode: tree.treeCode }] }],
+    pending: false, failure: '', onCancel() {}, onSubmit(input: Record<string, unknown>) { harvested = input; },
+  }, false, true);
+  await setValue(harvestForm.host, '[data-testid="input-harvest-lot-code"]', 'LOT-UNIT-01');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-gross"]', '12.345');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-retained"]', '11.345');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-rejected"]', '1');
+  await setValue(harvestForm.host, '[id="grade-kg-0"]', '11.345');
+  await click([...harvestForm.host.querySelectorAll('button')].find(button => button.textContent?.includes('Add loss')) ?? null);
+  await setValue(harvestForm.host, '[id="loss-category-0"]', 'Blemished');
+  await setValue(harvestForm.host, '[id="loss-kg-0"]', '1');
+  await setValue(harvestForm.host, '[id="loss-reason-0"]', 'Visible bruising');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-method-reference"]', 'Scale bay 2');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-calibration-reference"]', 'CAL-UNIT-01');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-evidence-reference"]', 'WEIGH-UNIT-01');
+  const saveLot = harvestForm.host.querySelector('[data-testid="button-save-harvest-lot"]') as HTMLButtonElement;
+  assert.equal(saveLot.disabled, false);
+  await setValue(harvestForm.host, '[data-testid="input-harvest-retained"]', '11.346');
+  assert.equal(saveLot.disabled, true);
+  await setValue(harvestForm.host, '[data-testid="input-harvest-retained"]', '11.345');
+  await click(saveLot);
+  assert.ok(harvested);
+  const capturedMeasurement = harvested.measurement as { grossGrams: number; retainedGrams: number; rejectedGrams: number; gradeBreakdown: { grams: number }[]; lossBreakdown: { grams: number }[] };
+  assert.equal(capturedMeasurement.grossGrams, 12345);
+  assert.equal(capturedMeasurement.retainedGrams, 11345);
+  assert.equal(capturedMeasurement.rejectedGrams, 1000);
+  assert.equal(capturedMeasurement.gradeBreakdown[0]?.grams, 11345);
+  assert.equal(capturedMeasurement.lossBreakdown[0]?.grams, 1000);
+  await harvestForm.close();
+  console.log('PASS harvest form converts kg to exact grams and blocks unreconciled grade/loss totals');
+
   const comparison = await mount(TreeDetailPage, {}, false, true);
   assert.equal(comparison.host.querySelectorAll('[data-testid^="card-scheme-"]').length, 3);
   assert.ok(comparison.host.textContent?.includes('Full coconut'));

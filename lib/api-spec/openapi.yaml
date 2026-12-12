@@ -808,6 +808,286 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkspaceSummary" }
+  /v1/harvest/lookups:
+    get:
+      operationId: listHarvestLookups
+      responses:
+        "200":
+          description: Farm and tree identities within the signed-in staff member's harvest scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLookups" }
+        "403":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots:
+    get:
+      operationId: listHarvestLots
+      parameters:
+        - { in: query, name: farmId, schema: { type: string, format: uuid } }
+        - { in: query, name: treeId, schema: { type: string, format: uuid } }
+        - { in: query, name: season, schema: { type: string, minLength: 4, maxLength: 32 } }
+        - { in: query, name: state, schema: { type: string, enum: [draft, submitted, verified, rejected] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Scoped paginated harvest lots and their current recorded revisions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotPage" }
+        "403":
+          $ref: "#/components/responses/Failure"
+    post:
+      operationId: createHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotInput" }
+      responses:
+        "201":
+          description: New draft lot with immutable revision history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "400":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getHarvestLot
+      responses:
+        "200":
+          description: Scoped lot detail, immutable revisions and independent reviews
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "404":
+          $ref: "#/components/responses/Failure"
+    patch:
+      operationId: updateHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotUpdate" }
+      responses:
+        "200":
+          description: New immutable draft revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/submit:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: submitHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotTransitionInput" }
+      responses:
+        "200":
+          description: Draft revision submitted for independent verification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/review:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: reviewHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotReviewInput" }
+      responses:
+        "200":
+          description: Independently verified or rejected submitted revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/corrections:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: correctHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotCorrectionInput" }
+      responses:
+        "201":
+          description: Corrected revision appended and returned to independent review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotDetailResponse" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/summary:
+    get:
+      operationId: getHarvestSummary
+      parameters:
+        - { in: query, name: treeId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: season, required: true, schema: { type: string, minLength: 4, maxLength: 32 } }
+      responses:
+        "200":
+          description: Reconciled mass totals from verified lot revisions only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestSummary" }
+        "403":
+          $ref: "#/components/responses/Failure"
+  /v1/inventory/lookups:
+    get:
+      operationId: listInventoryLookups
+      responses:
+        "200":
+          description: Assigned farms and approved products with configured use codes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryLookups" }
+        "403":
+          $ref: "#/components/responses/Failure"
+  /v1/inventory/batches:
+    get:
+      operationId: listInventoryBatches
+      parameters:
+        - { in: query, name: farmId, schema: { type: string, format: uuid } }
+        - { in: query, name: state, schema: { type: string, enum: [quarantined, available, recalled, depleted] } }
+        - { in: query, name: search, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Scoped inventory batches and current quantities
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchPage" }
+        "403":
+          $ref: "#/components/responses/Failure"
+    post:
+      operationId: receiveInventoryBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryBatchInput" }
+      responses:
+        "201":
+          description: Batch received into quarantine with an append-only receipt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/inventory/batches/{batchId}:
+    parameters:
+      - { in: path, name: batchId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getInventoryBatch
+      responses:
+        "200":
+          description: Batch with immutable receipt, release, adjustment, application and recall history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/inventory/batches/{batchId}/release:
+    parameters:
+      - { in: path, name: batchId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: releaseInventoryBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryBatchActionInput" }
+      responses:
+        "200":
+          description: Quarantined batch released by an independent reviewer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/inventory/batches/{batchId}/adjustments:
+    parameters:
+      - { in: path, name: batchId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: adjustInventoryBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryAdjustmentInput" }
+      responses:
+        "200":
+          description: Reasoned stock adjustment appended without rewriting earlier movements
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/inventory/batches/{batchId}/recalls:
+    parameters:
+      - { in: path, name: batchId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: recallInventoryBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryBatchActionInput" }
+      responses:
+        "200":
+          description: Batch blocked from further applications and recall recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/inventory/batches/{batchId}/applications:
+    parameters:
+      - { in: path, name: batchId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: applyInventoryBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryApplicationInput" }
+      responses:
+        "201":
+          description: Approved product application deducted once and tied to its task, recommendation and idempotency key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryBatchDetailResponse" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
   /v1/workspace/{module}/records:
     parameters:
       - { in: path, name: module, required: true, schema: { type: string } }
@@ -1931,6 +2211,288 @@ components:
       properties:
         counts: { type: array, items: { $ref: "#/components/schemas/Count" } }
         recent: { type: array, items: { $ref: "#/components/schemas/PlatformRecord" } }
+    HarvestGrade:
+      type: object
+      required: [grade, grams]
+      properties:
+        grade: { type: string, minLength: 1, maxLength: 40 }
+        grams: { type: integer, minimum: 1, maximum: 1000000000 }
+    HarvestLoss:
+      type: object
+      required: [category, grams, reason]
+      properties:
+        category: { type: string, minLength: 1, maxLength: 60 }
+        grams: { type: integer, minimum: 1, maximum: 1000000000 }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+    HarvestMeasurementInput:
+      type: object
+      required: [grossGrams, rejectedGrams, retainedGrams, measurementMethod, methodReference, evidenceReference, gradeBreakdown, lossBreakdown]
+      properties:
+        grossGrams: { type: integer, minimum: 1, maximum: 1000000000 }
+        rejectedGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        retainedGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        measurementMethod: { type: string, enum: [calibrated-scale, standard-container] }
+        methodReference: { type: string, minLength: 3, maxLength: 160 }
+        calibrationReference: { type: ["string", "null"], maxLength: 160 }
+        evidenceReference: { type: string, minLength: 3, maxLength: 240 }
+        gradeBreakdown: { type: array, items: { $ref: "#/components/schemas/HarvestGrade" }, maxItems: 20 }
+        lossBreakdown: { type: array, items: { $ref: "#/components/schemas/HarvestLoss" }, maxItems: 20 }
+    HarvestLotInput:
+      type: object
+      required: [farmId, treeId, lotCode, season, harvestDate, measurement]
+      properties:
+        farmId: { type: string, format: uuid }
+        treeId: { type: string, format: uuid }
+        lotCode: { type: string, minLength: 2, maxLength: 48 }
+        season: { type: string, minLength: 4, maxLength: 32 }
+        harvestDate: { type: string, format: date }
+        measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
+    HarvestLotUpdate:
+      type: object
+      required: [revision, reason, measurement]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+        measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
+    HarvestLotTransitionInput:
+      type: object
+      required: [revision, reason]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    HarvestLotReviewInput:
+      type: object
+      required: [revision, decision, reason]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [verified, rejected] }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    HarvestLotCorrectionInput:
+      type: object
+      required: [revision, reason, measurement]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+        measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
+    HarvestLot:
+      type: object
+      required: [id, farmId, farmName, treeId, treeName, treeCode, lotCode, season, harvestDate, state, currentRevision, submittedRevision, reviewSequence, measurement, createdByName, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        farmId: { type: string, format: uuid }
+        farmName: { type: string }
+        treeId: { type: string, format: uuid }
+        treeName: { type: string }
+        treeCode: { type: string }
+        lotCode: { type: string }
+        season: { type: string }
+        harvestDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        state: { type: string, enum: [draft, submitted, verified, rejected] }
+        currentRevision: { type: integer }
+        submittedRevision: { type: ["integer", "null"] }
+        reviewSequence: { type: integer }
+        measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
+        createdByName: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    HarvestLotRevision:
+      type: object
+      required: [revision, measurement, reason, authorName, createdAt]
+      properties:
+        revision: { type: integer }
+        measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
+        reason: { type: string }
+        authorName: { type: string }
+        createdAt: { type: string, format: date-time }
+    HarvestLotReview:
+      type: object
+      required: [revision, sequence, decision, reason, reviewerName, createdAt]
+      properties:
+        revision: { type: integer }
+        sequence: { type: integer }
+        decision: { type: string, enum: [verified, rejected] }
+        reason: { type: string }
+        reviewerName: { type: string }
+        createdAt: { type: string, format: date-time }
+    HarvestLotDetail:
+      allOf:
+        - { $ref: "#/components/schemas/HarvestLot" }
+        - type: object
+          required: [revisions, reviews]
+          properties:
+            revisions: { type: array, items: { $ref: "#/components/schemas/HarvestLotRevision" } }
+            reviews: { type: array, items: { $ref: "#/components/schemas/HarvestLotReview" } }
+    HarvestLotDetailResponse:
+      type: object
+      required: [item]
+      properties:
+        item: { $ref: "#/components/schemas/HarvestLotDetail" }
+    HarvestLotPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/HarvestLot" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    HarvestLookups:
+      type: object
+      required: [farms, canCreate, canReview]
+      properties:
+        farms:
+          type: array
+          items:
+            type: object
+            required: [id, name, trees]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              trees:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, treeCode]
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                    treeCode: { type: string }
+        canCreate: { type: boolean }
+        canReview: { type: boolean }
+    HarvestSummary:
+      type: object
+      required: [treeId, season, verifiedLotCount, grossGrams, rejectedGrams, retainedGrams, gradeBreakdown]
+      properties:
+        treeId: { type: string, format: uuid }
+        season: { type: string }
+        verifiedLotCount: { type: integer }
+        grossGrams: { type: integer }
+        rejectedGrams: { type: integer }
+        retainedGrams: { type: integer }
+        gradeBreakdown: { type: array, items: { $ref: "#/components/schemas/HarvestGrade" } }
+    InventoryUnit:
+      type: string
+      enum: [g, ml, item]
+    InventoryBatchState:
+      type: string
+      enum: [quarantined, available, recalled, depleted]
+    InventoryMovement:
+      type: object
+      required: [id, sequence, type, deltaUnits, taskId, recommendationId, reason, evidenceReference, actorName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        sequence: { type: integer }
+        type: { type: string, enum: [received, released, adjustment, application, recall] }
+        deltaUnits: { type: integer }
+        taskId: { type: ["string", "null"], format: uuid }
+        recommendationId: { type: ["string", "null"], format: uuid }
+        reason: { type: string }
+        evidenceReference: { type: string }
+        actorName: { type: string }
+        createdAt: { type: string, format: date-time }
+    InventoryBatch:
+      type: object
+      required: [id, farmId, farmName, productId, productName, approvedUseCodes, batchNumber, supplier, receivedDate, expiresDate, unit, receivedUnits, remainingUnits, state, sourceReference, receivedByName, releasedByName, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        farmId: { type: string, format: uuid }
+        farmName: { type: string }
+        productId: { type: string, format: uuid }
+        productName: { type: string }
+        approvedUseCodes: { type: array, items: { type: string } }
+        batchNumber: { type: string }
+        supplier: { type: string }
+        receivedDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        expiresDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        unit: { $ref: "#/components/schemas/InventoryUnit" }
+        receivedUnits: { type: integer }
+        remainingUnits: { type: integer }
+        state: { $ref: "#/components/schemas/InventoryBatchState" }
+        sourceReference: { type: string }
+        receivedByName: { type: string }
+        releasedByName: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    InventoryBatchDetail:
+      allOf:
+        - $ref: "#/components/schemas/InventoryBatch"
+        - type: object
+          required: [movements]
+          properties:
+            movements: { type: array, items: { $ref: "#/components/schemas/InventoryMovement" } }
+    InventoryBatchPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/InventoryBatch" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    InventoryProductLookup:
+      type: object
+      required: [id, name, approvedUseCodes, safetyReference]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        approvedUseCodes: { type: array, items: { type: string } }
+        safetyReference: { type: string }
+    InventoryLookups:
+      type: object
+      required: [farms, products, canReceive, canReview, canApply]
+      properties:
+        farms:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+        products: { type: array, items: { $ref: "#/components/schemas/InventoryProductLookup" } }
+        canReceive: { type: boolean }
+        canReview: { type: boolean }
+        canApply: { type: boolean }
+    InventoryBatchInput:
+      type: object
+      required: [farmId, productId, batchNumber, supplier, receivedDate, expiresDate, unit, receivedUnits, sourceReference]
+      properties:
+        farmId: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        batchNumber: { type: string, minLength: 2, maxLength: 100 }
+        supplier: { type: string, minLength: 2, maxLength: 160 }
+        receivedDate: { type: string, format: date }
+        expiresDate: { type: string, format: date }
+        unit: { $ref: "#/components/schemas/InventoryUnit" }
+        receivedUnits: { type: integer, minimum: 1, maximum: 2000000000 }
+        sourceReference: { type: string, minLength: 2, maxLength: 240 }
+    InventoryBatchActionInput:
+      type: object
+      required: [reason, evidenceReference]
+      properties:
+        reason: { type: string, minLength: 5, maxLength: 1000 }
+        evidenceReference: { type: string, minLength: 2, maxLength: 240 }
+    InventoryAdjustmentInput:
+      type: object
+      required: [deltaUnits, reason, evidenceReference]
+      properties:
+        deltaUnits: { type: integer, minimum: -2000000000, maximum: 2000000000 }
+        reason: { type: string, minLength: 5, maxLength: 1000 }
+        evidenceReference: { type: string, minLength: 2, maxLength: 240 }
+    InventoryApplicationInput:
+      type: object
+      required: [taskId, recommendationId, approvedUseCode, units, idempotencyKey, reason, evidenceReference]
+      properties:
+        taskId: { type: string, format: uuid }
+        recommendationId: { type: string, format: uuid }
+        approvedUseCode: { type: string, minLength: 2, maxLength: 80 }
+        units: { type: integer, minimum: 1, maximum: 2000000000 }
+        idempotencyKey: { type: string, format: uuid }
+        reason: { type: string, minLength: 5, maxLength: 1000 }
+        evidenceReference: { type: string, minLength: 2, maxLength: 240 }
+    InventoryBatchDetailResponse:
+      type: object
+      required: [item]
+      properties:
+        item: { $ref: "#/components/schemas/InventoryBatchDetail" }
     Readiness:
       type: object
       required: [adoptionsOpen, message, gates]

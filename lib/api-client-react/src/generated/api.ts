@@ -50,6 +50,7 @@ import type {
   FarmEditorInput,
   FarmEditorUpdate,
   FarmImageUploadInput,
+  GetHarvestSummaryParams,
   GetOperationsReportParams,
   GiftCampaign,
   GiftCampaignInput,
@@ -60,9 +61,27 @@ import type {
   GiftOrderInput,
   GiftPaymentSession,
   GiftRedemption,
+  HarvestLookups,
+  HarvestLotCorrectionInput,
+  HarvestLotDetailResponse,
+  HarvestLotInput,
+  HarvestLotPage,
+  HarvestLotReviewInput,
+  HarvestLotTransitionInput,
+  HarvestLotUpdate,
+  HarvestSummary,
   HealthStatus,
+  InventoryAdjustmentInput,
+  InventoryApplicationInput,
+  InventoryBatchActionInput,
+  InventoryBatchDetailResponse,
+  InventoryBatchInput,
+  InventoryBatchPage,
+  InventoryLookups,
   ListAccessAuditParams,
   ListAccessUsersParams,
+  ListHarvestLotsParams,
+  ListInventoryBatchesParams,
   ListNotificationsParams,
   ListPublicTreesParams,
   ListRecordsParams,
@@ -6119,6 +6138,1520 @@ export function useGetWorkspaceSummary<TData = Awaited<ReturnType<typeof getWork
 
 
 
+
+export const getListHarvestLookupsUrl = () => {
+
+
+
+
+  return `/api/v1/harvest/lookups`
+}
+
+export const listHarvestLookups = async ( options?: Parameters<typeof customFetch>[1]): Promise<HarvestLookups> => {
+
+  return customFetch<HarvestLookups>(getListHarvestLookupsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestLookupsQueryKey = () => {
+    return [
+    `/api/v1/harvest/lookups`
+    ] as const;
+    }
+
+
+export const getListHarvestLookupsQueryOptions = <TData = Awaited<ReturnType<typeof listHarvestLookups>>, TError = ErrorType<FailureResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestLookupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvestLookups>>> = ({ signal }) => listHarvestLookups({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHarvestLookupsQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvestLookups>>>
+export type ListHarvestLookupsQueryError = ErrorType<FailureResponse>
+
+
+export function useListHarvestLookups<TData = Awaited<ReturnType<typeof listHarvestLookups>>, TError = ErrorType<FailureResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestLookups>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestLookups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestLookups<TData = Awaited<ReturnType<typeof listHarvestLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestLookups>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestLookups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestLookups<TData = Awaited<ReturnType<typeof listHarvestLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListHarvestLookups<TData = Awaited<ReturnType<typeof listHarvestLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHarvestLookupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListHarvestLotsUrl = (params?: ListHarvestLotsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/harvest/lots?${stringifiedParams}` : `/api/v1/harvest/lots`
+}
+
+export const listHarvestLots = async (params?: ListHarvestLotsParams, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotPage> => {
+
+  return customFetch<HarvestLotPage>(getListHarvestLotsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestLotsQueryKey = (params?: ListHarvestLotsParams,) => {
+    return [
+    `/api/v1/harvest/lots`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListHarvestLotsQueryOptions = <TData = Awaited<ReturnType<typeof listHarvestLots>>, TError = ErrorType<FailureResponse>>(params?: ListHarvestLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestLotsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvestLots>>> = ({ signal }) => listHarvestLots(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHarvestLotsQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvestLots>>>
+export type ListHarvestLotsQueryError = ErrorType<FailureResponse>
+
+
+export function useListHarvestLots<TData = Awaited<ReturnType<typeof listHarvestLots>>, TError = ErrorType<FailureResponse>>(
+ params: undefined |  ListHarvestLotsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestLots>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestLots>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestLots<TData = Awaited<ReturnType<typeof listHarvestLots>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestLots>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestLots>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestLots<TData = Awaited<ReturnType<typeof listHarvestLots>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListHarvestLots<TData = Awaited<ReturnType<typeof listHarvestLots>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestLotsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestLots>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHarvestLotsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateHarvestLotUrl = () => {
+
+
+
+
+  return `/api/v1/harvest/lots`
+}
+
+export const createHarvestLot = async (harvestLotInput: HarvestLotInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotDetailResponse>(getCreateHarvestLotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotInput)
+  }
+);}
+
+
+
+
+
+export const getCreateHarvestLotMutationKey = () => ['createHarvestLot'] as const;
+
+export const getCreateHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHarvestLot>>, TError,CreateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createHarvestLot>>, TError,CreateHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getCreateHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHarvestLot>>, CreateHarvestLotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHarvestLot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof createHarvestLot>>>
+    export type CreateHarvestLotMutationBody = BodyType<HarvestLotInput>
+    export type CreateHarvestLotMutationError = ErrorType<FailureResponse>
+    export type CreateHarvestLotMutationVariables = {data: BodyType<HarvestLotInput>}
+
+    export const useCreateHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHarvestLot>>, TError,CreateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createHarvestLot>>,
+        TError,
+        CreateHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getGetHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}`
+}
+
+export const getHarvestLot = async (lotId: string, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+  return customFetch<HarvestLotDetailResponse>(getGetHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHarvestLotQueryKey = (lotId: string,) => {
+    return [
+    `/api/v1/harvest/lots/${lotId}`
+    ] as const;
+    }
+
+
+export const getGetHarvestLotQueryOptions = <TData = Awaited<ReturnType<typeof getHarvestLot>>, TError = ErrorType<FailureResponse>>(lotId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHarvestLotQueryKey(lotId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHarvestLot>>> = ({ signal }) => getHarvestLot(lotId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: lotId !== null && lotId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHarvestLotQueryResult = NonNullable<Awaited<ReturnType<typeof getHarvestLot>>>
+export type GetHarvestLotQueryError = ErrorType<FailureResponse>
+
+
+export function useGetHarvestLot<TData = Awaited<ReturnType<typeof getHarvestLot>>, TError = ErrorType<FailureResponse>>(
+ lotId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHarvestLot>>,
+          TError,
+          Awaited<ReturnType<typeof getHarvestLot>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHarvestLot<TData = Awaited<ReturnType<typeof getHarvestLot>>, TError = ErrorType<FailureResponse>>(
+ lotId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHarvestLot>>,
+          TError,
+          Awaited<ReturnType<typeof getHarvestLot>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHarvestLot<TData = Awaited<ReturnType<typeof getHarvestLot>>, TError = ErrorType<FailureResponse>>(
+ lotId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetHarvestLot<TData = Awaited<ReturnType<typeof getHarvestLot>>, TError = ErrorType<FailureResponse>>(
+ lotId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestLot>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHarvestLotQueryOptions(lotId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}`
+}
+
+export const updateHarvestLot = async (lotId: string,
+    harvestLotUpdate: HarvestLotUpdate, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotDetailResponse>(getUpdateHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateHarvestLotMutationKey = () => ['updateHarvestLot'] as const;
+
+export const getUpdateHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHarvestLot>>, TError,UpdateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateHarvestLot>>, TError,UpdateHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getUpdateHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateHarvestLot>>, UpdateHarvestLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  updateHarvestLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof updateHarvestLot>>>
+    export type UpdateHarvestLotMutationBody = BodyType<HarvestLotUpdate>
+    export type UpdateHarvestLotMutationError = ErrorType<FailureResponse>
+    export type UpdateHarvestLotMutationVariables = {lotId: string;data: BodyType<HarvestLotUpdate>}
+
+    export const useUpdateHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHarvestLot>>, TError,UpdateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateHarvestLot>>,
+        TError,
+        UpdateHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getSubmitHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/submit`
+}
+
+export const submitHarvestLot = async (lotId: string,
+    harvestLotTransitionInput: HarvestLotTransitionInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotDetailResponse>(getSubmitHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotTransitionInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitHarvestLotMutationKey = () => ['submitHarvestLot'] as const;
+
+export const getSubmitHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitHarvestLot>>, TError,SubmitHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitHarvestLot>>, TError,SubmitHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getSubmitHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitHarvestLot>>, SubmitHarvestLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  submitHarvestLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof submitHarvestLot>>>
+    export type SubmitHarvestLotMutationBody = BodyType<HarvestLotTransitionInput>
+    export type SubmitHarvestLotMutationError = ErrorType<FailureResponse>
+    export type SubmitHarvestLotMutationVariables = {lotId: string;data: BodyType<HarvestLotTransitionInput>}
+
+    export const useSubmitHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitHarvestLot>>, TError,SubmitHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitHarvestLot>>,
+        TError,
+        SubmitHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getReviewHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/review`
+}
+
+export const reviewHarvestLot = async (lotId: string,
+    harvestLotReviewInput: HarvestLotReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotDetailResponse>(getReviewHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewHarvestLotMutationKey = () => ['reviewHarvestLot'] as const;
+
+export const getReviewHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewHarvestLot>>, TError,ReviewHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewHarvestLot>>, TError,ReviewHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getReviewHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewHarvestLot>>, ReviewHarvestLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  reviewHarvestLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof reviewHarvestLot>>>
+    export type ReviewHarvestLotMutationBody = BodyType<HarvestLotReviewInput>
+    export type ReviewHarvestLotMutationError = ErrorType<FailureResponse>
+    export type ReviewHarvestLotMutationVariables = {lotId: string;data: BodyType<HarvestLotReviewInput>}
+
+    export const useReviewHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewHarvestLot>>, TError,ReviewHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewHarvestLot>>,
+        TError,
+        ReviewHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getCorrectHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/corrections`
+}
+
+export const correctHarvestLot = async (lotId: string,
+    harvestLotCorrectionInput: HarvestLotCorrectionInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotDetailResponse>(getCorrectHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotCorrectionInput)
+  }
+);}
+
+
+
+
+
+export const getCorrectHarvestLotMutationKey = () => ['correctHarvestLot'] as const;
+
+export const getCorrectHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctHarvestLot>>, TError,CorrectHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof correctHarvestLot>>, TError,CorrectHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getCorrectHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof correctHarvestLot>>, CorrectHarvestLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  correctHarvestLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CorrectHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof correctHarvestLot>>>
+    export type CorrectHarvestLotMutationBody = BodyType<HarvestLotCorrectionInput>
+    export type CorrectHarvestLotMutationError = ErrorType<FailureResponse>
+    export type CorrectHarvestLotMutationVariables = {lotId: string;data: BodyType<HarvestLotCorrectionInput>}
+
+    export const useCorrectHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctHarvestLot>>, TError,CorrectHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof correctHarvestLot>>,
+        TError,
+        CorrectHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCorrectHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getGetHarvestSummaryUrl = (params: GetHarvestSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/harvest/summary?${stringifiedParams}` : `/api/v1/harvest/summary`
+}
+
+export const getHarvestSummary = async (params: GetHarvestSummaryParams, options?: Parameters<typeof customFetch>[1]): Promise<HarvestSummary> => {
+
+  return customFetch<HarvestSummary>(getGetHarvestSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHarvestSummaryQueryKey = (params?: GetHarvestSummaryParams,) => {
+    return [
+    `/api/v1/harvest/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetHarvestSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getHarvestSummary>>, TError = ErrorType<FailureResponse>>(params: GetHarvestSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHarvestSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHarvestSummary>>> = ({ signal }) => getHarvestSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHarvestSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getHarvestSummary>>>
+export type GetHarvestSummaryQueryError = ErrorType<FailureResponse>
+
+
+export function useGetHarvestSummary<TData = Awaited<ReturnType<typeof getHarvestSummary>>, TError = ErrorType<FailureResponse>>(
+ params: GetHarvestSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHarvestSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getHarvestSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHarvestSummary<TData = Awaited<ReturnType<typeof getHarvestSummary>>, TError = ErrorType<FailureResponse>>(
+ params: GetHarvestSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHarvestSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getHarvestSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHarvestSummary<TData = Awaited<ReturnType<typeof getHarvestSummary>>, TError = ErrorType<FailureResponse>>(
+ params: GetHarvestSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetHarvestSummary<TData = Awaited<ReturnType<typeof getHarvestSummary>>, TError = ErrorType<FailureResponse>>(
+ params: GetHarvestSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHarvestSummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHarvestSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListInventoryLookupsUrl = () => {
+
+
+
+
+  return `/api/v1/inventory/lookups`
+}
+
+export const listInventoryLookups = async ( options?: Parameters<typeof customFetch>[1]): Promise<InventoryLookups> => {
+
+  return customFetch<InventoryLookups>(getListInventoryLookupsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInventoryLookupsQueryKey = () => {
+    return [
+    `/api/v1/inventory/lookups`
+    ] as const;
+    }
+
+
+export const getListInventoryLookupsQueryOptions = <TData = Awaited<ReturnType<typeof listInventoryLookups>>, TError = ErrorType<FailureResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInventoryLookupsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInventoryLookups>>> = ({ signal }) => listInventoryLookups({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInventoryLookupsQueryResult = NonNullable<Awaited<ReturnType<typeof listInventoryLookups>>>
+export type ListInventoryLookupsQueryError = ErrorType<FailureResponse>
+
+
+export function useListInventoryLookups<TData = Awaited<ReturnType<typeof listInventoryLookups>>, TError = ErrorType<FailureResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInventoryLookups>>,
+          TError,
+          Awaited<ReturnType<typeof listInventoryLookups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInventoryLookups<TData = Awaited<ReturnType<typeof listInventoryLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInventoryLookups>>,
+          TError,
+          Awaited<ReturnType<typeof listInventoryLookups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInventoryLookups<TData = Awaited<ReturnType<typeof listInventoryLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListInventoryLookups<TData = Awaited<ReturnType<typeof listInventoryLookups>>, TError = ErrorType<FailureResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryLookups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInventoryLookupsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListInventoryBatchesUrl = (params?: ListInventoryBatchesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/inventory/batches?${stringifiedParams}` : `/api/v1/inventory/batches`
+}
+
+export const listInventoryBatches = async (params?: ListInventoryBatchesParams, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchPage> => {
+
+  return customFetch<InventoryBatchPage>(getListInventoryBatchesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInventoryBatchesQueryKey = (params?: ListInventoryBatchesParams,) => {
+    return [
+    `/api/v1/inventory/batches`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListInventoryBatchesQueryOptions = <TData = Awaited<ReturnType<typeof listInventoryBatches>>, TError = ErrorType<FailureResponse>>(params?: ListInventoryBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInventoryBatchesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInventoryBatches>>> = ({ signal }) => listInventoryBatches(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInventoryBatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listInventoryBatches>>>
+export type ListInventoryBatchesQueryError = ErrorType<FailureResponse>
+
+
+export function useListInventoryBatches<TData = Awaited<ReturnType<typeof listInventoryBatches>>, TError = ErrorType<FailureResponse>>(
+ params: undefined |  ListInventoryBatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInventoryBatches>>,
+          TError,
+          Awaited<ReturnType<typeof listInventoryBatches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInventoryBatches<TData = Awaited<ReturnType<typeof listInventoryBatches>>, TError = ErrorType<FailureResponse>>(
+ params?: ListInventoryBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInventoryBatches>>,
+          TError,
+          Awaited<ReturnType<typeof listInventoryBatches>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInventoryBatches<TData = Awaited<ReturnType<typeof listInventoryBatches>>, TError = ErrorType<FailureResponse>>(
+ params?: ListInventoryBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListInventoryBatches<TData = Awaited<ReturnType<typeof listInventoryBatches>>, TError = ErrorType<FailureResponse>>(
+ params?: ListInventoryBatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInventoryBatches>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInventoryBatchesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReceiveInventoryBatchUrl = () => {
+
+
+
+
+  return `/api/v1/inventory/batches`
+}
+
+export const receiveInventoryBatch = async (inventoryBatchInput: InventoryBatchInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchDetailResponse>(getReceiveInventoryBatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryBatchInput)
+  }
+);}
+
+
+
+
+
+export const getReceiveInventoryBatchMutationKey = () => ['receiveInventoryBatch'] as const;
+
+export const getReceiveInventoryBatchMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveInventoryBatch>>, TError,ReceiveInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveInventoryBatch>>, TError,ReceiveInventoryBatchMutationVariables, TContext> => {
+
+const mutationKey = getReceiveInventoryBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveInventoryBatch>>, ReceiveInventoryBatchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  receiveInventoryBatch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveInventoryBatchMutationResult = NonNullable<Awaited<ReturnType<typeof receiveInventoryBatch>>>
+    export type ReceiveInventoryBatchMutationBody = BodyType<InventoryBatchInput>
+    export type ReceiveInventoryBatchMutationError = ErrorType<FailureResponse>
+    export type ReceiveInventoryBatchMutationVariables = {data: BodyType<InventoryBatchInput>}
+
+    export const useReceiveInventoryBatch = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveInventoryBatch>>, TError,ReceiveInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiveInventoryBatch>>,
+        TError,
+        ReceiveInventoryBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiveInventoryBatchMutationOptions(options), queryClient);
+    }
+
+export const getGetInventoryBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}`
+}
+
+export const getInventoryBatch = async (batchId: string, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+  return customFetch<InventoryBatchDetailResponse>(getGetInventoryBatchUrl(batchId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInventoryBatchQueryKey = (batchId: string,) => {
+    return [
+    `/api/v1/inventory/batches/${batchId}`
+    ] as const;
+    }
+
+
+export const getGetInventoryBatchQueryOptions = <TData = Awaited<ReturnType<typeof getInventoryBatch>>, TError = ErrorType<FailureResponse>>(batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInventoryBatchQueryKey(batchId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInventoryBatch>>> = ({ signal }) => getInventoryBatch(batchId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: batchId !== null && batchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInventoryBatchQueryResult = NonNullable<Awaited<ReturnType<typeof getInventoryBatch>>>
+export type GetInventoryBatchQueryError = ErrorType<FailureResponse>
+
+
+export function useGetInventoryBatch<TData = Awaited<ReturnType<typeof getInventoryBatch>>, TError = ErrorType<FailureResponse>>(
+ batchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInventoryBatch>>,
+          TError,
+          Awaited<ReturnType<typeof getInventoryBatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInventoryBatch<TData = Awaited<ReturnType<typeof getInventoryBatch>>, TError = ErrorType<FailureResponse>>(
+ batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInventoryBatch>>,
+          TError,
+          Awaited<ReturnType<typeof getInventoryBatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInventoryBatch<TData = Awaited<ReturnType<typeof getInventoryBatch>>, TError = ErrorType<FailureResponse>>(
+ batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetInventoryBatch<TData = Awaited<ReturnType<typeof getInventoryBatch>>, TError = ErrorType<FailureResponse>>(
+ batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInventoryBatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInventoryBatchQueryOptions(batchId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReleaseInventoryBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/release`
+}
+
+export const releaseInventoryBatch = async (batchId: string,
+    inventoryBatchActionInput: InventoryBatchActionInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchDetailResponse>(getReleaseInventoryBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryBatchActionInput)
+  }
+);}
+
+
+
+
+
+export const getReleaseInventoryBatchMutationKey = () => ['releaseInventoryBatch'] as const;
+
+export const getReleaseInventoryBatchMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof releaseInventoryBatch>>, TError,ReleaseInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof releaseInventoryBatch>>, TError,ReleaseInventoryBatchMutationVariables, TContext> => {
+
+const mutationKey = getReleaseInventoryBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof releaseInventoryBatch>>, ReleaseInventoryBatchMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  releaseInventoryBatch(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReleaseInventoryBatchMutationResult = NonNullable<Awaited<ReturnType<typeof releaseInventoryBatch>>>
+    export type ReleaseInventoryBatchMutationBody = BodyType<InventoryBatchActionInput>
+    export type ReleaseInventoryBatchMutationError = ErrorType<FailureResponse>
+    export type ReleaseInventoryBatchMutationVariables = {batchId: string;data: BodyType<InventoryBatchActionInput>}
+
+    export const useReleaseInventoryBatch = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof releaseInventoryBatch>>, TError,ReleaseInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof releaseInventoryBatch>>,
+        TError,
+        ReleaseInventoryBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReleaseInventoryBatchMutationOptions(options), queryClient);
+    }
+
+export const getAdjustInventoryBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/adjustments`
+}
+
+export const adjustInventoryBatch = async (batchId: string,
+    inventoryAdjustmentInput: InventoryAdjustmentInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchDetailResponse>(getAdjustInventoryBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryAdjustmentInput)
+  }
+);}
+
+
+
+
+
+export const getAdjustInventoryBatchMutationKey = () => ['adjustInventoryBatch'] as const;
+
+export const getAdjustInventoryBatchMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustInventoryBatch>>, TError,AdjustInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustInventoryBatch>>, TError,AdjustInventoryBatchMutationVariables, TContext> => {
+
+const mutationKey = getAdjustInventoryBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustInventoryBatch>>, AdjustInventoryBatchMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  adjustInventoryBatch(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustInventoryBatchMutationResult = NonNullable<Awaited<ReturnType<typeof adjustInventoryBatch>>>
+    export type AdjustInventoryBatchMutationBody = BodyType<InventoryAdjustmentInput>
+    export type AdjustInventoryBatchMutationError = ErrorType<FailureResponse>
+    export type AdjustInventoryBatchMutationVariables = {batchId: string;data: BodyType<InventoryAdjustmentInput>}
+
+    export const useAdjustInventoryBatch = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustInventoryBatch>>, TError,AdjustInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof adjustInventoryBatch>>,
+        TError,
+        AdjustInventoryBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdjustInventoryBatchMutationOptions(options), queryClient);
+    }
+
+export const getRecallInventoryBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/recalls`
+}
+
+export const recallInventoryBatch = async (batchId: string,
+    inventoryBatchActionInput: InventoryBatchActionInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchDetailResponse>(getRecallInventoryBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryBatchActionInput)
+  }
+);}
+
+
+
+
+
+export const getRecallInventoryBatchMutationKey = () => ['recallInventoryBatch'] as const;
+
+export const getRecallInventoryBatchMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recallInventoryBatch>>, TError,RecallInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recallInventoryBatch>>, TError,RecallInventoryBatchMutationVariables, TContext> => {
+
+const mutationKey = getRecallInventoryBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recallInventoryBatch>>, RecallInventoryBatchMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  recallInventoryBatch(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecallInventoryBatchMutationResult = NonNullable<Awaited<ReturnType<typeof recallInventoryBatch>>>
+    export type RecallInventoryBatchMutationBody = BodyType<InventoryBatchActionInput>
+    export type RecallInventoryBatchMutationError = ErrorType<FailureResponse>
+    export type RecallInventoryBatchMutationVariables = {batchId: string;data: BodyType<InventoryBatchActionInput>}
+
+    export const useRecallInventoryBatch = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recallInventoryBatch>>, TError,RecallInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recallInventoryBatch>>,
+        TError,
+        RecallInventoryBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecallInventoryBatchMutationOptions(options), queryClient);
+    }
+
+export const getApplyInventoryBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/applications`
+}
+
+export const applyInventoryBatch = async (batchId: string,
+    inventoryApplicationInput: InventoryApplicationInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchDetailResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchDetailResponse>(getApplyInventoryBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getApplyInventoryBatchMutationKey = () => ['applyInventoryBatch'] as const;
+
+export const getApplyInventoryBatchMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyInventoryBatch>>, TError,ApplyInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof applyInventoryBatch>>, TError,ApplyInventoryBatchMutationVariables, TContext> => {
+
+const mutationKey = getApplyInventoryBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applyInventoryBatch>>, ApplyInventoryBatchMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  applyInventoryBatch(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplyInventoryBatchMutationResult = NonNullable<Awaited<ReturnType<typeof applyInventoryBatch>>>
+    export type ApplyInventoryBatchMutationBody = BodyType<InventoryApplicationInput>
+    export type ApplyInventoryBatchMutationError = ErrorType<FailureResponse>
+    export type ApplyInventoryBatchMutationVariables = {batchId: string;data: BodyType<InventoryApplicationInput>}
+
+    export const useApplyInventoryBatch = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyInventoryBatch>>, TError,ApplyInventoryBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof applyInventoryBatch>>,
+        TError,
+        ApplyInventoryBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApplyInventoryBatchMutationOptions(options), queryClient);
+    }
 
 export const getListRecordsUrl = (module: string,
     params?: ListRecordsParams,) => {

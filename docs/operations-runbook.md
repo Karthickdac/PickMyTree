@@ -30,6 +30,30 @@ challenge. Auth0 tenant enrollment/enforcement must actually support it.
 Grant changes also require a global Super Admin, a written reason and a
 different target user. The configured owner's bootstrap grant is protected.
 
+## Harvest lot ledger
+
+Staff use `/workspace/harvest`. Farm-scoped harvest operators and farm managers
+can record lots; farm managers, agronomists and administrators can review.
+Recording, correction, submission and review all require recent MFA. A reviewer
+must be a different person from both the person who recorded the current
+revision and the person who submitted it.
+
+Record gross, retained and rejected weights in kilograms in the form; the API
+stores exact integer grams and requires gross = retained + rejected. Grade
+weights must equal retained weight; loss weights must equal rejected weight.
+Choose a calibrated scale or a standard container and enter its method
+reference. Calibrated scales also require their calibration reference. The
+source/evidence field stores a reference only; it does not upload or verify a
+file. Do not treat a reference as proof.
+
+Lots move from draft to submitted, then to verified or rejected. A verified or
+rejected lot can only be changed through a reasoned correction, which creates a
+new revision and sends it through independent review again. The summary uses
+only each lot's current verified revision; rejected, submitted and superseded
+measurements are excluded. These totals are operational farm records only:
+they do not reserve, allocate or settle customer harvest. C12 owns those
+customer fulfilment and proceeds ledgers. Never enter invented field weights.
+
 ## Listings, verification and purchases
 
 Published schemes expose prices/benefits on explicitly assigned compatible

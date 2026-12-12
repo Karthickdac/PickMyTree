@@ -1581,6 +1581,442 @@ export interface WorkspaceSummary {
   recent: PlatformRecord[];
 }
 
+export interface HarvestGrade {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  grade: string;
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  grams: number;
+}
+
+export interface HarvestLoss {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  category: string;
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  grams: number;
+  /**
+     * @minLength 3
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export type HarvestMeasurementInputMeasurementMethod = typeof HarvestMeasurementInputMeasurementMethod[keyof typeof HarvestMeasurementInputMeasurementMethod];
+
+
+export const HarvestMeasurementInputMeasurementMethod = {
+  'calibrated-scale': 'calibrated-scale',
+  'standard-container': 'standard-container',
+} as const;
+
+export interface HarvestMeasurementInput {
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  grossGrams: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  rejectedGrams: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  retainedGrams: number;
+  measurementMethod: HarvestMeasurementInputMeasurementMethod;
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  methodReference: string;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  calibrationReference?: string | null;
+  /**
+     * @minLength 3
+     * @maxLength 240
+     */
+  evidenceReference: string;
+  /** @maxItems 20 */
+  gradeBreakdown: HarvestGrade[];
+  /** @maxItems 20 */
+  lossBreakdown: HarvestLoss[];
+}
+
+export interface HarvestLotInput {
+  farmId: string;
+  treeId: string;
+  /**
+     * @minLength 2
+     * @maxLength 48
+     */
+  lotCode: string;
+  /**
+     * @minLength 4
+     * @maxLength 32
+     */
+  season: string;
+  harvestDate: string;
+  measurement: HarvestMeasurementInput;
+}
+
+export interface HarvestLotUpdate {
+  /** @minimum 1 */
+  revision: number;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+  measurement: HarvestMeasurementInput;
+}
+
+export interface HarvestLotTransitionInput {
+  /** @minimum 1 */
+  revision: number;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export type HarvestLotReviewInputDecision = typeof HarvestLotReviewInputDecision[keyof typeof HarvestLotReviewInputDecision];
+
+
+export const HarvestLotReviewInputDecision = {
+  verified: 'verified',
+  rejected: 'rejected',
+} as const;
+
+export interface HarvestLotReviewInput {
+  /** @minimum 1 */
+  revision: number;
+  decision: HarvestLotReviewInputDecision;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface HarvestLotCorrectionInput {
+  /** @minimum 1 */
+  revision: number;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+  measurement: HarvestMeasurementInput;
+}
+
+export type HarvestLotState = typeof HarvestLotState[keyof typeof HarvestLotState];
+
+
+export const HarvestLotState = {
+  draft: 'draft',
+  submitted: 'submitted',
+  verified: 'verified',
+  rejected: 'rejected',
+} as const;
+
+export interface HarvestLot {
+  id: string;
+  farmId: string;
+  farmName: string;
+  treeId: string;
+  treeName: string;
+  treeCode: string;
+  lotCode: string;
+  season: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  harvestDate: string;
+  state: HarvestLotState;
+  currentRevision: number;
+  /** @nullable */
+  submittedRevision: number | null;
+  reviewSequence: number;
+  measurement: HarvestMeasurementInput;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HarvestLotRevision {
+  revision: number;
+  measurement: HarvestMeasurementInput;
+  reason: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export type HarvestLotReviewDecision = typeof HarvestLotReviewDecision[keyof typeof HarvestLotReviewDecision];
+
+
+export const HarvestLotReviewDecision = {
+  verified: 'verified',
+  rejected: 'rejected',
+} as const;
+
+export interface HarvestLotReview {
+  revision: number;
+  sequence: number;
+  decision: HarvestLotReviewDecision;
+  reason: string;
+  reviewerName: string;
+  createdAt: string;
+}
+
+export type HarvestLotDetail = HarvestLot & {
+  revisions: HarvestLotRevision[];
+  reviews: HarvestLotReview[];
+};
+
+export interface HarvestLotDetailResponse {
+  item: HarvestLotDetail;
+}
+
+export interface HarvestLotPage {
+  items: HarvestLot[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type HarvestLookupsFarmsItemTreesItem = {
+  id: string;
+  name: string;
+  treeCode: string;
+};
+
+export type HarvestLookupsFarmsItem = {
+  id: string;
+  name: string;
+  trees: HarvestLookupsFarmsItemTreesItem[];
+};
+
+export interface HarvestLookups {
+  farms: HarvestLookupsFarmsItem[];
+  canCreate: boolean;
+  canReview: boolean;
+}
+
+export interface HarvestSummary {
+  treeId: string;
+  season: string;
+  verifiedLotCount: number;
+  grossGrams: number;
+  rejectedGrams: number;
+  retainedGrams: number;
+  gradeBreakdown: HarvestGrade[];
+}
+
+export type InventoryUnit = typeof InventoryUnit[keyof typeof InventoryUnit];
+
+
+export const InventoryUnit = {
+  g: 'g',
+  ml: 'ml',
+  item: 'item',
+} as const;
+
+export type InventoryBatchState = typeof InventoryBatchState[keyof typeof InventoryBatchState];
+
+
+export const InventoryBatchState = {
+  quarantined: 'quarantined',
+  available: 'available',
+  recalled: 'recalled',
+  depleted: 'depleted',
+} as const;
+
+export type InventoryMovementType = typeof InventoryMovementType[keyof typeof InventoryMovementType];
+
+
+export const InventoryMovementType = {
+  received: 'received',
+  released: 'released',
+  adjustment: 'adjustment',
+  application: 'application',
+  recall: 'recall',
+} as const;
+
+export interface InventoryMovement {
+  id: string;
+  sequence: number;
+  type: InventoryMovementType;
+  deltaUnits: number;
+  /** @nullable */
+  taskId: string | null;
+  /** @nullable */
+  recommendationId: string | null;
+  reason: string;
+  evidenceReference: string;
+  actorName: string;
+  createdAt: string;
+}
+
+export interface InventoryBatch {
+  id: string;
+  farmId: string;
+  farmName: string;
+  productId: string;
+  productName: string;
+  approvedUseCodes: string[];
+  batchNumber: string;
+  supplier: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  receivedDate: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  expiresDate: string;
+  unit: InventoryUnit;
+  receivedUnits: number;
+  remainingUnits: number;
+  state: InventoryBatchState;
+  sourceReference: string;
+  receivedByName: string;
+  /** @nullable */
+  releasedByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type InventoryBatchDetail = InventoryBatch & {
+  movements: InventoryMovement[];
+};
+
+export interface InventoryBatchPage {
+  items: InventoryBatch[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface InventoryProductLookup {
+  id: string;
+  name: string;
+  approvedUseCodes: string[];
+  safetyReference: string;
+}
+
+export type InventoryLookupsFarmsItem = {
+  id: string;
+  name: string;
+};
+
+export interface InventoryLookups {
+  farms: InventoryLookupsFarmsItem[];
+  products: InventoryProductLookup[];
+  canReceive: boolean;
+  canReview: boolean;
+  canApply: boolean;
+}
+
+export interface InventoryBatchInput {
+  farmId: string;
+  productId: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  batchNumber: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  supplier: string;
+  receivedDate: string;
+  expiresDate: string;
+  unit: InventoryUnit;
+  /**
+     * @minimum 1
+     * @maximum 2000000000
+     */
+  receivedUnits: number;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  sourceReference: string;
+}
+
+export interface InventoryBatchActionInput {
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  evidenceReference: string;
+}
+
+export interface InventoryAdjustmentInput {
+  /**
+     * @minimum -2000000000
+     * @maximum 2000000000
+     */
+  deltaUnits: number;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  evidenceReference: string;
+}
+
+export interface InventoryApplicationInput {
+  taskId: string;
+  recommendationId: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  approvedUseCode: string;
+  /**
+     * @minimum 1
+     * @maximum 2000000000
+     */
+  units: number;
+  idempotencyKey: string;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  evidenceReference: string;
+}
+
+export interface InventoryBatchDetailResponse {
+  item: InventoryBatchDetail;
+}
+
 export interface Readiness {
   adoptionsOpen: boolean;
   message: string;
@@ -1633,6 +2069,63 @@ export type GetOperationsReportMode = typeof GetOperationsReportMode[keyof typeo
 export const GetOperationsReportMode = {
   test: 'test',
   live: 'live',
+} as const;
+
+export type ListHarvestLotsParams = {
+farmId?: string;
+treeId?: string;
+/**
+ * @minLength 4
+ * @maxLength 32
+ */
+season?: string;
+state?: ListHarvestLotsState;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListHarvestLotsState = typeof ListHarvestLotsState[keyof typeof ListHarvestLotsState];
+
+
+export const ListHarvestLotsState = {
+  draft: 'draft',
+  submitted: 'submitted',
+  verified: 'verified',
+  rejected: 'rejected',
+} as const;
+
+export type GetHarvestSummaryParams = {
+treeId: string;
+/**
+ * @minLength 4
+ * @maxLength 32
+ */
+season: string;
+};
+
+export type ListInventoryBatchesParams = {
+farmId?: string;
+state?: ListInventoryBatchesState;
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListInventoryBatchesState = typeof ListInventoryBatchesState[keyof typeof ListInventoryBatchesState];
+
+
+export const ListInventoryBatchesState = {
+  quarantined: 'quarantined',
+  available: 'available',
+  recalled: 'recalled',
+  depleted: 'depleted',
 } as const;
 
 export type ListRecordsParams = {
