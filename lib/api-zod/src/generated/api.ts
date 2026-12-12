@@ -1116,6 +1116,13 @@ export const GetAdoptionOrderResponse = zod.object({
 })
 
 
+export const DownloadAdoptionAgreementParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const DownloadAdoptionAgreementResponse = zod.unknown()
+
+
 export const StartAdoptionPaymentParams = zod.object({
   "orderId": zod.coerce.string().uuid()
 })

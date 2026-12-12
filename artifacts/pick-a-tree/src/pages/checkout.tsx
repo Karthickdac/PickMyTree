@@ -175,6 +175,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       <div className="mt-3"><AgreementText offer={order.agreement} /></div>
       <div className="mt-6 flex flex-wrap gap-2 print:hidden">
         <button type="button" onClick={() => window.print()} className={btn} data-testid="button-print-receipt"><Printer className="h-4 w-4" />{testOnly ? 'Print confirmation' : 'Print receipt'}</button>
+        {!testOnly && <a href={`/api/v1/adoption-orders/${encodeURIComponent(order.id)}/agreement.pdf`} className={btn2} download data-testid="link-download-agreement"><FileText className="h-4 w-4" />Download accepted agreement</a>}
         <Link href={`/adopt/${order.treeId}`} className={btn2}>View tree</Link>{!testOnly && <Link href="/portal/trees" className={btn2}>My trees</Link>}
       </div>
     </div>

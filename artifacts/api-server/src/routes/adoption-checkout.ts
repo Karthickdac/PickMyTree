@@ -15,9 +15,16 @@ import { reserve, ownOrder, orderDTO, startPayment, checkPayment } from "../lib/
 import { testOffersForTree, checkTestPayment } from "../lib/platform/razorpay-test-orders";
 import { attachCertificateRoutes } from "../lib/platform/certificates/certificate-routes";
 import { checkGiftPayment } from "../lib/platform/gifts/payments";
+import rateLimit from "express-rate-limit";
+import { adoptionAgreementPdf } from "../lib/platform/certificates/agreement-pdf";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
+const agreementPdfLimit = rateLimit({
+  windowMs: 60_000, limit: 6, standardHeaders: "draft-8", legacyHeaders: false,
+  keyGenerator: req => actor(req).id,
+  message: { error: "Please wait before generating another agreement." },
+});
 router.get("/v1/adoption-checkout/:treeId", async (req, res): Promise<void> => {
   const { treeId } = GetAdoptionCheckoutParams.parse(req.params);
   const tree = (await treeInventory()).find(t => t.id === treeId);
@@ -69,6 +76,21 @@ router.get("/v1/adoption-orders/:orderId", async (req, res): Promise<void> => {
     try { order = await checkPayment(order); } catch { req.log.warn({ event: "adoption-status-refresh-delayed", orderId }, "Payment status refresh deferred"); }
   }
   res.json(GetAdoptionOrderResponse.parse(orderDTO(order)));
+});
+router.get("/v1/adoption-orders/:orderId/agreement.pdf", agreementPdfLimit, async (req, res): Promise<void> => {
+  const { orderId } = GetAdoptionOrderParams.parse(req.params);
+  const order = await ownOrder(orderId, actor(req).id);
+  if (order.state !== "active" || !order.paymentId || !order.activatedAt) {
+    throw new PlatformError(409, "The accepted agreement PDF is available after payment verification and adoption activation.");
+  }
+  const pdf = await adoptionAgreementPdf(order);
+  res.set({
+    "Content-Type": "application/pdf",
+    "Cache-Control": "private, no-store",
+    "Content-Disposition": `attachment; filename="Pick-My-Tree-${order.mode === "test" ? "TEST-" : ""}Agreement-${order.id.slice(0, 8)}.pdf"`,
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.send(Buffer.from(pdf));
 });
 router.post("/v1/adoption-orders/:orderId/payment", async (req, res): Promise<void> => {
   const { orderId } = StartAdoptionPaymentParams.parse(req.params);

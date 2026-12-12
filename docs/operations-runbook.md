@@ -44,6 +44,11 @@ reference, inspect provider records and follow an approved remedy. Changing a
 support status never performs a refund. A refund-execution ledger is not yet
 implemented; do not mark a case as refunded based on a note.
 
+After a verified adoption activates, its owner can download the saved accepted
+agreement and payment record from the confirmation page. The endpoint checks
+ownership and does not cache the PDF. Test-mode copies are labeled as non-live;
+the PDF is not a statutory tax invoice.
+
 ## Support targets
 
 Persisted operational target defaults:

@@ -247,6 +247,17 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/adoption-orders/{orderId}/agreement.pdf:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadAdoptionAgreement
+      responses:
+        "200":
+          description: Private PDF of the customer's accepted agreement and recorded payment
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
   /v1/adoption-orders/{orderId}/payment:
     parameters:
       - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }

@@ -55,7 +55,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, sign-in number cannot be rewritten through profile | Complete profile/address book, critical-account-change/recovery and privacy fulfilment; actual signed-in/mobile acceptance |
 | C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review | Physical QR, identity audits, boundary/zone mapping, approved replacement/reassignment, private authority uploads and scoped team workflows; real inspections |
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
-| C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements | Refund requests/independent approval/provider execution/reconciliation; downloadable agreement PDF/statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
+| C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
 | C06 Passport/media | `/portal/trees/:adoptionId`; `passport.ts` | Own activated adoption only; masks exact GPS/private documents; current inspection distinct from accepted agreement; only independently reviewed exact-version observations | Private-original evidence upload, provenance moderation UI, physical QR, full media/care/season/harvest timelines; current observation-publishing guard remains closed |
 | C07 Field operations | `/workspace/tasks` document editor | Assigned worker record access, initial state controls and version/audit checks | Full evidence-backed completion, assignment validation by farm/role, camera/QR, offline drafts/sync/conflicts and device acceptance |
 | C08 Agronomy | Assessment/recommendation document editors | Scoped drafts and review restrictions; no autonomous prescriptions or pretend purchasing | Dedicated qualified-expert approvals, safety/product/dose/follow-up history and complete staff queue |
@@ -83,6 +83,10 @@ Software gaps and external dependencies are deliberately distinguished.
   approval chronology/MFA, capacity, accepted agreements and provider rejection.
   It created one unpaid Razorpay Test Mode order. Its domain capture assertions
   used simulated trusted-provider responses, not an actual paid checkout.
+- `verify-adoption-agreement-pdf.ts`: checks the downloadable saved agreement,
+  payment metadata, Tamil content, test-mode labeling metadata and multi-page
+  output for long saved terms. The private endpoint still requires the owner's
+  authenticated session and a verified active order.
 - `verify-customer-service.ts`: seven groups in a disposable private schema:
   case idempotency/access, conversations/internal notes/MFA, triage/reopening/
   escalation, notifications/Tamil/verified phone, grants/revocation/audit,

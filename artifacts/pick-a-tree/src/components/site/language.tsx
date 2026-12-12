@@ -677,6 +677,7 @@ Object.assign(TAMIL, Object.fromEntries([
   ['Test checkout details', 'சோதனை கட்டண விவரங்கள்'],
   ['Print confirmation', 'உறுதிப்படுத்தலை அச்சிடுங்கள்'],
   ['Print receipt', 'ரசீதை அச்சிடுங்கள்'],
+  ['Download accepted agreement', 'ஏற்றுக்கொண்ட ஒப்பந்தத்தைப் பதிவிறக்குங்கள்'],
   ['Test checkout', 'சோதனை கட்டணம்'],
   ['This test payment needs a status check. No real money was collected and no adoption was created.', 'இந்தச் சோதனைக் கட்டணத்தின் நிலையைச் சரிபார்க்க வேண்டும். உண்மையான பணம் வசூலிக்கப்படவில்லை; தத்தெடுப்பும் உருவாக்கப்படவில்லை.'],
   ['Money may have reached us, but this adoption needs a manual check before it activates. It is not marked failed or unpaid.', 'பணம் எங்களை வந்தடைந்திருக்கலாம். தத்தெடுப்பு செயல்படுவதற்கு முன் கைமுறைச் சரிபார்ப்பு தேவை. இது தோல்வி அல்லது செலுத்தப்படாதது என்று குறிக்கப்படவில்லை.'],

@@ -1902,6 +1902,101 @@ export function useGetAdoptionOrder<TData = Awaited<ReturnType<typeof getAdoptio
 
 
 
+export const getDownloadAdoptionAgreementUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/agreement.pdf`
+}
+
+export const downloadAdoptionAgreement = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadAdoptionAgreementUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadAdoptionAgreementQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/adoption-orders/${orderId}/agreement.pdf`
+    ] as const;
+    }
+
+
+export const getDownloadAdoptionAgreementQueryOptions = <TData = Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadAdoptionAgreementQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadAdoptionAgreement>>> = ({ signal }) => downloadAdoptionAgreement(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadAdoptionAgreementQueryResult = NonNullable<Awaited<ReturnType<typeof downloadAdoptionAgreement>>>
+export type DownloadAdoptionAgreementQueryError = ErrorType<unknown>
+
+
+export function useDownloadAdoptionAgreement<TData = Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAdoptionAgreement>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAdoptionAgreement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAdoptionAgreement<TData = Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAdoptionAgreement>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAdoptionAgreement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAdoptionAgreement<TData = Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadAdoptionAgreement<TData = Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAdoptionAgreement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadAdoptionAgreementQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getStartAdoptionPaymentUrl = (orderId: string,) => {
 
 
