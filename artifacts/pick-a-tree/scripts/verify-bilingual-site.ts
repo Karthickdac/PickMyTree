@@ -41,6 +41,7 @@ const publicFiles = [
   'components/site/site-shell.tsx', 'pages/home.tsx', 'pages/adopt.tsx',
   'components/adoption/tree-plans-page.tsx', 'pages/info.tsx', 'pages/gift.tsx',
   'pages/redeem.tsx', 'pages/checkout.tsx', 'pages/sign-in.tsx', 'pages/not-found.tsx',
+  'lib/brand.ts',
 ];
 const staticCopy = new Set<string>();
 const normalizeSource = (value: string) => value.replace(/&amp;/g, '&').replace(/&rsquo;/g, '’').replace(/&apos;/g, "'").replace(/\s+/g, ' ').trim();
@@ -54,8 +55,9 @@ for (const file of publicFiles) {
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const parentName = ts.isPropertyAssignment(node.parent) && ts.isIdentifier(node.parent.name)
-        ? node.parent.name.text : '';
-      const isTextAttribute = ['label', 'title', 'description', 'lede', 'eyebrow', 'text', 'message', 'placeholder', 'alt', 'error', 'empty', 'success', 'hint', 'heading', 'action', 'question', 'answer', 'value', 't', 'd', 'q', 'a'].includes(parentName);
+        ? node.parent.name.text
+        : ts.isJsxAttribute(node.parent) ? node.parent.name.getText() : '';
+      const isTextAttribute = ['label', 'title', 'description', 'lede', 'eyebrow', 'text', 'message', 'placeholder', 'alt', 'error', 'empty', 'success', 'hint', 'heading', 'action', 'question', 'answer', 'value', 't', 'd', 'q', 'a', 'line', 'season', 'tamil'].includes(parentName);
       let ancestor: ts.Node | undefined = node.parent;
       let insideStyleAttribute = false;
       while (ancestor && !ts.isSourceFile(ancestor)) {
@@ -65,7 +67,7 @@ for (const file of publicFiles) {
         }
         ancestor = ancestor.parent;
       }
-      const styleToken = /^(?:[a-z]{1,3}:)?(?:flex|grid|items-|justify-|gap-|p[xytrbl]?-|m[xytrbl]?-|w-|h-|text-|font-|bg-|border|rounded|relative|absolute|inline|block|hidden|overflow|shadow|transition|duration|leading|tracking|opacity|top-|bottom-|left-|right-|z-|max-|min-|truncate|shrink|grow|group|space-|ring|rotate|aspect-)/;
+      const styleToken = /^(?:[a-z]{1,3}:)?(?:flex|grid|items|justify|gap|p[xytrbl]?|m[xytrbl]?|w|h|text|font|bg|border|rounded|relative|absolute|inline|block|hidden|overflow|shadow|transition|duration|leading|tracking|opacity|top|bottom|left|right|z|max|min|truncate|shrink|grow|group|space|ring|rotate|aspect)(?:-|$)/;
       const styleLike = node.text.split(/\s+/).filter(Boolean).some((token) => styleToken.test(token));
       const isPhrase = !insideStyleAttribute && !styleLike && /\s/.test(node.text) && /[A-Za-z]/.test(node.text) && !/[/:@]/.test(node.text) && parentName !== 'offset';
       if (node.text.length > 1 && /[A-Za-z]/.test(node.text) && (isTextAttribute || isPhrase)) {
@@ -98,6 +100,8 @@ await React.act(async () => {
       h('main', null,
         h('h1', null, 'Welcome.'),
         h('input', { placeholder: 'Your name', 'aria-label': 'Your name' }),
+        h('input', { placeholder: 'undefined', 'aria-label': 'undefined' }),
+        h('p', null, 'undefined'),
         h(LanguageToggle),
       ),
     ),
@@ -107,6 +111,9 @@ await settle();
 assert.equal(document.documentElement.lang, 'ta');
 assert.equal(host.querySelector('h1')?.textContent, 'வரவேற்கிறோம்.');
 assert.equal(host.querySelector('input')?.getAttribute('placeholder'), 'உங்கள் பெயர்');
+assert.equal(host.querySelectorAll('input')[1]?.getAttribute('placeholder'), '—');
+assert.equal(host.querySelectorAll('input')[1]?.getAttribute('aria-label'), '—');
+assert.equal(host.querySelector('main > p')?.textContent, '—', 'missing optional values must not leak the literal word undefined');
 assert.equal(document.querySelector('meta[name="description"]')?.getAttribute('content'), 'வரவேற்கிறோம்.');
 assert.equal(host.querySelector('[data-testid="button-language-ta"]')?.getAttribute('aria-pressed'), 'true');
 

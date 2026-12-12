@@ -14,7 +14,7 @@ const TAMIL: Record<string, string> = {
   'Choose language': 'மொழியைத் தேர்ந்தெடுக்கவும்',
   'Switch to English': 'ஆங்கிலத்திற்கு மாறவும்',
   'Switch to Tamil': 'தமிழுக்கு மாறவும்',
-  'Sign in with mobile': 'மொபைல் எண்ணில் உள்நுழையவும்',
+  'Sign in with mobile': 'உள்நுழைக',
   'My portal': 'என் கணக்கு',
   'Manage farms': 'பண்ணைகளை நிர்வகிக்கவும்',
   'Tree Passport': 'மரத்தின் பயணப் பதிவு',
@@ -408,7 +408,7 @@ Object.assign(TAMIL, {
   'Scanning the QR on your certificate opens this page with the code already filled in.': 'சான்றிதழில் உள்ள QR-ஐ ஸ்கேன் செய்தால் குறியீடு நிரப்பப்பட்ட இந்தப் பக்கம் திறக்கும்.',
   'Scheme terms, risks and exclusions': 'திட்ட விதிகள், அபாயங்கள் மற்றும் விலக்குகள்',
   'Send an enquiry below, or use Support in your account to follow a conversation.': 'கீழே விசாரணையை அனுப்புங்கள் அல்லது உரையாடலைப் பின்தொடர உங்கள் கணக்கிலுள்ள ஆதரவைப் பயன்படுத்துங்கள்.',
-  'Sign in with mobile': 'மொபைல் எண்ணில் உள்நுழையவும்',
+  'Sign in with mobile': 'உள்நுழைக',
   'Sign in with mobile to order': 'ஆர்டர் செய்ய மொபைலில் உள்நுழையுங்கள்',
   'Some plan details could not be loaded.': 'சில திட்ட விவரங்களை ஏற்ற முடியவில்லை.',
   'Species image': 'இனத்தைக் காட்டும் படம்',
@@ -699,8 +699,54 @@ Object.assign(TAMIL, Object.fromEntries([
   ['This path does not lead to a Pick My Tree page.', 'இந்த இணைப்பு Pick My Tree பக்கத்திற்குச் செல்லவில்லை.'],
 ] as [string, string][]));
 
+Object.assign(TAMIL, Object.fromEntries([
+  ['Choose a tree, discover its growing season and select the harvest scheme that suits you.', 'மரத்தைத் தேர்ந்தெடுத்து, அதன் வளரும் பருவத்தை அறிந்து, உங்களுக்கு ஏற்ற அறுவடைத் திட்டத்தைத் தேர்ந்தெடுங்கள்.'],
+  ['Get to know the orchard, its growing region and the trees that make every harvest different.', 'இந்தத் தோட்டம் அமைந்துள்ள பகுதியையும், ஒவ்வொரு அறுவடையையும் தனித்துவப்படுத்தும் மரங்களையும் அறிந்துகொள்ளுங்கள்.'],
+  ['Zones, rows and blocks, with protected GPS that is never published exactly.', 'மண்டலங்கள், வரிசைகள், தொகுதிகளாகத் தோட்டம் அமைக்கப்பட்டுள்ளது. துல்லியமான GPS இருப்பிடம் பாதுகாப்புக்காக வெளியிடப்படாது.'],
+  ['Expired or recalled product batches are blocked from use.', 'காலாவதியான அல்லது திரும்பப் பெறப்பட்ட தயாரிப்புத் தொகுதிகள் பயன்படுத்தப்படாமல் தடுக்கப்படும்.'],
+  ['Explore our orchard profiles in the Madurai–Dindigul belt of Tamil Nadu. Each listed tree identifies its farm and growing region.', 'தமிழ்நாட்டின் மதுரை–திண்டுக்கல் பகுதியில் உள்ள தோட்ட விவரங்களைப் பாருங்கள். பட்டியலிடப்பட்ட ஒவ்வொரு மரத்திற்கும் அதன் பண்ணையும் வளரும் பகுதியும் குறிப்பிடப்படும்.'],
+  ['Verify', 'சரிபார்க்கவும்'],
+  ['Something went wrong.', 'ஏதோ தவறு ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.'],
+  ['The crown of the Madurai–Dindigul belt. Long-lived, generous in a good season, honest about a poor one.', 'மதுரை–திண்டுக்கல் பகுதியின் முக்கியப் பழமரம். நீண்டகாலம் பலன் தரும்; நல்ல பருவத்தில் அதிக மகசூல், குறைந்த பருவத்தில் அதற்கேற்ற மகசூல்.'],
+  ['Typical season: April to June', 'வழக்கமான அறுவடைக் காலம்: ஏப்ரல் முதல் ஜூன் வரை'],
+  ['Quick to fruit, often twice a year. A tree that rewards attention with a steady rhythm of harvests.', 'விரைவில் காய்க்கத் தொடங்கும்; ஆண்டுக்கு இருமுறை அறுவடை கிடைக்கலாம். தொடர்ந்து கவனித்துப் பராமரித்தால் சீரான மகசூல் தரும்.'],
+  ['Often two flushes a year', 'ஆண்டுக்கு இரண்டு அறுவடைக் காலங்கள் இருக்கலாம்'],
+  ['The patient palm. Bunches mature through the year, counted nut by nut rather than kilogram by kilogram.', 'தென்னை ஆண்டு முழுவதும் குலை தரும். தேங்காய்கள் கிலோ கணக்கில் அல்ல, ஒவ்வொன்றாக எண்ணிப் பதிவு செய்யப்படும்.'],
+  ['Harvests through the year', 'ஆண்டு முழுவதும் அறுவடை'],
+  ['Mango', 'மா'],
+  ['Guava', 'கொய்யா'],
+  ['Coconut', 'தென்னை'],
+  ['MANGO', 'மா'],
+  ['GUAVA', 'கொய்யா'],
+  ['COCONUT', 'தென்னை'],
+  ['listed', 'பட்டியலில் உள்ளது'],
+  ['LISTED', 'பட்டியலில் உள்ளது'],
+  ['Dindigul', 'திண்டுக்கல்'],
+  ['Madurai', 'மதுரை'],
+  ['Tamil Nadu', 'தமிழ்நாடு'],
+  ['Block A', 'தொகுதி A'],
+  ['Block B', 'தொகுதி B'],
+  ['Block C', 'தொகுதி C'],
+  ['Explore mango, guava and coconut varieties across the orchard’s growing blocks. Find each tree by its individual code and discover its harvest options.', 'தோட்டத்தின் பல்வேறு பகுதிகளில் உள்ள மா, கொய்யா, தென்னை வகைகளைப் பாருங்கள். ஒவ்வொரு மரத்தையும் அதன் தனிக் குறியீட்டால் கண்டறிந்து, அதற்கான அறுவடைத் திட்டங்களை அறியுங்கள்.'],
+  ['Authority', 'உரிமை ஆவணங்கள்'],
+  ['Mapping', 'தோட்ட வரைபடம்'],
+  ['People', 'பண்ணைக் குழு'],
+  ['Named farm manager, emergency contacts and a scoped field team.', 'பண்ணை மேலாளர், அவசரத் தொடர்புகள், பொறுப்புகள் வரையறுக்கப்பட்ட களப் பணியாளர்கள்.'],
+  ['Adopt a tree. Get to know its farm, follow its seasons, and share in its harvest.', 'ஒரு மரத்தைத் தத்தெடுங்கள். அது வளரும் பண்ணையை அறிந்து, அதன் பருவத்தைப் பின்தொடர்ந்து, அறுவடையில் உங்கள் பங்கைப் பெறுங்கள்.'],
+  ['One tree. A closer connection to your harvest.', 'ஒரு மரம். உங்கள் அறுவடையுடன் இன்னும் நெருக்கமான உறவு.'],
+  ['Choose your tree', 'மரத்தைத் தேர்ந்தெடுங்கள்'],
+  ['Print', 'அச்சிடுங்கள்'],
+  ['Your Tree. Your Harvest. Your Nature.', 'உங்கள் மரம். அதன் அறுவடை. இயற்கை நெருக்கம்.'],
+  ['6 trees listed · 1 farm', '6 மரங்கள் பட்டியலில் உள்ளன · 1 பண்ணை'],
+] as [string, string][]));
+
 const ENGLISH: Record<string, string> = Object.fromEntries(
-  Object.entries(TAMIL).map(([english, tamil]) => [tamil, english]),
+  Object.entries(TAMIL)
+    .sort(([left], [right]) => {
+      const isUppercase = (value: string) => /[A-Z]/.test(value) && value === value.toUpperCase();
+      return Number(isUppercase(right)) - Number(isUppercase(left));
+    })
+    .map(([english, tamil]) => [tamil, english]),
 );
 
 function normalized(text: string) {
@@ -751,9 +797,17 @@ const skipSelector = 'script,style,textarea,code,pre,[contenteditable="true"],[d
 const translatableAttributes = ['placeholder', 'aria-label', 'title', 'alt'];
 const metadataSelector = 'meta[name="description"],meta[property="og:title"],meta[property="og:description"]';
 
+function publicDisplayValue(value: string, locale: SiteLocale) {
+  const raw = value.trim();
+  if (raw.toLowerCase() === 'undefined') {
+    return value.replace(raw, '—');
+  }
+  return translatePublicCopy(value, locale);
+}
+
 function updateTextNode(node: Text, locale: SiteLocale) {
   if (!node.parentElement || node.parentElement.closest(skipSelector)) return;
-  const translated = translatePublicCopy(node.data, locale);
+  const translated = publicDisplayValue(node.data, locale);
   if (translated !== node.data) node.data = translated;
 }
 
@@ -765,7 +819,7 @@ function updateElement(element: Element, locale: SiteLocale, onlyAttribute?: str
   for (const attribute of attributes) {
     const value = element.getAttribute(attribute);
     if (!value) continue;
-    const translated = translatePublicCopy(value, locale);
+    const translated = publicDisplayValue(value, locale);
     if (translated !== value) element.setAttribute(attribute, translated);
   }
 }

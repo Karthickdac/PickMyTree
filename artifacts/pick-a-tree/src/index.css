@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Serif+Tamil:wght@400;500;600;700&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -201,6 +201,78 @@
   }
   h1, h2, h3, h4 { font-family: var(--app-font-serif); letter-spacing: -0.02em; }
   ::selection { background: hsl(var(--harvest) / 0.25); color: hsl(var(--emerald)); }
+}
+
+html:lang(ta) {
+  --app-font-sans: 'Noto Sans Tamil', 'Figtree', ui-sans-serif, sans-serif;
+  --app-font-serif: 'Noto Serif Tamil', 'Fraunces', Georgia, serif;
+  --app-font-mono: 'Noto Sans Tamil', 'Figtree', ui-sans-serif, sans-serif;
+}
+
+html:lang(ta) body {
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-feature-settings: normal;
+}
+
+html:lang(ta) h1,
+html:lang(ta) h2,
+html:lang(ta) h3,
+html:lang(ta) h4,
+html:lang(ta) .font-display {
+  letter-spacing: 0;
+  line-height: 1.28;
+}
+
+html:lang(ta) h1 {
+  font-size: clamp(2rem, 5.6vw, 5.6rem) !important;
+}
+
+html:lang(ta) h1[data-testid='text-page-title'] {
+  font-size: clamp(1.9rem, 4.2vw, 4rem) !important;
+}
+
+html:lang(ta) h2 {
+  font-size: clamp(1.5rem, 3.4vw, 3rem) !important;
+}
+
+html:lang(ta) h3 {
+  font-size: clamp(1.2rem, 2.2vw, 2rem) !important;
+}
+
+html:lang(ta) .font-display.text-2xl {
+  font-size: clamp(1.15rem, 2vw, 1.75rem) !important;
+}
+
+html:lang(ta) .font-display.text-3xl {
+  font-size: clamp(1.35rem, 2.7vw, 2.2rem) !important;
+}
+
+html:lang(ta) .font-display.text-4xl {
+  font-size: clamp(1.5rem, 3.1vw, 2.8rem) !important;
+}
+
+html:lang(ta) .font-display.text-5xl {
+  font-size: clamp(1.75rem, 3.7vw, 3.4rem) !important;
+}
+
+html:lang(ta) .font-display.text-6xl {
+  font-size: clamp(1.9rem, 4vw, 3.8rem) !important;
+}
+
+html:lang(ta) .font-display.text-7xl {
+  font-size: clamp(2rem, 5.2vw, 5.2rem) !important;
+}
+
+html:lang(ta) .font-mono,
+html:lang(ta) .eyebrow {
+  font-family: var(--app-font-sans);
+  letter-spacing: 0;
+}
+
+html:lang(ta) .eyebrow {
+  font-size: 0.7rem;
+  text-transform: none;
 }
 
 /* Paper grain */

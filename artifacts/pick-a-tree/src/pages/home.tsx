@@ -5,19 +5,23 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Ro
 import { useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
+import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
 function Hero() {
   const ref = useRef<HTMLDivElement>(null);
+  const { locale } = useSiteLanguage();
   const reducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], ['0%', '18%']);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const trees = useListPublicTrees({});
   const farms = useListPublicFarms();
-  const words = ['Your Tree.', 'Your Harvest.', 'Your Nature.'];
+  const words = locale === 'ta'
+    ? ['உங்கள் மரம்.', 'அதன் மகசூல்.', 'இயற்கை நெருக்கம்.']
+    : ['Your Tree.', 'Your Harvest.', 'Your Nature.'];
 
   return (
     <section ref={ref} className="relative min-h-[calc(100dvh-72px)] overflow-hidden bg-emerald">
@@ -46,7 +50,9 @@ function Hero() {
             <p className="mt-4 font-mono text-xs uppercase tracking-widest text-ivory/60" data-testid="text-hero-counts">
               {trees.isLoading || farms.isLoading ? 'Opening the orchard gate…'
                 : trees.isError || farms.isError ? 'Browse the catalogue for current trees'
-                : `${trees.data?.length ?? 0} trees listed · ${farms.data?.length ?? 0} ${farms.data?.length === 1 ? 'farm' : 'farms'}`}
+                : locale === 'ta'
+                  ? `${trees.data?.length ?? 0} மரங்கள் பட்டியலில் உள்ளன · ${farms.data?.length ?? 0} ${farms.data?.length === 1 ? 'பண்ணை' : 'பண்ணைகள்'}`
+                  : `${trees.data?.length ?? 0} trees listed · ${farms.data?.length ?? 0} ${farms.data?.length === 1 ? 'farm' : 'farms'}`}
             </p>
           </div>
           <div className="flex flex-wrap items-start gap-3 md:col-span-6 md:justify-end">
@@ -86,14 +92,14 @@ function QuickMenu() {
 }
 
 function TheIdea() {
+  const { locale } = useSiteLanguage();
   return (
     <Section className="py-20 md:py-28">
       <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
         <Reveal className="lg:col-span-7">
           <Eyebrow>The idea, in one breath</Eyebrow>
-          <p className="mt-6 font-display text-3xl font-light leading-snug text-emerald md:text-5xl">
-            You don&apos;t subscribe to <span className="text-muted-foreground line-through decoration-harvest/70">fruit</span>.
-            You get to know <em className="text-harvest">a tree</em>: its code, its farm, its season, and the harvest it gives.
+          <p className="mt-6 max-w-3xl font-display text-3xl font-light leading-snug text-emerald md:text-5xl">
+            {translatePublicCopy('Adopt a tree. Get to know its farm, follow its seasons, and share in its harvest.', locale)}
           </p>
         </Reveal>
         <Reveal delay={0.15} className="lg:col-span-5">
@@ -190,6 +196,7 @@ function LiveCatalogue() {
 
 function Species() {
   const trees = useListPublicTrees({});
+  const { locale } = useSiteLanguage();
   const count = (k: string) => (trees.data ?? []).filter((t) => t.species === k).length;
   return (
     <Section>
@@ -209,14 +216,14 @@ function Species() {
                 <div className="absolute inset-x-0 bottom-0 p-6 text-ivory md:p-8">
                   <div className="flex items-end justify-between gap-4">
                     <div>
-                      <p className="font-display text-lg text-harvest">{s.tamil}</p>
-                      <h3 className="font-display text-4xl font-light md:text-5xl">{s.key}</h3>
+                      {locale === 'en' && <p className="font-display text-lg text-harvest">{s.tamil}</p>}
+                      <h3 className="font-display text-4xl font-light md:text-5xl">{locale === 'ta' ? s.tamil : s.key}</h3>
                     </div>
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ivory text-emerald transition-transform group-hover:rotate-45"><ArrowUpRight className="h-5 w-5" /></span>
                   </div>
-                  <p className="mt-3 max-w-md text-sm text-ivory/80">{s.line}</p>
+                  <p className="mt-3 max-w-md text-sm text-ivory/80">{translatePublicCopy(s.line, locale)}</p>
                   <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-ivory/60" data-testid={`text-species-count-${s.key.toLowerCase()}`}>
-                    {s.season}{trees.data ? ` · ${count(s.key)} listed` : ''}
+                    {translatePublicCopy(s.season, locale)}{trees.data ? locale === 'ta' ? ` · ${count(s.key)} மரங்கள்` : ` · ${count(s.key)} listed` : ''}
                   </p>
                 </div>
               </div>

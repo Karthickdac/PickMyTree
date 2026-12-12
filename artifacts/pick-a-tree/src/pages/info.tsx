@@ -4,6 +4,7 @@ import { useListArticles, useListPublicFarms } from '@workspace/api-client-react
 import { errorMessage, IMAGES, useSeo } from '@/lib/brand';
 import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section } from '@/components/site/bits';
 import { EnquiryForm } from '@/components/site/enquiry-form';
+import { useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -54,11 +55,14 @@ export function HowItWorksPage() {
 }
 
 export function FarmsPage() {
+  const { locale } = useSiteLanguage();
   useSeo('Our farms', 'Explore orchards, growing regions and individually coded trees in the Madurai–Dindigul region.');
   const { data: farms, isLoading, isError, error, refetch } = useListPublicFarms();
   return (
     <>
-      <PageHero eyebrow="Our farms" title={<>Meet the farms behind <em className="text-harvest">your harvest</em>.</>}
+      <PageHero eyebrow="Our farms" title={locale === 'ta'
+        ? <>உங்கள் அறுவடைக்கு <em className="text-harvest">உயிரூட்டும் பண்ணைகள்</em>.</>
+        : <>Meet the farms behind <em className="text-harvest">your harvest</em>.</>}
         lede="Get to know the orchard, its growing region and the trees that make every harvest different." image={IMAGES.farmLandscape} imageAlt="Orchard landscape" />
       <Section>
         {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? (

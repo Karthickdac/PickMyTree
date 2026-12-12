@@ -6,7 +6,7 @@ import { ArrowUpRight, ChevronDown, Menu, Tractor, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
-import { LanguageToggle } from '@/components/site/language';
+import { LanguageToggle, useSiteLanguage } from '@/components/site/language';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -114,6 +114,7 @@ function Header() {
 }
 
 function Footer() {
+  const { locale } = useSiteLanguage();
   const cols = [
     { title: 'Adopt', links: [['/adopt', 'Catalogue'], ['/how-it-works', 'How it works'], ['/tree-passport', 'Tree Passport'], ['/nourish', 'Nourish (optional)']] },
     { title: 'Trust', links: [['/farms', 'Farms'], ['/transparency', 'Transparency Centre'], ['/learn', 'Learn agriculture'], ['/faq', 'Questions'], ['/manage/farms', 'Farm owner sign-in']] },
@@ -124,7 +125,9 @@ function Footer() {
     <footer className="ring-lines relative overflow-hidden bg-emerald text-ivory">
       <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 md:px-8">
         <p className="font-display text-4xl font-light leading-tight md:text-6xl">
-          Your Tree. <em className="text-harvest">Your Harvest.</em><br />Your Nature.
+          {locale === 'ta'
+            ? <>உங்கள் மரம். <em className="text-harvest">அதன் மகசூல்.</em><br />இயற்கை நெருக்கம்.</>
+            : <>Your Tree. <em className="text-harvest">Your Harvest.</em><br />Your Nature.</>}
         </p>
         <p className="mt-5 max-w-xl text-ivory/70">Reimagining Agriculture. Reconnecting People with Nature. Beginning in the Madurai–Dindigul belt of Tamil Nadu.</p>
         <div className="mt-14 grid grid-cols-2 gap-8 border-t border-ivory/15 pt-10 md:grid-cols-5">
