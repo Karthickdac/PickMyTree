@@ -17,7 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useToast } from '@/hooks/use-toast';
-import { errorMessage, useSeo } from '@/lib/brand';
+import { errorMessage, formatDate, useSeo } from '@/lib/brand';
 import { canManageFarms } from '@/lib/manage';
 import NotFound from '@/pages/not-found';
 import { SupportDesk } from '@/components/support/support-desk';
@@ -108,10 +108,35 @@ function DashboardList({ section }: { section: 'trees' | 'adoptions' | 'harvest'
   return (
     <>
       <AppHeading eyebrow="Portal" title={cfg.t} />
-      {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div> : <RecordList items={cfg.items ?? []} empty={cfg.e} onOpen={setOpen} />}
+      {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+        : section === 'harvest' ? <HarvestAllocationList items={cfg.items ?? []} empty={cfg.e} />
+          : <RecordList items={cfg.items ?? []} empty={cfg.e} onOpen={setOpen} />}
       <RecordSheet record={open} onClose={() => setOpen(null)} />
     </>
   );
+}
+
+export function HarvestAllocationList({ items, empty }: { items: PlatformRecord[]; empty: { title: string; body: string } }) {
+  if (!items.length) return <EmptyState icon={<Wheat className="h-6 w-6" />} title={empty.title} body={empty.body} />;
+  return <div className="grid gap-3 lg:grid-cols-2">
+    {items.map(item => {
+      const grams = Number(item.data.allocatedGrams);
+      const harvestDate = typeof item.data.harvestDate === 'string' ? item.data.harvestDate : '';
+      const harvestTime = typeof item.data.harvestTime === 'string' ? item.data.harvestTime : '';
+      return <article key={item.id} className="rounded-2xl border border-border bg-card p-5" data-testid={`card-customer-harvest-${item.id}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="eyebrow text-leaf">{String(item.data.schemeName ?? 'Adoption plan')} · {String(item.data.season ?? '')}</p>
+            <h2 className="mt-2 font-display text-2xl text-emerald">{String(item.data.treeName ?? item.title)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{String(item.data.treeCode ?? '')} · Lot {String(item.data.lotCode ?? '')} · {harvestDate ? formatDate(harvestDate) : 'Harvest date not recorded'}{harvestTime ? ` · ${harvestTime} India` : ''}</p>
+          </div>
+          <span className="rounded-full bg-leaf/10 px-3 py-1 text-xs font-semibold text-emerald">Harvest allocated</span>
+        </div>
+        <p className="mt-5 font-display text-3xl text-harvest">{Number.isFinite(grams) ? `${grams.toLocaleString('en-IN')} g · ${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg` : 'Quantity not recorded'}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Plan version {String(item.data.schemeVersion ?? item.version)} · {String(item.data.fulfilment ?? 'Fulfilment')}.</p>
+        <p className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm leading-relaxed text-muted-foreground">{String(item.data.message ?? 'Packing and delivery are not yet recorded.')}</p>
+      </article>;
+    })}
+  </div>;
 }
 
 function CustomerModule({ moduleKey, title, cta, eyebrow }: { moduleKey: 'tickets' | 'privacy-requests'; title: string; cta: string; eyebrow: string }) {

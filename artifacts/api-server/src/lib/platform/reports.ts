@@ -1,10 +1,13 @@
 import { and, eq, count, sql, gte, lt, inArray, type SQL } from "drizzle-orm";
-import { db, workflowRecords, adoptionOrders, supportCases } from "@workspace/db";
+import {
+  db, workflowRecords, adoptionOrders, supportCases, harvestLots, harvestLotRevisions,
+  harvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements,
+} from "@workspace/db";
 import { type Actor, can, PlatformError, visibleScope } from "./access";
 import { moduleByKey } from "./modules";
 import { calendarDate } from "./adoption-eligibility";
 
-type Metric = { key: string; group: string; label: string; value: number | null; unit: "count" | "paise" | "percent" | "hours"; definition: string };
+type Metric = { key: string; group: string; label: string; value: number | null; unit: "count" | "paise" | "percent" | "hours" | "grams"; definition: string };
 export async function operationsReport(a: Actor, input: { mode?: "test" | "live"; from?: string; to?: string }) {
   const mode = input.mode ?? "live";
   if (input.from && !calendarDate(input.from) || input.to && !calendarDate(input.to)) throw new PlatformError(400, "Use valid calendar dates.");
@@ -36,6 +39,102 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     documentMetric("gifting-enquiries", "enquiries", "Gifting", "Gifting enquiries", "Recorded personal, wedding or corporate enquiries created in the period; not confirmed orders.", sql`${workflowRecords.data}->>'kind' IN ('personal','wedding','corporate')`),
     documentMetric("published-articles", "articles", "Content", "Published articles", "Reviewed articles created in the period whose current state is published.", eq(workflowRecords.status, "published")),
   ]);
+  const harvestRoles = ["administrator", "super-administrator", "farm-manager", "agronomist", "harvest-operator"];
+  const harvestGrants = a.grants.filter(g => harvestRoles.includes(g.role));
+  const harvestFarmIds = [...new Set(harvestGrants.filter(g => g.scope !== "*").map(g => g.scope))];
+  const harvestGlobal = harvestGrants.some(g => g.scope === "*");
+  if (harvestGlobal || harvestFarmIds.length) {
+    const lots = await db.select({ id: harvestLots.id, farmId: harvestLots.farmId, currentRevision: harvestLots.currentRevision })
+      .from(harvestLots).where(and(
+        eq(harvestLots.state, "verified"),
+        harvestGlobal ? undefined : inArray(harvestLots.farmId, harvestFarmIds),
+        input.from ? gte(harvestLots.harvestDate, input.from) : undefined,
+        input.to ? lt(harvestLots.harvestDate, addCalendarDay(input.to)) : undefined,
+      ));
+    const revisions = lots.length ? await db.select({
+      lotId: harvestLotRevisions.lotId, revision: harvestLotRevisions.revision, measurement: harvestLotRevisions.measurement,
+    }).from(harvestLotRevisions).where(inArray(harvestLotRevisions.lotId, lots.map(lot => lot.id))) : [];
+    const currentRevision = new Map(lots.map(lot => [lot.id, lot.currentRevision]));
+    const totals = revisions.filter(row => currentRevision.get(row.lotId) === row.revision)
+      .reduce((sum, row) => ({
+        gross: sum.gross + BigInt(row.measurement.grossGrams),
+        retained: sum.retained + BigInt(row.measurement.retainedGrams),
+        rejected: sum.rejected + BigInt(row.measurement.rejectedGrams),
+      }), { gross: 0n, retained: 0n, rejected: 0n });
+    const safeNumber = (value: bigint) => value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : null;
+    metrics.push(
+      { key: "harvest-lots-verified", group: "Harvest", label: "Verified harvest lots", value: lots.length, unit: "count",
+        definition: "Lots independently verified for the selected harvest dates, current revision only, within farms you can access." },
+      { key: "harvest-gross-grams", group: "Harvest", label: "Verified gross weight", value: safeNumber(totals.gross), unit: "grams",
+        definition: "Gross measured grams from the current revision of verified lots harvested in the selected India calendar dates. Estimates and rejected lots are excluded." },
+      { key: "harvest-retained-grams", group: "Harvest", label: "Verified retained weight", value: safeNumber(totals.retained), unit: "grams",
+        definition: "Retained measured grams from the current revision of verified lots harvested in the selected India calendar dates. This is not customer allocation or delivered weight." },
+      { key: "harvest-rejected-grams", group: "Harvest", label: "Verified rejected weight", value: safeNumber(totals.rejected), unit: "grams",
+        definition: "Rejected measured grams from the current revision of verified lots harvested in the selected India calendar dates. This is not a customer shortfall calculation." },
+    );
+    if (mode === "live") {
+      const allocationScope = and(
+        eq(harvestLots.state, "verified"),
+        eq(harvestLots.currentRevision, harvestAllocations.lotRevision),
+        harvestGlobal ? undefined : inArray(harvestLots.farmId, harvestFarmIds),
+        input.from ? gte(harvestLots.harvestDate, input.from) : undefined,
+        input.to ? lt(harvestLots.harvestDate, addCalendarDay(input.to)) : undefined,
+      );
+      const allocations = await db.select({ grams: harvestAllocations.allocatedGrams })
+        .from(harvestAllocations).innerJoin(harvestLots, eq(harvestLots.id, harvestAllocations.lotId))
+        .where(allocationScope);
+      const [runs] = await db.select({ n: count() }).from(harvestAllocationRuns)
+        .innerJoin(harvestLots, eq(harvestLots.id, harvestAllocationRuns.lotId))
+        .where(and(
+          eq(harvestLots.state, "verified"),
+          eq(harvestLots.currentRevision, harvestAllocationRuns.lotRevision),
+          harvestGlobal ? undefined : inArray(harvestLots.farmId, harvestFarmIds),
+          input.from ? gte(harvestLots.harvestDate, input.from) : undefined,
+          input.to ? lt(harvestLots.harvestDate, addCalendarDay(input.to)) : undefined,
+        ));
+      const grams = allocations.reduce((sum, row) => sum + BigInt(row.grams), 0n);
+      metrics.push(
+        { key: "harvest-allocation-runs", group: "Harvest", label: "Processed allocation runs", value: runs?.n ?? 0, unit: "count",
+          definition: "One-time allocation runs on verified current lot revisions, filtered by their India-local harvest date and authorized farm scope. A run can have zero allocations." },
+        { key: "harvest-customer-allocations", group: "Harvest", label: "Customer yield allocations", value: allocations.length, unit: "count",
+          definition: "Actual customer allocation records from live adoption orders on verified current harvest revisions in the selected harvest dates." },
+        { key: "harvest-allocated-grams", group: "Harvest", label: "Allocated yield", value: safeNumber(grams), unit: "grams",
+          definition: "Measured grams assigned to customer entitlements under saved live scheme terms. This is not packed, delivered, received or sold produce." },
+      );
+    }
+  }
+  const inventoryRoles = ["administrator", "super-administrator", "farm-manager", "agronomist"];
+  const inventoryGrants = a.grants.filter(g => inventoryRoles.includes(g.role));
+  const inventoryFarmIds = [...new Set(inventoryGrants.filter(g => g.scope !== "*").map(g => g.scope))];
+  const inventoryGlobal = inventoryGrants.some(g => g.scope === "*");
+  if (inventoryGlobal || inventoryFarmIds.length) {
+    const movements = await db.select({
+      type: inventoryMovements.type, deltaUnits: inventoryMovements.deltaUnits, unit: inventoryBatches.unit,
+    }).from(inventoryMovements).innerJoin(inventoryBatches, eq(inventoryBatches.id, inventoryMovements.batchId))
+      .where(and(
+        inventoryGlobal ? undefined : inArray(inventoryBatches.farmId, inventoryFarmIds),
+        start ? gte(inventoryMovements.createdAt, start) : undefined,
+        end ? lt(inventoryMovements.createdAt, end) : undefined,
+        inArray(inventoryMovements.type, ["received", "application", "adjustment", "recall"]),
+      ));
+    for (const unit of ["g", "ml", "item"] as const) {
+      for (const [type, label, direction, definition] of [
+        ["received", "Stock received", 1, "Integer stock units received into quarantine"],
+        ["application", "Stock applied", -1, "Integer stock units recorded as applied to approved field tasks"],
+        ["adjustment", "Stock loss", -1, "Integer stock units adjusted out after a reasoned stock loss"],
+      ] as const) {
+        const rows = movements.filter(row => row.unit === unit && row.type === type);
+        if (!rows.length) continue;
+        const total = rows.reduce((sum, row) => sum + BigInt(row.deltaUnits * direction), 0n);
+        metrics.push({ key: `inventory-${type}-${unit}`, group: "Inventory", label: `${label} · ${unit}`,
+          value: total <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(total) : null, unit: "count",
+          definition: `${definition} (${unit}) during the selected period, from batches in farms you can access. These ledger entries are not supplier invoices or verified treatment outcomes.` });
+      }
+    }
+    const recalls = movements.filter(row => row.type === "recall").length;
+    metrics.push({ key: "inventory-recalls", group: "Inventory", label: "Batch recalls", value: recalls, unit: "count",
+      definition: "Recall movements recorded in the selected period for batches in farms you can access. This is not a safety incident rate." });
+  }
   if (can(a, ["support", "administrator", "super-administrator"])) {
     const [result] = await db.select({
       response: sql<string | null>`avg(extract(epoch FROM (${supportCases.firstResponseAt} - ${workflowRecords.createdAt})) / 3600)`,
@@ -72,7 +171,7 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     limitations: [
       "Date filters use India calendar days and record creation date, not fulfilment or bank settlement date.",
       "Non-live and live adoption payments are always reported separately. Inventory and support counts are not payment-mode-specific.",
-      "Visitor conversion, verified harvest allocation, refunds, realised sale proceeds, stock usage, visit attendance and margin are unavailable until their source workflows are recorded. They are not estimated from draft documents.",
+       "Packing/delivery, refunds, realised sale proceeds, visit attendance and margin are unavailable until their source workflows are recorded. They are not estimated from measured harvest or draft documents.",
       "Current status counts can change after the selected period. Unavailable averages are shown as not recorded, not as zero.",
     ],
   };
@@ -87,4 +186,10 @@ export function reportCSV(report: Awaited<ReturnType<typeof operationsReport>>) 
     ["Group", "Metric", "Value", "Unit", "Definition", "Payment mode", "Generated at"],
     ...report.metrics.map(m => [m.group, m.label, m.value, m.unit, m.definition, report.mode, report.generatedAt]),
   ].map(row => row.map(cell).join(",")).join("\r\n");
+}
+
+function addCalendarDay(value: string): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
 }

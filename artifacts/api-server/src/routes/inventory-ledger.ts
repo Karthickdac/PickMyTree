@@ -19,7 +19,7 @@ const router: IRouter = Router();
 const READ_ROLES = ["administrator", "super-administrator", "farm-manager", "farm-worker", "agronomist"];
 const RECEIVE_ROLES = ["administrator", "super-administrator", "farm-manager"];
 const APPLY_ROLES = ["administrator", "super-administrator", "farm-manager", "farm-worker"];
-const DAY = 86400000;
+type InventoryTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 router.use("/v1/inventory", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 
@@ -53,20 +53,34 @@ function postgresErrorCode(error: unknown) {
 function recordFarmAllowed(a: Actor, roles: string[], record: typeof workflowRecords.$inferSelect) {
   return !!record.farmId && scopedToFarm(a, roles, record.farmId);
 }
-async function validateApprovedProduct(productId: string, tx = db) {
-  const [product] = await tx.select().from(workflowRecords)
-    .where(and(eq(workflowRecords.id, productId), eq(workflowRecords.module, "products")));
+function requireApprovedProduct(product: typeof workflowRecords.$inferSelect | undefined) {
   const codes = productUseCodes(product);
   if (!product || product.status !== "approved" || !codes.length) {
     throw new PlatformError(409, "Choose an approved product with explicit approved-use codes.");
   }
   return { product, codes };
 }
-async function batchForActor(a: Actor, batchId: string, roles: string[], tx = db, lock = false) {
-  const query = tx.select().from(inventoryBatches).where(eq(inventoryBatches.id, batchId));
-  const [batch] = lock ? await query.for("update") : await query;
+async function validateApprovedProduct(productId: string) {
+  const [product] = await db.select().from(workflowRecords)
+    .where(and(eq(workflowRecords.id, productId), eq(workflowRecords.module, "products")));
+  return requireApprovedProduct(product);
+}
+async function validateApprovedProductInTx(productId: string, tx: InventoryTx) {
+  const [product] = await tx.select().from(workflowRecords)
+    .where(and(eq(workflowRecords.id, productId), eq(workflowRecords.module, "products"))).for("share");
+  return requireApprovedProduct(product);
+}
+function assertBatchScope(a: Actor, batch: typeof inventoryBatches.$inferSelect | undefined, roles: string[]) {
   if (!batch || !scopedToFarm(a, roles, batch.farmId)) throw new PlatformError(404, "Inventory batch not found.");
   return batch;
+}
+async function batchForActor(a: Actor, batchId: string, roles: string[]) {
+  const [batch] = await db.select().from(inventoryBatches).where(eq(inventoryBatches.id, batchId));
+  return assertBatchScope(a, batch, roles);
+}
+async function lockedBatchForActor(a: Actor, batchId: string, roles: string[], tx: InventoryTx) {
+  const [batch] = await tx.select().from(inventoryBatches).where(eq(inventoryBatches.id, batchId)).for("update");
+  return assertBatchScope(a, batch, roles);
 }
 async function getBatchSummary(batch: typeof inventoryBatches.$inferSelect, related?: {
   records: Map<string, typeof workflowRecords.$inferSelect>;
@@ -241,12 +255,12 @@ router.post("/v1/inventory/batches/:batchId/release", async (req, res): Promise<
   const a = actor(req), { batchId } = ReleaseInventoryBatchParams.parse(req.params), body = ReleaseInventoryBatchBody.parse(req.body);
   requireMfa(a);
   const [updated] = await db.transaction(async tx => {
-    const batch = await batchForActor(a, batchId, RECEIVE_ROLES, tx, true);
+    const batch = await lockedBatchForActor(a, batchId, RECEIVE_ROLES, tx);
     if (batch.state !== "quarantined") throw new PlatformError(409, "Only a quarantined batch can be released.");
     if (batch.receivedBy === a.id) throw new PlatformError(403, "A different authorized manager must independently release this receipt.");
     if (batch.expiresDate < todayIndia()) throw new PlatformError(409, "Expired stock cannot be released for use.");
-    const { product } = await validateApprovedProduct(batch.productId, tx);
-    const [changed] = await appendMovement(tx, batch, a, {
+    const { product } = await validateApprovedProductInTx(batch.productId, tx);
+    const changed = await appendMovement(tx, batch, a, {
       type: "released", deltaUnits: 0, reason: body.reason.trim(), evidenceReference: body.evidenceReference.trim(),
     }, { state: "available", releasedBy: a.id });
     if (!product) throw new PlatformError(409, "Product approval is not current.");
@@ -260,7 +274,7 @@ router.post("/v1/inventory/batches/:batchId/adjustments", async (req, res): Prom
   requireMfa(a);
   if (body.deltaUnits >= 0) throw new PlatformError(400, "Use a new receipt for added stock; adjustments can only record verified losses.");
   const [updated] = await db.transaction(async tx => {
-    const batch = await batchForActor(a, batchId, RECEIVE_ROLES, tx, true);
+    const batch = await lockedBatchForActor(a, batchId, RECEIVE_ROLES, tx);
     if (["recalled", "depleted"].includes(batch.state)) throw new PlatformError(409, "Recalled or depleted stock cannot be adjusted.");
     const remainingUnits = batch.remainingUnits + body.deltaUnits;
     if (remainingUnits < 0) throw new PlatformError(409, "An adjustment cannot reduce stock below zero.");
@@ -276,7 +290,7 @@ router.post("/v1/inventory/batches/:batchId/recalls", async (req, res): Promise<
   const a = actor(req), { batchId } = RecallInventoryBatchParams.parse(req.params), body = RecallInventoryBatchBody.parse(req.body);
   requireMfa(a);
   const [updated] = await db.transaction(async tx => {
-    const batch = await batchForActor(a, batchId, RECEIVE_ROLES, tx, true);
+    const batch = await lockedBatchForActor(a, batchId, RECEIVE_ROLES, tx);
     if (batch.state === "recalled" || batch.state === "depleted") throw new PlatformError(409, "This batch is already recalled or depleted.");
     const changed = await appendMovement(tx, batch, a, {
       type: "recall", deltaUnits: 0, reason: body.reason.trim(), evidenceReference: body.evidenceReference.trim(),
@@ -289,56 +303,63 @@ router.post("/v1/inventory/batches/:batchId/recalls", async (req, res): Promise<
 router.post("/v1/inventory/batches/:batchId/applications", async (req, res): Promise<void> => {
   const a = actor(req), { batchId } = ApplyInventoryBatchParams.parse(req.params), body = ApplyInventoryBatchBody.parse(req.body);
   requireMfa(a);
-  const [updated, created] = await db.transaction(async tx => {
-    const batch = await batchForActor(a, batchId, APPLY_ROLES, tx, true);
-    const [existing] = await tx.select().from(inventoryMovements).where(eq(inventoryMovements.idempotencyKey, body.idempotencyKey));
-    if (existing) {
-      if (existing.batchId !== batch.id || existing.taskId !== body.taskId || existing.recommendationId !== body.recommendationId ||
-        existing.deltaUnits !== -body.units) throw new PlatformError(409, "This application key was already used for different inventory data.");
-      return [batch, false] as const;
-    }
-    if (batch.state !== "available") throw new PlatformError(409, "Only independently released stock can be applied.");
-    if (batch.expiresDate < todayIndia()) throw new PlatformError(409, "Expired stock cannot be applied.");
-    if (body.units > batch.remainingUnits) throw new PlatformError(409, "There is not enough released stock for this application.");
-    const [task] = await tx.select().from(workflowRecords)
-      .where(and(eq(workflowRecords.id, body.taskId), eq(workflowRecords.module, "tasks"))).for("update");
-    if (!task || !recordFarmAllowed(a, APPLY_ROLES, task) || task.farmId !== batch.farmId || !task.treeId) {
-      throw new PlatformError(404, "Assigned field task not found.");
-    }
-    if (task.status !== "in-progress" || task.data.recommendationId !== body.recommendationId) {
-      throw new PlatformError(409, "The task must be in progress and linked to this approved recommendation.");
-    }
-    if (a.grants.some(grant => grant.role === "farm-worker") && task.assigneeId !== a.id) {
-      throw new PlatformError(403, "Farm workers can apply stock only on their own assigned tasks.");
-    }
-    const [recommendation] = await tx.select().from(workflowRecords)
-      .where(and(eq(workflowRecords.id, body.recommendationId), eq(workflowRecords.module, "recommendations"))).for("update");
-    if (!recommendation || recommendation.status !== "approved" || !recordFarmAllowed(a, APPLY_ROLES, recommendation) ||
-      recommendation.farmId !== batch.farmId || recommendation.treeId !== task.treeId ||
-      recommendation.data.productId !== batch.productId ||
-      String(recommendation.data.approvedUseCode ?? "").trim().toUpperCase() !== body.approvedUseCode.trim().toUpperCase()) {
-      throw new PlatformError(409, "Application must match the current approved recommendation, product, farm, tree and use code.");
-    }
-    const { codes } = await validateApprovedProduct(batch.productId, tx);
-    if (!codes.includes(body.approvedUseCode.trim().toUpperCase())) throw new PlatformError(409, "The product is not approved for this use code.");
-    if (recommendation.data.unit !== batch.unit) throw new PlatformError(409, "Application and recommendation units do not match this stock batch.");
-    const allowedUnits = Number(recommendation.data.quantityUnits);
-    if (!Number.isSafeInteger(allowedUnits) || allowedUnits <= 0) throw new PlatformError(409, "The approved recommendation does not contain a valid exact quantity.");
-    const priorApplications = await tx.select({ deltaUnits: inventoryMovements.deltaUnits })
-      .from(inventoryMovements).where(and(
-        eq(inventoryMovements.recommendationId, recommendation.id),
-        eq(inventoryMovements.type, "application"),
-      ));
-    const previouslyApplied = priorApplications.reduce((sum, movement) => sum - movement.deltaUnits, 0);
-    if (previouslyApplied + body.units > allowedUnits) throw new PlatformError(409, "This application would exceed the expert-approved quantity.");
-    const remainingUnits = batch.remainingUnits - body.units;
-    const changed = await appendMovement(tx, batch, a, {
-      type: "application", deltaUnits: -body.units, reason: body.reason.trim(),
-      evidenceReference: body.evidenceReference.trim(), taskId: task.id,
-      recommendationId: recommendation.id, idempotencyKey: body.idempotencyKey,
-    }, { remainingUnits, state: remainingUnits === 0 ? "depleted" : "available" });
-    return [changed, true] as const;
-  });
+  let result: readonly [typeof inventoryBatches.$inferSelect, boolean];
+  try {
+    result = await db.transaction(async tx => {
+      const batch = await lockedBatchForActor(a, batchId, APPLY_ROLES, tx);
+      const [existing] = await tx.select().from(inventoryMovements).where(eq(inventoryMovements.idempotencyKey, body.idempotencyKey));
+      if (existing) {
+        if (existing.batchId !== batch.id || existing.taskId !== body.taskId || existing.recommendationId !== body.recommendationId ||
+          existing.deltaUnits !== -body.units) throw new PlatformError(409, "This application key was already used for different inventory data.");
+        return [batch, false] as const;
+      }
+      if (batch.state !== "available") throw new PlatformError(409, "Only independently released stock can be applied.");
+      if (batch.expiresDate < todayIndia()) throw new PlatformError(409, "Expired stock cannot be applied.");
+      if (body.units > batch.remainingUnits) throw new PlatformError(409, "There is not enough released stock for this application.");
+      const [task] = await tx.select().from(workflowRecords)
+        .where(and(eq(workflowRecords.id, body.taskId), eq(workflowRecords.module, "tasks"))).for("update");
+      if (!task || !recordFarmAllowed(a, APPLY_ROLES, task) || task.farmId !== batch.farmId || !task.treeId) {
+        throw new PlatformError(404, "Assigned field task not found.");
+      }
+      if (task.status !== "in-progress" || task.data.recommendationId !== body.recommendationId) {
+        throw new PlatformError(409, "The task must be in progress and linked to this approved recommendation.");
+      }
+      if (a.grants.some(grant => grant.role === "farm-worker") && task.assigneeId !== a.id) {
+        throw new PlatformError(403, "Farm workers can apply stock only on their own assigned tasks.");
+      }
+      const [recommendation] = await tx.select().from(workflowRecords)
+        .where(and(eq(workflowRecords.id, body.recommendationId), eq(workflowRecords.module, "recommendations"))).for("update");
+      if (!recommendation || recommendation.status !== "approved" || !recordFarmAllowed(a, APPLY_ROLES, recommendation) ||
+        recommendation.farmId !== batch.farmId || recommendation.treeId !== task.treeId ||
+        recommendation.data.productId !== batch.productId ||
+        String(recommendation.data.approvedUseCode ?? "").trim().toUpperCase() !== body.approvedUseCode.trim().toUpperCase()) {
+        throw new PlatformError(409, "Application must match the current approved recommendation, product, farm, tree and use code.");
+      }
+      const { codes } = await validateApprovedProductInTx(batch.productId, tx);
+      if (!codes.includes(body.approvedUseCode.trim().toUpperCase())) throw new PlatformError(409, "The product is not approved for this use code.");
+      if (recommendation.data.unit !== batch.unit) throw new PlatformError(409, "Application and recommendation units do not match this stock batch.");
+      const allowedUnits = Number(recommendation.data.quantityUnits);
+      if (!Number.isSafeInteger(allowedUnits) || allowedUnits <= 0) throw new PlatformError(409, "The approved recommendation does not contain a valid exact quantity.");
+      const priorApplications = await tx.select({ deltaUnits: inventoryMovements.deltaUnits })
+        .from(inventoryMovements).where(and(
+          eq(inventoryMovements.recommendationId, recommendation.id),
+          eq(inventoryMovements.type, "application"),
+        ));
+      const previouslyApplied = priorApplications.reduce((sum, movement) => sum - movement.deltaUnits, 0);
+      if (previouslyApplied + body.units > allowedUnits) throw new PlatformError(409, "This application would exceed the expert-approved quantity.");
+      const remainingUnits = batch.remainingUnits - body.units;
+      const changed = await appendMovement(tx, batch, a, {
+        type: "application", deltaUnits: -body.units, reason: body.reason.trim(),
+        evidenceReference: body.evidenceReference.trim(), taskId: task.id,
+        recommendationId: recommendation.id, idempotencyKey: body.idempotencyKey,
+      }, { remainingUnits, state: remainingUnits === 0 ? "depleted" : "available" });
+      return [changed, true] as const;
+    });
+  } catch (error) {
+    if (postgresErrorCode(error) === "23505") throw new PlatformError(409, "This application key was already used by another stock movement.");
+    throw error;
+  }
+  const [updated, created] = result;
   const response = ApplyInventoryBatchResponse.parse({ item: await getDetail(updated!.id) });
   res.status(created ? 201 : 200).json(response);
 });

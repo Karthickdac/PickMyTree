@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
   getGetCustomerDashboardQueryKey, getGetWorkspaceSummaryQueryKey, getListRecordsQueryKey,
-  useCreateRecord, useUpdateRecord, type Field, type Module, type PlatformRecord,
+  useCreateRecord, useListRecords, useListTaskAssignees, useUpdateRecord, type Field, type Module, type PlatformRecord,
 } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -49,13 +49,56 @@ function toData(fields: Field[], v: Values) {
   return data;
 }
 
-function FieldInput({ field, value, onChange }: { field: Field; value: string | boolean; onChange: (v: string | boolean) => void }) {
+function FieldInput({ field, value, onChange, assignees, assigneesLoading, assigneesError, taskFarm, farmOptions = [], treeOptions = [] }: {
+  field: Field; value: string | boolean; onChange: (v: string | boolean) => void;
+  assignees?: Array<{ id: string; displayName: string }>; assigneesLoading?: boolean; assigneesError?: string;
+  taskFarm?: boolean; farmOptions?: PlatformRecord[]; treeOptions?: PlatformRecord[];
+}) {
   const id = `field-${field.key}`;
   if (field.type === 'boolean') {
     return (
       <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background p-3">
         <Label htmlFor={id} className="font-normal">{field.label}</Label>
         <Switch id={id} checked={value === true} onCheckedChange={onChange} data-testid={`input-${field.key}`} />
+      </div>
+    );
+  }
+  if (field.key === 'assigneeId') {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{field.label}</Label>
+        <Select value={String(value) || undefined} onValueChange={onChange} disabled={assigneesLoading || !assignees?.length}>
+          <SelectTrigger id={id} className="bg-background" data-testid="select-task-assignee"><SelectValue placeholder={assigneesLoading ? 'Loading farm workers…' : 'Choose a farm worker'} /></SelectTrigger>
+          <SelectContent>{(assignees ?? []).map(person => <SelectItem key={person.id} value={person.id}>{person.displayName}</SelectItem>)}</SelectContent>
+        </Select>
+        {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
+        {assigneesError && <p role="alert" className="text-xs text-destructive">{assigneesError}</p>}
+        {!assigneesLoading && !assigneesError && !assignees?.length && <p className="text-xs text-muted-foreground">No farm-scoped workers are available for this farm.</p>}
+      </div>
+    );
+  }
+  if (field.key === 'farmId' && taskFarm) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{field.label}{field.required && <span className="text-harvest"> *</span>}</Label>
+        <Select value={String(value) || undefined} onValueChange={onChange} disabled={!farmOptions.length}>
+          <SelectTrigger id={id} className="bg-background" data-testid="select-task-farm"><SelectValue placeholder="Choose a farm" /></SelectTrigger>
+          <SelectContent>{farmOptions.map(farm => <SelectItem key={farm.id} value={farm.id}>{farm.title}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+    );
+  }
+  if (field.key === 'treeId' && taskFarm) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{field.label}{field.required && <span className="text-harvest"> *</span>}</Label>
+        <Select value={String(value) || 'farm-wide'} onValueChange={v => onChange(v === 'farm-wide' ? '' : v)}>
+          <SelectTrigger id={id} className="bg-background" data-testid="select-task-tree"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="farm-wide">Farm-wide task</SelectItem>
+            {treeOptions.map(tree => <SelectItem key={tree.id} value={tree.id}>{tree.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
     );
   }
@@ -88,6 +131,16 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
   const invalidate = useInvalidateRecords();
   const { toast } = useToast();
   const linkable = LINKS_FARM_TREE.has(module.key);
+  const showsReferenceFields = linkable && !module.fields.some(field => field.key === 'farmId');
+  const taskFarm = module.key === 'tasks';
+  const assigneeFarmId = String(values.farmId || record?.farmId || '');
+  const farmsQuery = useListRecords('farms', { page: 1 }, { query: { enabled: taskFarm, retry: false } });
+  const treesQuery = useListRecords('trees', { page: 1 }, { query: { enabled: taskFarm && !!assigneeFarmId, retry: false } });
+  const farmOptions = farmsQuery.data?.items ?? [];
+  const treeOptions = (treesQuery.data?.items ?? []).filter(tree => tree.farmId === assigneeFarmId);
+  const assigneesQuery = useListTaskAssignees({ farmId: assigneeFarmId }, {
+    query: { enabled: module.key === 'tasks' && !!assigneeFarmId, retry: false },
+  });
   const pending = create.isPending || update.isPending;
 
   const submit = () => {
@@ -104,7 +157,10 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
       if (reason.trim().length < 5) return setErr('Please give a reason of at least 5 characters.');
       update.mutate({ module: module.key, id: record.id, data: { version: record.version, reason: reason.trim(), title, data } }, { onSuccess: done, onError: (e) => setErr(errorMessage(e)) });
     } else {
-      create.mutate({ module: module.key, data: { title, data, ...(linkable ? { farmId: farmId || null, treeId: treeId || null } : {}) } }, { onSuccess: done, onError: (e) => setErr(errorMessage(e)) });
+      create.mutate({ module: module.key, data: { title, data, ...(linkable ? {
+        farmId: farmId || String(data.farmId ?? '') || null,
+        treeId: treeId || String(data.treeId ?? '') || null,
+      } : {}) } }, { onSuccess: done, onError: (e) => setErr(errorMessage(e)) });
     }
   };
 
@@ -121,9 +177,14 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
             <Input id="field-title" value={String(values.title)} onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))} className="bg-background" data-testid="input-title" />
           </div>
           {module.fields.map((f) => (
-            <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => ({ ...v, [f.key]: val }))} />
+            <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => f.key === 'farmId' && taskFarm
+              ? ({ ...v, farmId: val, treeId: '', assigneeId: '' }) : ({ ...v, [f.key]: val }))}
+              taskFarm={taskFarm} farmOptions={farmOptions} treeOptions={treeOptions}
+              assignees={module.key === 'tasks' ? assigneesQuery.data?.items : undefined}
+              assigneesLoading={module.key === 'tasks' && assigneesQuery.isLoading}
+              assigneesError={module.key === 'tasks' && assigneesQuery.isError ? errorMessage(assigneesQuery.error) : undefined} />
           ))}
-          {linkable && !record && (
+          {showsReferenceFields && !record && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="field-farmId">Farm record ID (optional)</Label><Input id="field-farmId" value={String(values.farmId)} onChange={(e) => setValues((v) => ({ ...v, farmId: e.target.value }))} className="bg-background font-mono text-xs" data-testid="input-farm-id" /></div>
               <div className="space-y-1.5"><Label htmlFor="field-treeId">Tree record ID (optional)</Label><Input id="field-treeId" value={String(values.treeId)} onChange={(e) => setValues((v) => ({ ...v, treeId: e.target.value }))} className="bg-background font-mono text-xs" data-testid="input-tree-id" /></div>

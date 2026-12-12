@@ -9,7 +9,7 @@
 export interface InventoryAdjustmentInput {
   /**
      * @minimum -2000000000
-     * @maximum 2000000000
+     * @maximum -1
      */
   deltaUnits: number;
   /**

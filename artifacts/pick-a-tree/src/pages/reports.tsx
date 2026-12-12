@@ -13,6 +13,7 @@ import { errorMessage, errorStatus, formatPaise, useSeo } from '@/lib/brand';
 function value(m: OperationsMetric) {
   if (m.value === null) return 'Not recorded';
   if (m.unit === 'paise') return formatPaise(m.value);
+  if (m.unit === 'grams') return `${m.value.toLocaleString('en-IN')} g · ${(m.value / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
   return `${m.value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}${m.unit === 'percent' ? '%' : m.unit === 'hours' ? ' h' : ''}`;
 }
 export default function ReportsPage() {

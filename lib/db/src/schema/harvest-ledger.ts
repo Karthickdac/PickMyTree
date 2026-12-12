@@ -13,6 +13,7 @@ export type HarvestMeasurementData = {
   measurementMethod: "calibrated-scale" | "standard-container";
   methodReference: string;
   calibrationReference: string | null;
+  harvestTime?: string | null;
   evidenceReference: string;
   gradeBreakdown: HarvestGrade[];
   lossBreakdown: HarvestLoss[];

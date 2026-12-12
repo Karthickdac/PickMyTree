@@ -18,7 +18,7 @@ Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: win.cancelAni
 win.matchMedia = (media: string) => ({ matches: true, media, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; } });
 win.HTMLElement.prototype.scrollIntoView = () => {};
 
-const { createElement: h, act } = await import('react');
+const { createElement: h, act, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { Router, Route } = await import('wouter');
@@ -109,6 +109,8 @@ try {
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
+  const { HarvestAllocationList } = await vite.ssrLoadModule('/src/pages/portal.tsx');
+  const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
   async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false, savedAddresses?: Array<{ id: string; label: string; recipient: string; address: string; isDefault: boolean }>) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
     qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: {
@@ -146,6 +148,7 @@ try {
   await setValue(harvestForm.host, '[data-testid="input-harvest-method-reference"]', 'Scale bay 2');
   await setValue(harvestForm.host, '[data-testid="input-harvest-calibration-reference"]', 'CAL-UNIT-01');
   await setValue(harvestForm.host, '[data-testid="input-harvest-evidence-reference"]', 'WEIGH-UNIT-01');
+  await setValue(harvestForm.host, '[data-testid="input-harvest-time"]', '12:30');
   const saveLot = harvestForm.host.querySelector('[data-testid="button-save-harvest-lot"]') as HTMLButtonElement;
   assert.equal(saveLot.disabled, false);
   await setValue(harvestForm.host, '[data-testid="input-harvest-retained"]', '11.346');
@@ -153,14 +156,84 @@ try {
   await setValue(harvestForm.host, '[data-testid="input-harvest-retained"]', '11.345');
   await click(saveLot);
   assert.ok(harvested);
-  const capturedMeasurement = harvested.measurement as { grossGrams: number; retainedGrams: number; rejectedGrams: number; gradeBreakdown: { grams: number }[]; lossBreakdown: { grams: number }[] };
+  const capturedMeasurement = harvested.measurement as { grossGrams: number; retainedGrams: number; rejectedGrams: number; harvestTime: string | null; gradeBreakdown: { grams: number }[]; lossBreakdown: { grams: number }[] };
   assert.equal(capturedMeasurement.grossGrams, 12345);
   assert.equal(capturedMeasurement.retainedGrams, 11345);
   assert.equal(capturedMeasurement.rejectedGrams, 1000);
+  assert.equal(capturedMeasurement.harvestTime, '12:30');
   assert.equal(capturedMeasurement.gradeBreakdown[0]?.grams, 11345);
   assert.equal(capturedMeasurement.lossBreakdown[0]?.grams, 1000);
   await harvestForm.close();
   console.log('PASS harvest form converts kg to exact grams and blocks unreconciled grade/loss totals');
+  const harvestHistory = await mount(HarvestAllocationList, {
+    items: [{ id: 'allocation-1', title: 'Mango Harvest Box · Mango tree 1', status: 'allocated', version: 1,
+      createdAt: '2026-03-15T10:00:00.000Z', data: {
+        schemeName: 'Mango Harvest Box', schemeVersion: 1, treeName: 'Mango tree 1', treeCode: 'PAT-MAN-001',
+        lotCode: 'LOT-VERIFY-01', harvestDate: '2026-03-15', harvestTime: '12:30', season: '2026-main', allocatedGrams: 2000,
+        fulfilment: 'pickup', message: 'This quantity comes from an independently verified harvest lot. Packing and delivery are not yet recorded.',
+      } }],
+    empty: { title: 'No harvest allocations yet', body: 'Your verified allocations will appear here.' },
+  }, true, false);
+  assert.ok(harvestHistory.host.textContent?.includes('2,000 g · 2 kg'));
+  assert.ok(harvestHistory.host.textContent?.includes('12:30 India'));
+  assert.ok(harvestHistory.host.textContent?.includes('Harvest allocated'));
+  assert.ok(harvestHistory.host.textContent?.includes('Packing and delivery are not yet recorded.'));
+  assert.ok(!harvestHistory.host.textContent?.includes('Delivered'));
+  await harvestHistory.close();
+  console.log('PASS customer harvest card shows measured allocation without claiming delivery');
+
+  const inventoryLookups = { farms: [{ id: '00000000-0000-4000-8000-000000000010', name: 'Orchard' }],
+    products: [{ id: '00000000-0000-4000-8000-000000000020', name: 'Care product', approvedUseCodes: ['SOIL-CARE'], safetyReference: 'SAFETY-REF' }],
+    canReceive: true, canReview: true, canApply: true };
+  let receiptSubmitted = 0;
+  const emptyInventoryForm = { farmId: '', productId: '', batchNumber: '', supplier: '', receivedDate: '', expiresDate: '',
+    unit: 'g', receivedUnits: '', sourceReference: '', deltaUnits: '', taskId: '', approvedUseCode: '', units: '', reason: '', evidenceReference: '' };
+  function ReceiptActionHarness() {
+    const [values, setValues] = useState(emptyInventoryForm);
+    return h(InventoryActionForm, { action: 'receive', form: values, lookups: inventoryLookups, tasks: [], pending: false, failure: '',
+      onChange: (key: string, value: string) => setValues((current: typeof emptyInventoryForm) => ({ ...current, [key]: value })),
+      onSubmit: () => { receiptSubmitted++; }, onCancel() {} });
+  }
+  const receiptForm = await mount(ReceiptActionHarness, {}, false, true);
+  const receiveButton = receiptForm.host.querySelector('[data-testid="button-save-inventory-action"]') as HTMLButtonElement;
+  assert.equal(receiveButton.disabled, true);
+  await setValue(receiptForm.host, '[data-testid="select-receive-farm"]', inventoryLookups.farms[0]!.id);
+  await setValue(receiptForm.host, '[data-testid="select-receive-product"]', inventoryLookups.products[0]!.id);
+  await setValue(receiptForm.host, '[data-testid="input-inventory-batch-number"]', 'SUPPLIER-LOT-UI');
+  await setValue(receiptForm.host, '[data-testid="input-inventory-supplier"]', 'Orchard Inputs');
+  await setValue(receiptForm.host, '[data-testid="input-inventory-received-date"]', new Date().toISOString().slice(0, 10));
+  await setValue(receiptForm.host, '[data-testid="input-inventory-expires-date"]', '2030-01-01');
+  await setValue(receiptForm.host, '[data-testid="input-inventory-received-units"]', '1200');
+  await setValue(receiptForm.host, '[data-testid="input-inventory-source-reference"]', 'INVOICE-UI-01');
+  assert.equal(receiveButton.disabled, false);
+  await click(receiveButton);
+  assert.equal(receiptSubmitted, 1);
+  await receiptForm.close();
+  console.log('PASS inventory receipt form requires supplier, approved product, dates, units and a source reference');
+
+  let applicationSubmitted = 0;
+  function ApplyActionHarness() {
+    const [values, setValues] = useState(emptyInventoryForm);
+    return h(InventoryActionForm, { action: 'application', form: values, lookups: inventoryLookups,
+      tasks: [{ id: 'task-1', title: 'Apply approved soil care', farmId: inventoryLookups.farms[0]!.id,
+        treeId, data: { recommendationId: 'recommendation-1' } }], tasksLoading: false, tasksFailure: '',
+      pending: false, failure: '', batch: { unit: 'g', approvedUseCodes: ['SOIL-CARE'] },
+      onChange: (key: string, value: string) => setValues((current: typeof emptyInventoryForm) => ({ ...current, [key]: value })),
+      onSubmit: () => { applicationSubmitted++; }, onCancel() {} });
+  }
+  const applicationForm = await mount(ApplyActionHarness, {}, false, true);
+  const applyButton = applicationForm.host.querySelector('[data-testid="button-save-inventory-action"]') as HTMLButtonElement;
+  assert.equal(applyButton.disabled, true, 'application requires an assigned task with a linked recommendation');
+  await setValue(applicationForm.host, '[data-testid="select-inventory-task"]', 'task-1');
+  await setValue(applicationForm.host, '[data-testid="select-inventory-use"]', 'SOIL-CARE');
+  await setValue(applicationForm.host, '[data-testid="input-inventory-apply-units"]', '100');
+  await setValue(applicationForm.host, '[data-testid="input-inventory-action-reason"]', 'Applied the approved quantity.');
+  await setValue(applicationForm.host, '[data-testid="input-inventory-action-evidence"]', 'FIELD-REF-01');
+  assert.equal(applyButton.disabled, false);
+  await click(applyButton);
+  assert.equal(applicationSubmitted, 1);
+  await applicationForm.close();
+  console.log('PASS inventory application form blocks missing task, use, quantity and evidence');
 
   const comparison = await mount(TreeDetailPage, {}, false, true);
   assert.equal(comparison.host.querySelectorAll('[data-testid^="card-scheme-"]').length, 3);

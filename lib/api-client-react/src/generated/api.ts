@@ -61,6 +61,9 @@ import type {
   GiftOrderInput,
   GiftPaymentSession,
   GiftRedemption,
+  HarvestAllocationInput,
+  HarvestAllocationPage,
+  HarvestAllocationResult,
   HarvestLookups,
   HarvestLotCorrectionInput,
   HarvestLotDetailResponse,
@@ -80,12 +83,14 @@ import type {
   InventoryLookups,
   ListAccessAuditParams,
   ListAccessUsersParams,
+  ListHarvestAllocationsParams,
   ListHarvestLotsParams,
   ListInventoryBatchesParams,
   ListNotificationsParams,
   ListPublicTreesParams,
   ListRecordsParams,
   ListSupportCasesParams,
+  ListTaskAssigneesParams,
   ManagedFarm,
   ManagedFarmList,
   ManagedScheme,
@@ -115,6 +120,7 @@ import type {
   SupportCaseInput,
   SupportCasePage,
   SupportMessageInput,
+  TaskAssigneeList,
   Tree,
   TreeDetail,
   TreeEditorInput,
@@ -6139,6 +6145,108 @@ export function useGetWorkspaceSummary<TData = Awaited<ReturnType<typeof getWork
 
 
 
+export const getListTaskAssigneesUrl = (params: ListTaskAssigneesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspace/task-assignees?${stringifiedParams}` : `/api/v1/workspace/task-assignees`
+}
+
+export const listTaskAssignees = async (params: ListTaskAssigneesParams, options?: Parameters<typeof customFetch>[1]): Promise<TaskAssigneeList> => {
+
+  return customFetch<TaskAssigneeList>(getListTaskAssigneesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTaskAssigneesQueryKey = (params?: ListTaskAssigneesParams,) => {
+    return [
+    `/api/v1/workspace/task-assignees`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListTaskAssigneesQueryOptions = <TData = Awaited<ReturnType<typeof listTaskAssignees>>, TError = ErrorType<FailureResponse>>(params: ListTaskAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaskAssigneesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskAssignees>>> = ({ signal }) => listTaskAssignees(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTaskAssigneesQueryResult = NonNullable<Awaited<ReturnType<typeof listTaskAssignees>>>
+export type ListTaskAssigneesQueryError = ErrorType<FailureResponse>
+
+
+export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListTaskAssigneesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListTaskAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListTaskAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListTaskAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTaskAssigneesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListHarvestLookupsUrl = () => {
 
 
@@ -6946,6 +7054,191 @@ export function useGetHarvestSummary<TData = Awaited<ReturnType<typeof getHarves
 
 
 
+
+export const getListHarvestAllocationsUrl = (params?: ListHarvestAllocationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/harvest/allocations?${stringifiedParams}` : `/api/v1/harvest/allocations`
+}
+
+export const listHarvestAllocations = async (params?: ListHarvestAllocationsParams, options?: Parameters<typeof customFetch>[1]): Promise<HarvestAllocationPage> => {
+
+  return customFetch<HarvestAllocationPage>(getListHarvestAllocationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestAllocationsQueryKey = (params?: ListHarvestAllocationsParams,) => {
+    return [
+    `/api/v1/harvest/allocations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListHarvestAllocationsQueryOptions = <TData = Awaited<ReturnType<typeof listHarvestAllocations>>, TError = ErrorType<FailureResponse>>(params?: ListHarvestAllocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestAllocationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvestAllocations>>> = ({ signal }) => listHarvestAllocations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHarvestAllocationsQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvestAllocations>>>
+export type ListHarvestAllocationsQueryError = ErrorType<FailureResponse>
+
+
+export function useListHarvestAllocations<TData = Awaited<ReturnType<typeof listHarvestAllocations>>, TError = ErrorType<FailureResponse>>(
+ params: undefined |  ListHarvestAllocationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestAllocations>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestAllocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestAllocations<TData = Awaited<ReturnType<typeof listHarvestAllocations>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestAllocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestAllocations>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestAllocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestAllocations<TData = Awaited<ReturnType<typeof listHarvestAllocations>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestAllocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListHarvestAllocations<TData = Awaited<ReturnType<typeof listHarvestAllocations>>, TError = ErrorType<FailureResponse>>(
+ params?: ListHarvestAllocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHarvestAllocationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAllocateHarvestLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/allocate`
+}
+
+export const allocateHarvestLot = async (lotId: string,
+    harvestAllocationInput: HarvestAllocationInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestAllocationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestAllocationResult>(getAllocateHarvestLotUrl(lotId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestAllocationInput)
+  }
+);}
+
+
+
+
+
+export const getAllocateHarvestLotMutationKey = () => ['allocateHarvestLot'] as const;
+
+export const getAllocateHarvestLotMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof allocateHarvestLot>>, TError,AllocateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof allocateHarvestLot>>, TError,AllocateHarvestLotMutationVariables, TContext> => {
+
+const mutationKey = getAllocateHarvestLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof allocateHarvestLot>>, AllocateHarvestLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  allocateHarvestLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AllocateHarvestLotMutationResult = NonNullable<Awaited<ReturnType<typeof allocateHarvestLot>>>
+    export type AllocateHarvestLotMutationBody = BodyType<HarvestAllocationInput>
+    export type AllocateHarvestLotMutationError = ErrorType<FailureResponse>
+    export type AllocateHarvestLotMutationVariables = {lotId: string;data: BodyType<HarvestAllocationInput>}
+
+    export const useAllocateHarvestLot = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof allocateHarvestLot>>, TError,AllocateHarvestLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof allocateHarvestLot>>,
+        TError,
+        AllocateHarvestLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAllocateHarvestLotMutationOptions(options), queryClient);
+    }
 
 export const getListInventoryLookupsUrl = () => {
 

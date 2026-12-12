@@ -5,11 +5,13 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { HarvestAllocationRun } from './harvestAllocationRun';
 import type { HarvestLot } from './harvestLot';
 import type { HarvestLotReview } from './harvestLotReview';
 import type { HarvestLotRevision } from './harvestLotRevision';
 
-export type HarvestLotDetail = HarvestLot & {
+export type HarvestLotDetail = HarvestLot & ({
   revisions: HarvestLotRevision[];
   reviews: HarvestLotReview[];
-};
+  allocationRun: HarvestAllocationRun | null;
+});

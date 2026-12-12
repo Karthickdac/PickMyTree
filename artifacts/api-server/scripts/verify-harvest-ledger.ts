@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { and, count, eq } from "drizzle-orm";
-import { db, pool, auditEvents, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords } from "@workspace/db";
+import {
+  db, pool, adoptionApprovals, adoptionOrders, auditEvents, harvestAllocations, harvestAllocationRuns,
+  harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
+} from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
 import workspace from "../src/routes/platform-workspace";
+import account from "../src/routes/platform-account";
 import { PlatformError } from "../src/lib/platform/errors";
+import { operationsReport } from "../src/lib/platform/reports";
 
 // Isolated-schema ledger checks. Nothing is written to the public catalogue,
 // live payment ledger or customer harvest entitlements.
@@ -19,13 +24,18 @@ pool.options.options = `${priorOptions ?? ""} -c search_path=${schema},public`.t
 assert.equal((await pool.query("SELECT current_schema() AS name")).rows[0].name, schema);
 
 const farmId = randomUUID(), otherFarmId = randomUUID(), treeId = randomUUID(), otherTreeId = randomUUID();
+const allocationTreeId = randomUUID(), testOnlyTreeId = randomUUID(), saleTreeId = randomUUID(), sameDayTreeId = randomUUID();
 const people = [
   { key: "operator", role: "harvest-operator", scope: farmId, mfa: true },
   { key: "manager", role: "farm-manager", scope: farmId, mfa: true },
   { key: "second-manager", role: "farm-manager", scope: farmId, mfa: true },
   { key: "no-mfa", role: "farm-manager", scope: farmId, mfa: false },
+  { key: "worker-a", role: "farm-worker", scope: farmId, mfa: true },
+  { key: "worker-b", role: "farm-worker", scope: farmId, mfa: true },
+  { key: "worker-other-farm", role: "farm-worker", scope: otherFarmId, mfa: true },
   { key: "other-farm", role: "harvest-operator", scope: otherFarmId, mfa: true },
   { key: "customer", role: "customer", scope: "", mfa: false },
+  { key: "customer-two", role: "customer", scope: "", mfa: false },
 ].map((person, index) => ({ ...person, id: randomUUID(), subject: `sms|harvest-${schema}-${index}`, phone: `+91900000300${index}` }));
 const person = (key: string) => people.find(item => item.key === key)!;
 
@@ -42,9 +52,10 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", harvest, workspace);
+app.use("/api", harvest, workspace, account);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
+  if (error?.name === "ZodError") console.error(error.issues);
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500)
     .json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
 };
@@ -94,6 +105,10 @@ try {
   await db.insert(workflowRecords).values([
     { id: farmId, module: "farms", title: "Assigned orchard", status: "listed", data: {} },
     { id: treeId, module: "trees", farmId, title: "Mango tree 1", status: "available", data: { treeCode: "PAT-MAN-001" } },
+    { id: allocationTreeId, module: "trees", farmId, title: "Mango tree 3", status: "available", data: { treeCode: "PAT-MAN-003" } },
+    { id: testOnlyTreeId, module: "trees", farmId, title: "Mango tree 4", status: "available", data: { treeCode: "PAT-MAN-004" } },
+    { id: saleTreeId, module: "trees", farmId, title: "Mango tree 5", status: "available", data: { treeCode: "PAT-MAN-005" } },
+    { id: sameDayTreeId, module: "trees", farmId, title: "Mango tree 6", status: "available", data: { treeCode: "PAT-MAN-006" } },
     { id: otherFarmId, module: "farms", title: "Other orchard", status: "listed", data: {} },
     { id: otherTreeId, module: "trees", farmId: otherFarmId, title: "Mango tree 2", status: "available", data: { treeCode: "PAT-MAN-002" } },
   ]);
@@ -114,6 +129,41 @@ try {
   assert.equal(page.total, 1); assert.equal(page.items[0].measurement.retainedGrams, 9000);
   await request(`/v1/harvest/lots/${id}`, "GET", undefined, 404, "other-farm");
   await request("/v1/workspace/harvest/records", "POST", { title: "Bypass", data: {} }, 409);
+  const workerRoster = await request(`/v1/workspace/task-assignees?farmId=${farmId}`, "GET", undefined, 200, "manager");
+  assert.deepEqual(workerRoster.items.map((item: any) => item.id).sort(), [person("worker-a").id, person("worker-b").id].sort());
+  await request(`/v1/workspace/task-assignees?farmId=${farmId}`, "GET", undefined, 403, "worker-a");
+  const taskBody = (assigneeId: string) => ({ title: "Irrigate Mango tree 1", farmId, treeId,
+    data: { farmId, treeId, assigneeId, category: "irrigation", dueDate: "2026-03-17", instructions: "Record the assigned irrigation check." } });
+  await request("/v1/workspace/tasks/records", "POST", taskBody(person("worker-other-farm").id), 400, "manager");
+  const task = await request("/v1/workspace/tasks/records", "POST", taskBody(person("worker-a").id), 201, "manager");
+  let workerTasks = await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-a");
+  assert.equal(workerTasks.total, 1); assert.equal(workerTasks.items[0].assigneeId, undefined);
+  assert.equal(workerTasks.items[0].allowedTransitions.includes("assigned"), false);
+  assert.equal((await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-b")).total, 0);
+  const assigned = await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: task.version, reason: "Assign the checked irrigation task.", status: "assigned",
+  }, 200, "manager");
+  const accepted = await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: assigned.version, reason: "Worker accepted the assigned task.", status: "accepted",
+  }, 200, "worker-a");
+  await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: accepted.version, reason: "Worker cannot rewrite supervisor instructions.", data: { instructions: "Changed instructions." },
+  }, 403, "worker-a");
+  const reassigned = await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: accepted.version, reason: "Reassign task to another farm worker.", data: { assigneeId: person("worker-b").id },
+  }, 200, "manager");
+  assert.equal(reassigned.assigneeId, undefined);
+  workerTasks = await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-a");
+  assert.equal(workerTasks.total, 0);
+  workerTasks = await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-b");
+  assert.equal(workerTasks.total, 1);
+  const started = await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: reassigned.version, reason: "Worker started the assigned field task.", status: "in-progress",
+  }, 200, "worker-b");
+  assert.equal(started.status, "in-progress");
+  const otherFarmTasks = await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-other-farm");
+  assert.equal(otherFarmTasks.total, 0);
+  console.log("PASS field-task assignment validates farm-worker scope, supports safe reassignment and hides unassigned work");
 
   await request(`/v1/harvest/lots/${id}/submit`, "POST", { revision: 1, reason: "Measurement recorded for review." });
   await request(`/v1/harvest/lots/${id}/review`, "POST", { revision: 1, decision: "verified", reason: "Checked scale ticket and grade totals." }, 403, "operator");
@@ -140,6 +190,12 @@ try {
   summary = await request(`/v1/harvest/summary?treeId=${treeId}&season=2026-main`);
   assert.equal(summary.verifiedLotCount, 1); assert.equal(summary.grossGrams, 12000);
   assert.equal(summary.retainedGrams, 11000);
+  const report = await operationsReport({
+    id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
+    grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
+  }, { mode: "live", from: "2026-03-15", to: "2026-03-15" });
+  assert.equal(report.metrics.find(metric => metric.key === "harvest-lots-verified")?.value, 1);
+  assert.equal(report.metrics.find(metric => metric.key === "harvest-retained-grams")?.value, 11000);
   const detail = await request(`/v1/harvest/lots/${id}`);
   assert.equal(detail.item.reviews[1].sequence, 2); assert.equal(detail.item.reviews[1].revision, 2);
   assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(eq(auditEvents.recordId, id), eq(auditEvents.module, "harvest-lots"))))[0]!.n, 6);
@@ -147,6 +203,7 @@ try {
   assert.equal((await db.select({ n: count() }).from(harvestLotReviews).where(eq(harvestLotReviews.lotId, id)))[0]!.n, 2);
   assert.equal((await db.select({ n: count() }).from(harvestLots).where(eq(harvestLots.id, id)))[0]!.n, 1);
   console.log("PASS append-only correction, superseded total removal, monotonic review sequence and corrected-total reconciliation");
+  console.log("PASS date-filtered farm-scoped harvest report uses the current verified revision only");
 
   const rejected = await request("/v1/harvest/lots", "POST", lotInput("LOT-002"), 201);
   await request(`/v1/harvest/lots/${rejected.item.id}/submit`, "POST", { revision: 1, reason: "Submit separate lot for review." }, 200, "manager");
@@ -159,6 +216,131 @@ try {
   await request("/v1/harvest/lots?farmId=" + otherFarmId, "GET", undefined, 200, "other-farm");
   await request("/v1/harvest/lots?farmId=" + otherFarmId, "GET", undefined, 403, "operator");
   console.log("PASS rejection remains outside reconciled totals and farm assignment prevents cross-scope access");
+
+  const schemeConfiguration = (targetTree: string, allocationType: "fixed-quantity" | "harvest-share" | "sale-proceeds", quantity: number | null, sharePercent: number, maxAdopters: number, fulfilmentMethods = ["pickup"]) => ({
+    description: "Verified harvest entitlement", species: "Mango", variety: "Neelum", farmId, treeIds: [targetTree],
+    durationMonths: 12, feePaise: 988800, taxBps: 0, allocationType, quantity,
+    unit: "kg", sharePercent, maxAdopters, enrollmentStart: null, enrollmentEnd: null,
+    season: "2026-main", roundingRule: "down", qualityGrades: "A, B", lossRules: "Measured losses excluded",
+    fulfilmentMethods, deliveryFeePaise: 0, deliveryRegions: "", fulfilmentPolicy: "",
+    inclusions: "", exclusions: "", risks: "", shortfallPolicy: "", cancellationPolicy: "",
+    renewalPolicy: "", agreementVersion: "v1", terms: "Use only actual verified harvest.",
+    legalReviewReference: "REVIEW-2026-01",
+  });
+  async function approvedScheme(targetTree: string, name: string, configuration: ReturnType<typeof schemeConfiguration>) {
+    assert.ok(configuration.treeIds.includes(targetTree));
+    const schemeId = randomUUID(), approvalId = randomUUID();
+    await db.insert(workflowRecords).values({
+      id: schemeId, module: "schemes", title: name, status: "approved",
+      data: { configuration },
+    });
+    await db.insert(adoptionApprovals).values({
+      id: approvalId, recordId: schemeId, sourceVersion: 1, kind: "schemes", decision: "approve",
+      reviewerId: person("second-manager").id, reason: "Isolated verified scheme approval.",
+      evidenceReference: "SCHEME-APPROVAL-01", snapshot: { name, configuration },
+    });
+    return { schemeId, approvalId };
+  }
+  async function paidOrder(targetTree: string, customerKey: string, approvalId: string, mode = "live", fulfilment = "pickup", capacityBps = 5000, activatedAt?: Date) {
+    const customer = person(customerKey), now = new Date("2026-03-15T00:00:00+05:30");
+    const orderId = randomUUID();
+    await db.insert(adoptionOrders).values({
+      id: orderId, customerId: customer.id, treeId: targetTree, approvalId, idempotencyKey: randomUUID(),
+      state: "active", mode, capacityBps, feePaise: 988800, taxPaise: 0, deliveryFeePaise: 0, totalPaise: 988800,
+      fulfilment, customerName: customer.key, verifiedPhone: customer.phone,
+      treeSnapshot: { name: "Verified test tree", treeCode: "PAT-VERIFY-003" },
+      agreement: {
+        id: randomUUID(), schemeId: approvalId, name: "Verified test plan", version: 1,
+        feePaise: 988800, taxBps: 0, deliveryFeePaise: 0, durationMonths: 12,
+        benefit: "Verified measured harvest", fulfilmentMethods: [fulfilment],
+        deliveryRegions: "", fulfilmentPolicy: "Fulfilment is handled separately.",
+        risks: "Yield varies.", shortfallPolicy: "Refer to saved terms.",
+        cancellationPolicy: "Refer to saved terms.", terms: "Test terms.",
+        agreementVersion: "v1", inclusions: "", exclusions: "",
+      },
+      expiresAt: new Date(now.getTime() + 600000), activatedAt: activatedAt ?? new Date(now.getTime() - 86400000),
+      endsAt: new Date(now.getTime() + 365 * 86400000),
+    });
+    return orderId;
+  }
+  async function createVerifiedLot(targetTree: string, code: string, harvestTime?: string) {
+    const createdLot = await request("/v1/harvest/lots", "POST", lotInput(code, {
+      treeId: targetTree, measurement: measurement({ harvestTime: harvestTime ?? null }),
+    }), 201);
+    await request(`/v1/harvest/lots/${createdLot.item.id}/submit`, "POST", { revision: 1, reason: "Submit verified lot for review." }, 200, "operator");
+    await request(`/v1/harvest/lots/${createdLot.item.id}/review`, "POST", { revision: 1, decision: "verified", reason: "Checked measured lot and grade reconciliation." }, 200, "manager");
+    return createdLot.item.id as string;
+  }
+
+  const fixed = await approvedScheme(allocationTreeId, "Fixed harvest box", schemeConfiguration(allocationTreeId, "fixed-quantity", 2, 50, 2));
+  const share = await approvedScheme(allocationTreeId, "Half harvest share", schemeConfiguration(allocationTreeId, "harvest-share", null, 50, 2));
+  const fixedTest = await approvedScheme(testOnlyTreeId, "Test-only fixed plan", schemeConfiguration(testOnlyTreeId, "fixed-quantity", 2, 50, 2));
+  const sale = await approvedScheme(saleTreeId, "Sale proceeds plan", schemeConfiguration(saleTreeId, "sale-proceeds", null, 100, 1, ["sale-settlement"]));
+  const sameDay = await approvedScheme(sameDayTreeId, "Same-day plan", schemeConfiguration(sameDayTreeId, "harvest-share", null, 50, 2));
+  const fixedOrderId = await paidOrder(allocationTreeId, "customer", fixed.approvalId);
+  const shareOrderId = await paidOrder(allocationTreeId, "customer-two", share.approvalId);
+  await paidOrder(testOnlyTreeId, "customer", fixedTest.approvalId, "test");
+  await paidOrder(saleTreeId, "customer", sale.approvalId, "live", "sale-settlement", 10000);
+  await paidOrder(sameDayTreeId, "customer-two", sameDay.approvalId, "live", "pickup", 5000, new Date("2026-03-15T12:00:00+05:30"));
+
+  const allocationLot = await createVerifiedLot(allocationTreeId, "LOT-ALLOC-01");
+  await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Verified paid scheme terms and measured harvest." }, 403, "operator");
+  await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Verified paid scheme terms and measured harvest." }, 403, "no-mfa");
+  const allocation = await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Verified paid scheme terms and measured harvest." }, 201, "second-manager");
+  assert.equal(allocation.eligibleOrderCount, 2); assert.equal(allocation.allocationCount, 2);
+  assert.equal(allocation.allocatedGrams, 6500); assert.equal(allocation.unallocatedGrams, 2500);
+  assert.equal(allocation.items.find((item: any) => item.orderId === fixedOrderId)?.allocatedGrams, 2000);
+  assert.equal(allocation.items.find((item: any) => item.orderId === shareOrderId)?.allocatedGrams, 4500);
+  const replay = await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Retry the same verified harvest allocation." }, 200, "second-manager");
+  assert.equal(replay.runId, allocation.runId); assert.equal(replay.created, false); assert.equal(replay.items.length, 2);
+  await request(`/v1/harvest/lots/${allocationLot}/corrections`, "POST", correction, 409, "manager");
+  const allocationDetail = await request(`/v1/harvest/lots/${allocationLot}`);
+  assert.equal(allocationDetail.item.allocationRun.allocationCount, 2);
+  const allocationsPage = await request(`/v1/harvest/allocations?farmId=${farmId}&treeId=${allocationTreeId}&season=2026-main`, "GET", undefined, 200, "manager");
+  assert.equal(allocationsPage.total, 2);
+  const fixedCustomerDashboard = await request("/v1/me/dashboard", "GET", undefined, 200, "customer");
+  const shareCustomerDashboard = await request("/v1/me/dashboard", "GET", undefined, 200, "customer-two");
+  assert.equal(fixedCustomerDashboard.harvests.length, 1); assert.equal(fixedCustomerDashboard.harvests[0].data.allocatedGrams, 2000);
+  assert.equal(shareCustomerDashboard.harvests.length, 1); assert.equal(shareCustomerDashboard.harvests[0].data.allocatedGrams, 4500);
+  assert.equal((await db.select().from(harvestAllocationRuns).where(eq(harvestAllocationRuns.lotId, allocationLot))).length, 1);
+  assert.equal((await db.select().from(harvestAllocations).where(eq(harvestAllocations.orderId, fixedOrderId)))[0]?.entitlementGrams, 2000);
+  const allocationReport = await operationsReport({
+    id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
+    grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
+  }, { mode: "live", from: "2026-03-15", to: "2026-03-15" });
+  assert.equal(allocationReport.metrics.find(metric => metric.key === "harvest-customer-allocations")?.value, 2);
+  assert.equal(allocationReport.metrics.find(metric => metric.key === "harvest-allocated-grams")?.value, 6500);
+  const testReport = await operationsReport({
+    id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
+    grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
+  }, { mode: "test", from: "2026-03-15", to: "2026-03-15" });
+  assert.equal(testReport.metrics.some(metric => metric.key === "harvest-allocated-grams"), false);
+
+  const nextLot = await createVerifiedLot(allocationTreeId, "LOT-ALLOC-02");
+  const nextAllocation = await request(`/v1/harvest/lots/${nextLot}/allocate`, "POST", { reason: "Allocate the next verified harvest under remaining terms." }, 201, "second-manager");
+  assert.equal(nextAllocation.items.some((item: any) => item.orderId === fixedOrderId), false);
+  assert.equal(nextAllocation.items.find((item: any) => item.orderId === shareOrderId)?.allocatedGrams, 4500);
+  assert.equal(nextAllocation.allocatedGrams, 4500); assert.equal(nextAllocation.unallocatedGrams, 4500);
+  assert.equal((await db.select().from(harvestAllocations).where(eq(harvestAllocations.orderId, fixedOrderId))).reduce((sum, item) => sum + item.allocatedGrams, 0), 2000);
+  console.log("PASS verified-harvest allocation applies exact approved fixed/share terms, whole-gram rounding and fixed entitlement caps");
+  console.log("PASS allocation metrics are harvest-date/farm scoped and never leak into test-mode reports");
+  console.log("PASS allocation run is idempotent, farm-scoped, MFA-protected, correction-locked and visible only in each customer's dashboard");
+
+  const testOnlyLot = await createVerifiedLot(testOnlyTreeId, "LOT-TEST-ONLY");
+  const testOnlyRun = await request(`/v1/harvest/lots/${testOnlyLot}/allocate`, "POST", { reason: "Confirm test-mode orders are excluded from live yield." }, 201, "second-manager");
+  assert.equal(testOnlyRun.eligibleOrderCount, 0); assert.equal(testOnlyRun.allocationCount, 0); assert.equal(testOnlyRun.allocatedGrams, 0);
+  const testOnlyReplay = await request(`/v1/harvest/lots/${testOnlyLot}/allocate`, "POST", { reason: "Retry the test-only harvest processing." }, 200, "second-manager");
+  assert.equal(testOnlyReplay.created, false); assert.equal(testOnlyReplay.runId, testOnlyRun.runId);
+  await request(`/v1/harvest/lots/${testOnlyLot}/corrections`, "POST", correction, 409, "manager");
+  const saleLot = await createVerifiedLot(saleTreeId, "LOT-SALE-SETTLEMENT");
+  await request(`/v1/harvest/lots/${saleLot}/allocate`, "POST", { reason: "Sale proceeds need separate approved settlement rules." }, 409, "second-manager");
+  assert.equal((await db.select().from(harvestAllocationRuns).where(eq(harvestAllocationRuns.lotId, saleLot))).length, 0);
+  const sameDayLot = await createVerifiedLot(sameDayTreeId, "LOT-SAME-DAY-ORDER");
+  await request(`/v1/harvest/lots/${sameDayLot}/allocate`, "POST", { reason: "Same-day order time is ambiguous for a date-only harvest record." }, 409, "second-manager");
+  const timedLot = await createVerifiedLot(sameDayTreeId, "LOT-SAME-DAY-TIMED", "13:00");
+  const timedRun = await request(`/v1/harvest/lots/${timedLot}/allocate`, "POST", { reason: "Use the recorded India-local harvest time to verify the plan window." }, 201, "second-manager");
+  assert.equal(timedRun.eligibleOrderCount, 1); assert.equal(timedRun.allocatedGrams, 4500);
+  console.log("PASS test-mode orders never receive live harvest; sale-settlement and same-day timing ambiguity block allocation");
   console.log("Harvest ledger verification passed in an isolated private schema; no live farm or customer data changed.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Check, ClipboardCheck, FileClock, Lock, Plus, RefreshCw, ShieldCheck, Wheat, X } from 'lucide-react';
 import {
-  getGetHarvestLotQueryKey, getGetHarvestSummaryQueryKey, getListHarvestLotsQueryKey,
-  useCorrectHarvestLot, useCreateHarvestLot, useGetHarvestLot, useGetHarvestSummary,
+  getGetHarvestLotQueryKey, getGetHarvestSummaryQueryKey, getListHarvestAllocationsQueryKey, getListHarvestLotsQueryKey,
+  useAllocateHarvestLot, useCorrectHarvestLot, useCreateHarvestLot, useGetHarvestLot, useGetHarvestSummary,
+  useListHarvestAllocations,
   useListHarvestLookups, useListHarvestLots, useReviewHarvestLot, useSubmitHarvestLot,
-  useUpdateHarvestLot, type HarvestLotDetail, type HarvestLotInput, type HarvestLotReviewInputDecision, type HarvestLotState,
+  useUpdateHarvestLot, type HarvestAllocation, type HarvestLotDetail, type HarvestLotInput, type HarvestLotReviewInputDecision, type HarvestLotState,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppHeading } from '@/components/app-shell';
@@ -30,6 +31,9 @@ export function HarvestLedgerPage() {
   const [selectedId, setSelectedId] = useState('');
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [reviewReason, setReviewReason] = useState('');
+  const [allocationReason, setAllocationReason] = useState('');
+  const [allocationMessage, setAllocationMessage] = useState('');
+  const [allocationOpen, setAllocationOpen] = useState(false);
   const [failure, setFailure] = useState('');
   const lookups = useListHarvestLookups();
   const listParams = useMemo(() => ({
@@ -42,6 +46,11 @@ export function HarvestLedgerPage() {
   const lots = useListHarvestLots(listParams);
   const detail = useGetHarvestLot(selectedId, { query: { enabled: Boolean(selectedId) } });
   const current = detail.data?.item;
+  const allocationParams = useMemo(() => ({
+    ...(current ? { farmId: current.farmId, treeId: current.treeId, season: current.season } : {}),
+    page: 1,
+  }), [current?.farmId, current?.treeId, current?.season]);
+  const allocations = useListHarvestAllocations(allocationParams, { query: { enabled: Boolean(current) } });
   const summaryTreeId = current?.treeId ?? treeId;
   const summarySeason = current?.season ?? season.trim();
   const summary = useGetHarvestSummary(
@@ -54,7 +63,8 @@ export function HarvestLedgerPage() {
   const submitLot = useSubmitHarvestLot();
   const reviewLot = useReviewHarvestLot();
   const correctLot = useCorrectHarvestLot();
-  const pending = createLot.isPending || updateLot.isPending || submitLot.isPending || reviewLot.isPending || correctLot.isPending;
+  const allocateLot = useAllocateHarvestLot();
+  const pending = createLot.isPending || updateLot.isPending || submitLot.isPending || reviewLot.isPending || correctLot.isPending || allocateLot.isPending;
   const selectedFarm = lookups.data?.farms.find(farm => farm.id === farmId);
   const selectedTree = selectedFarm?.trees.find(tree => tree.id === treeId);
   const canCreate = Boolean(lookups.data?.canCreate && lookups.data.farms.length);
@@ -64,6 +74,7 @@ export function HarvestLedgerPage() {
 
   function refresh(lotId?: string, tree?: string, seasonValue?: string) {
     void queryClient.invalidateQueries({ queryKey: getListHarvestLotsQueryKey(listParams) });
+    void queryClient.invalidateQueries({ queryKey: getListHarvestAllocationsQueryKey(allocationParams) });
     if (lotId) void queryClient.invalidateQueries({ queryKey: getGetHarvestLotQueryKey(lotId) });
     const totalTree = tree ?? summaryTreeId;
     const totalSeason = seasonValue ?? summarySeason;
@@ -112,6 +123,18 @@ export function HarvestLedgerPage() {
     });
   }
 
+  function allocateCurrent() {
+    if (!current || allocationReason.trim().length < 10) return;
+    setFailure('');
+    allocateLot.mutate({ lotId: current.id, data: { reason: allocationReason.trim() } }, {
+      onSuccess: result => {
+        setAllocationReason(''); setAllocationMessage(result.message); setAllocationOpen(false);
+        refresh(result.lotId, result.items[0]?.treeId ?? current.treeId, current.season);
+      },
+      onError: error => setFailure(errorMessage(error)),
+    });
+  }
+
   function selectFarm(value: string) {
     setFarmId(value); setTreeId(''); setSelectedId('');
   }
@@ -130,7 +153,7 @@ export function HarvestLedgerPage() {
       <p className="-mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">Record measured crop by farm, tree and season. Submitted revisions require an independent staff review before they count in reconciled totals.</p>
       <div className="rounded-2xl border border-leaf/30 bg-leaf/5 p-4 text-sm leading-relaxed text-muted-foreground">
         <p className="font-semibold text-emerald">Evidence and customer allocations</p>
-        <p className="mt-1">The source field stores a reference only; it does not upload or verify a document. These verified lots are operational records and do not allocate harvest to customers or settle sale proceeds.</p>
+        <p className="mt-1">The source field stores a reference only; it does not upload or verify a document. A verified lot can be processed once against paid live adoption terms. This records measured gram allocations, not packing, delivery or sale proceeds.</p>
       </div>
       {lookups.data && !canCreate && !canReview && <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
         This ledger is read-only for your current access. Harvest changes require an assigned farm role and recent second-factor verification. <a href="/api/auth/step-up" className="font-semibold text-emerald underline">Verify your second factor</a> or ask an administrator to review your farm access.
@@ -181,14 +204,19 @@ export function HarvestLedgerPage() {
                 </button>)}
                 <p className="pt-2 text-xs text-muted-foreground">{lots.data.total} measured lots · page {lots.data.page}</p>
               </div>
-              <div className="min-h-48 rounded-2xl border border-border bg-background p-4 sm:p-5">
+      <div className="min-h-48 rounded-2xl border border-border bg-background p-4 sm:p-5">
                 {selectedId ? detail.isError ? <ErrorState message={errorMessage(detail.error)} onRetry={() => detail.refetch()} />
                   : detail.isLoading || !current ? <Skeleton className="h-48" />
                     : <LotDetail
                       lot={current} canCreate={canCreate} canReview={canReview} formMode={formMode}
-                      reviewReason={reviewReason} failure={failure} pending={pending}
-                      onReviewReason={setReviewReason} onFormMode={setFormMode} onSubmit={saveForm}
-                      onSubmitLot={submitCurrent} onReview={reviewCurrent} />
+                      reviewReason={reviewReason} allocationReason={allocationReason} allocationMessage={allocationMessage}
+                      allocationOpen={allocationOpen}
+                      allocations={(allocations.data?.items ?? []).filter(item => item.lotId === current.id && item.lotRevision === current.currentRevision)}
+                      allocationError={allocations.isError ? errorMessage(allocations.error) : ''}
+                      failure={failure} pending={pending}
+                      onReviewReason={setReviewReason} onAllocationReason={setAllocationReason} onAllocationOpen={setAllocationOpen}
+                      onFormMode={setFormMode} onSubmit={saveForm} onSubmitLot={submitCurrent} onReview={reviewCurrent}
+                      onAllocate={allocateCurrent} />
                   : <EmptyState icon={<FileClock className="h-6 w-6" />} title="Select a measured lot" body="Revision history and independent review actions appear here." />}
               </div>
             </div>
@@ -208,12 +236,17 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function LotDetail({
-  lot, canCreate, canReview, formMode, reviewReason, failure, pending,
-  onReviewReason, onFormMode, onSubmit, onSubmitLot, onReview,
+  lot, canCreate, canReview, formMode, reviewReason, allocationReason, allocationMessage, allocationOpen,
+  allocations, allocationError, failure, pending,
+  onReviewReason, onAllocationReason, onAllocationOpen, onFormMode, onSubmit, onSubmitLot, onReview, onAllocate,
 }: {
-  lot: HarvestLotDetail; canCreate: boolean; canReview: boolean; formMode: FormMode; reviewReason: string; failure: string; pending: boolean;
-  onReviewReason: (value: string) => void; onFormMode: (value: FormMode) => void;
-  onSubmit: (input: HarvestLotInput, reason: string) => void; onSubmitLot: () => void; onReview: (decision: HarvestLotReviewInputDecision) => void;
+  lot: HarvestLotDetail; canCreate: boolean; canReview: boolean; formMode: FormMode; reviewReason: string;
+  allocationReason: string; allocationMessage: string; allocationOpen: boolean; allocations: HarvestAllocation[];
+  allocationError: string; failure: string; pending: boolean;
+  onReviewReason: (value: string) => void; onAllocationReason: (value: string) => void; onAllocationOpen: (value: boolean) => void;
+  onFormMode: (value: FormMode) => void;
+  onSubmit: (input: HarvestLotInput, reason: string) => void; onSubmitLot: () => void;
+  onReview: (decision: HarvestLotReviewInputDecision) => void; onAllocate: () => void;
 }) {
   if (formMode === 'update' || formMode === 'correction') return <div>
     <h2 className="mb-5 font-display text-2xl text-emerald">{formMode === 'correction' ? 'Append a correction' : 'Revise draft lot'}</h2>
@@ -221,7 +254,7 @@ function LotDetail({
   </div>;
   return <div data-testid="panel-harvest-lot-detail">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs uppercase tracking-widest text-muted-foreground">Lot · {lot.currentRevision} revision{lot.currentRevision === 1 ? '' : 's'}</p><h2 className="mt-1 font-display text-2xl text-emerald">{lot.lotCode}</h2><p className="mt-1 text-sm text-muted-foreground">{lot.treeName} · {lot.treeCode} · {lot.farmName}</p><p className="text-sm text-muted-foreground">{lot.season} · harvested {formatDate(lot.harvestDate)}</p></div>
+     <div><p className="text-xs uppercase tracking-widest text-muted-foreground">Lot · {lot.currentRevision} revision{lot.currentRevision === 1 ? '' : 's'}</p><h2 className="mt-1 font-display text-2xl text-emerald">{lot.lotCode}</h2><p className="mt-1 text-sm text-muted-foreground">{lot.treeName} · {lot.treeCode} · {lot.farmName}</p><p className="text-sm text-muted-foreground">{lot.season} · harvested {formatDate(lot.harvestDate)}{lot.measurement.harvestTime ? ` · ${lot.measurement.harvestTime} India` : ''}</p></div>
       <StatusPill status={lot.state} />
     </div>
     <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -257,6 +290,53 @@ function LotDetail({
       <Label htmlFor="harvest-submit-reason">Reason for submitting</Label>
       <Input id="harvest-submit-reason" value={reviewReason} onChange={event => onReviewReason(event.target.value)} placeholder="Confirm the lot is ready for review" maxLength={500} className="mt-1.5 bg-background" data-testid="input-harvest-submit-reason" />
     </div>}
+    {lot.state === 'verified' && canReview && !lot.allocationRun && <section className="mt-5 rounded-2xl border border-leaf/40 bg-leaf/5 p-4" data-testid="panel-harvest-allocation">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h3 className="font-semibold text-emerald">Allocate this verified harvest</h3>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">A different MFA-verified reviewer from the recorder, submitter and measurement verifier runs this once using paid, live adoption terms active for the full harvest date. Same-day contract changes block allocation because the lot has no harvest time. Sale-settlement and gift-pool lots stop for their separate recipient or payout setup. Allocation does not record packing or delivery.</p>
+        </div>
+        {!allocationOpen && <button type="button" onClick={() => { onAllocationOpen(true); onAllocationReason(''); }} className={actionClass} data-testid="button-open-harvest-allocation"><ClipboardCheck className="h-4 w-4" />Allocate verified harvest</button>}
+      </div>
+      {allocationOpen && <div className="mt-4 space-y-3">
+        <Label htmlFor="harvest-allocation-reason">Reason for this allocation run</Label>
+        <Input id="harvest-allocation-reason" value={allocationReason} onChange={event => onAllocationReason(event.target.value)} placeholder="Confirm the lot, date and customer terms reviewed" maxLength={1000} className="bg-background" data-testid="input-harvest-allocation-reason" />
+        <p className="text-xs text-muted-foreground">The run is permanent for this verified revision. It applies the purchased whole-gram rounding rules and will not allocate more than the measured retained harvest.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onAllocate} disabled={pending || allocationReason.trim().length < 10} className={actionClass} data-testid="button-confirm-harvest-allocation"><ClipboardCheck className="h-4 w-4" />Confirm allocation</button>
+          <button type="button" onClick={() => onAllocationOpen(false)} disabled={pending} className={secondaryClass}>Cancel</button>
+          <a href="/api/auth/step-up" className="self-center text-sm font-semibold text-emerald underline">Verify second factor</a>
+        </div>
+      </div>}
+    </section>}
+    {lot.allocationRun && <section className="mt-5 rounded-2xl border border-leaf/30 bg-card p-4" data-testid="panel-harvest-allocation-run">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h3 className="font-semibold text-emerald">Customer allocation processed</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Run by {lot.allocationRun.createdByName} · {new Date(lot.allocationRun.createdAt).toLocaleString('en-IN')} · {lot.allocationRun.reason}</p>
+        </div>
+        <StatusPill status="processed" />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <SmallMetric label="Eligible paid orders" value={String(lot.allocationRun.eligibleOrderCount)} />
+        <SmallMetric label="Customer allocations" value={String(lot.allocationRun.allocationCount)} />
+        <SmallMetric label="Allocated" value={formatKg(lot.allocationRun.allocatedGrams)} />
+        <SmallMetric label="Still unallocated" value={formatKg(lot.allocationRun.unallocatedGrams)} />
+      </div>
+      <p className="mt-3 rounded-xl bg-secondary/50 p-3 text-sm text-emerald">{allocationMessage || (
+        lot.allocationRun.eligibleOrderCount === 0
+          ? 'No paid live adoption was active on this harvest date; the measured lot remains unallocated.'
+          : lot.allocationRun.allocationCount === 0
+            ? 'No further quantity was allocated because eligible fixed entitlements were already fulfilled.'
+            : 'Measured yield was allocated using each saved purchase scheme.'
+      )}</p>
+      {allocationError ? <p role="alert" className="mt-3 text-sm text-destructive">{allocationError}</p>
+        : allocations.length ? <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+          {allocations.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+            <span><strong className="text-emerald">{item.customerName}</strong> · {item.schemeName} v{item.schemeVersion} · {item.fulfilment}</span>
+            <span className="font-semibold">{formatKg(item.allocatedGrams)}</span>
+          </li>)}
+        </ul> : <p className="mt-3 text-sm text-muted-foreground">No customer allocation rows were created in this run. Review the recorded reason and resolve the eligibility or entitlement issue through the operations process.</p>}
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">This ledger records entitlement quantities only. It does not confirm packing, dispatch, customer receipt or a cash settlement.</p>
+    </section>}
     {(lot.state === 'verified' || lot.state === 'rejected') && canCreate && <div className="mt-5">
       <button type="button" onClick={() => onFormMode('correction')} className={secondaryClass} data-testid="button-correct-harvest"><RefreshCw className="h-4 w-4" />Append correction</button>
     </div>}

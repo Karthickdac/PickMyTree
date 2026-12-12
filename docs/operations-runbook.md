@@ -51,8 +51,53 @@ rejected lot can only be changed through a reasoned correction, which creates a
 new revision and sends it through independent review again. The summary uses
 only each lot's current verified revision; rejected, submitted and superseded
 measurements are excluded. These totals are operational farm records only:
-they do not reserve, allocate or settle customer harvest. C12 owns those
-customer fulfilment and proceeds ledgers. Never enter invented field weights.
+they are not proof of a physical harvest. Never enter invented field weights.
+
+When a verified harvest is available, a farm-scoped MFA reviewer who did not
+record, submit or verify that revision can run **Allocate verified harvest**
+once. The system uses paid live adoption orders active at the recorded India-local
+harvest time when supplied. Without a time, orders must cover the full recorded
+date; a same-day start or end blocks allocation. The system preserves the exact
+approved scheme version and gram-rounding rule, and caps fixed-quantity plans
+across lots. Test-mode orders never receive allocations. The run is immutable; a
+later source correction requires an approved remedy first. Gift-pool and
+sale-settlement trees are blocked until their recipient-level or realized-sale/
+payout workflows are ready. A saved allocation is an entitlement quantity only;
+it does not mean the crop was packed, dispatched, received or sold.
+
+## Product and stock batches
+
+Create product records in `/workspace/products` with accurate manufacturer,
+composition, approved-use text, explicit approved-use codes, pack/unit, storage
+and safety-document reference. An administrator must approve the product before
+the inventory ledger will offer it. A code such as `SOIL-CARE` is an identifier,
+not a safety claim or permission to prescribe. Do not enter a product or use
+code without its real approval source.
+
+At `/workspace/batches`, a farm-scoped manager can receive a supplier batch
+using its supplier number, source reference, date, expiry, unit and integer
+quantity. Every receipt starts quarantined. A different authorized manager
+must review and release it; an expired batch cannot be released. Stock increases
+must be recorded as a new receipt. A reasoned negative adjustment records a
+verified stock loss, and a recall blocks further applications. These actions
+append movements; they do not rewrite the receipt history.
+
+An application is available only for released, unexpired stock and an
+in-progress farm task explicitly linked to a currently approved expert
+recommendation. Product, farm, tree, approved-use code and unit must all match,
+and cumulative applications cannot exceed the recommendation's exact quantity
+or batch balance. A farm worker may apply only on their assigned task.
+Idempotency keys prevent a retry from deducting stock twice. Application
+evidence remains a reference only; the system does not upload or inspect a
+safety label, invoice or field photograph. This stock ledger does not create
+customer-funded care or replace Nourish consent and payment controls.
+
+Field tasks should be assigned from the farm, tree and authorized-worker lists.
+The server requires a farm-worker role grant for that exact farm, and task access
+changes immediately on reassignment. Workers can accept and progress assigned
+work but cannot rewrite supervisor instructions. Evidence upload and independent
+completion review are not enabled yet; do not record a task as completed by
+adding an evidence reference to its draft.
 
 ## Listings, verification and purchases
 

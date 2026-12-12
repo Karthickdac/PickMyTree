@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
 import { and, eq, desc, inArray } from "drizzle-orm";
 import {
-  db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, customerNotifications,
+  db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, customerNotifications, harvestAllocations,
   giftOrders, giftCertificates, supportCases, supportMessages,
 } from "@workspace/db";
 import { GetMeResponse, UpdateProfileBody, UpdateProfileResponse, GetCustomerDashboardResponse, GetPhoneAuthConfigResponse, GetMyDataExportResponse } from "@workspace/api-zod";
@@ -157,6 +157,7 @@ router.get("/v1/me/dashboard", identify, async (req, res): Promise<void> => {
   const records = await db.select().from(workflowRecords).where(eq(workflowRecords.customerId, a.id));
   const list = (module: string) => records.filter(r => r.module === module).map(r => ({ id: r.id, title: r.title, status: r.status, version: r.version, createdAt: r.createdAt.toISOString(), data: r.data }));
   const saved = await db.select().from(adoptionOrders).where(eq(adoptionOrders.customerId, a.id)).orderBy(desc(adoptionOrders.createdAt));
+  const harvestRows = await db.select().from(harvestAllocations).where(eq(harvestAllocations.customerId, a.id)).orderBy(desc(harvestAllocations.createdAt));
   const inbox = await db.select().from(customerNotifications).where(eq(customerNotifications.userId, a.id)).orderBy(desc(customerNotifications.createdAt)).limit(10);
   const orders = saved.map(o => { const d = orderDTO(o); return {
     id: o.id, title: `${d.schemeName} · ${d.treeName}`, status: d.status, version: d.schemeVersion,
@@ -164,7 +165,23 @@ router.get("/v1/me/dashboard", identify, async (req, res): Promise<void> => {
       totalPaise: d.totalPaise, fulfilment: d.fulfilment, paymentMode: o.mode === "test" ? "Non-live" : "Live",
       receipt: `/adoption-orders/${o.id}`, ...(d.status === "active" ? { passport: `/portal/trees/${o.id}` } : {}), endsAt: d.endsAt, message: d.message },
   }; });
-  res.json(GetCustomerDashboardResponse.parse({ adoptions: orders.filter(o => o.status === "active"), harvests: [], orders,
+  const harvests = harvestRows.map(row => {
+    const scheme = row.schemeSnapshot, harvest = row.harvestSnapshot;
+    const schemeName = String(scheme.name ?? "Adoption plan"), treeName = String(harvest.treeName ?? "Your tree");
+    return {
+      id: row.id, title: `${schemeName} · ${treeName}`, status: row.status,
+      version: Number(scheme.version ?? 1), createdAt: row.createdAt.toISOString(),
+      data: {
+        lotCode: String(harvest.lotCode ?? ""), harvestDate: String(harvest.harvestDate ?? ""),
+        harvestTime: harvest.harvestTime ? String(harvest.harvestTime) : null,
+        season: row.season, treeName, treeCode: String(harvest.treeCode ?? ""),
+        schemeName, schemeVersion: Number(scheme.version ?? 1), allocatedGrams: row.allocatedGrams,
+        fulfilment: row.fulfilment, deliveryStatus: "Not recorded yet",
+        message: "This quantity comes from an independently verified harvest lot. Packing and delivery are not yet recorded.",
+      },
+    };
+  });
+  res.json(GetCustomerDashboardResponse.parse({ adoptions: orders.filter(o => o.status === "active"), harvests, orders,
     notifications: inbox.map(n => { const d = notificationDTO(n, a.profile.language); return { id: d.id, title: d.title, status: d.readAt ? "read" : "unread", version: 1, createdAt: d.createdAt, data: { body: d.body, href: d.href } }; }),
     tickets: list("tickets") }));
 });

@@ -1,5 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
-import { db, workflowRecords, auditEvents, platformUsers, type WorkflowRecord } from "@workspace/db";
+import { and, eq, or, sql } from "drizzle-orm";
+import { db, workflowRecords, auditEvents, platformUsers, roleGrants, type WorkflowRecord } from "@workspace/db";
 import { type Actor, can, isAdmin, PlatformError, requireMfa } from "./access";
 import { type ModuleDefinition } from "./modules";
 
@@ -86,6 +86,14 @@ export async function ensureReferences(a: Actor, m: ModuleDefinition, data: Reco
   if (typeof data.assigneeId === "string") {
     const [person] = await db.select({ id: platformUsers.id }).from(platformUsers).where(eq(platformUsers.id, data.assigneeId));
     if (!person) throw new PlatformError(400, "Assigned worker does not exist.");
+    if (m.key === "tasks") {
+      if (!farmId) throw new PlatformError(400, "Choose a farm before assigning this task.");
+      const [assignment] = await db.select({ id: roleGrants.id }).from(roleGrants).where(and(
+        eq(roleGrants.userId, person.id), eq(roleGrants.role, "farm-worker"),
+        or(eq(roleGrants.scope, farmId), eq(roleGrants.scope, "*")),
+      ));
+      if (!assignment) throw new PlatformError(400, "Assign tasks only to a farm worker authorized for this farm.");
+    }
     assigneeId = person.id;
   }
   return { farmId, treeId, assigneeId };

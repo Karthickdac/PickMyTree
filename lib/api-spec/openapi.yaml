@@ -808,6 +808,19 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkspaceSummary" }
+  /v1/workspace/task-assignees:
+    get:
+      operationId: listTaskAssignees
+      parameters:
+        - { in: query, name: farmId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Farm-scoped staff directory for authorized task managers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskAssigneeList" }
+        "403":
+          $ref: "#/components/responses/Failure"
   /v1/harvest/lookups:
     get:
       operationId: listHarvestLookups
@@ -958,6 +971,47 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/HarvestSummary" }
         "403":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/allocations:
+    get:
+      operationId: listHarvestAllocations
+      parameters:
+        - { in: query, name: farmId, schema: { type: string, format: uuid } }
+        - { in: query, name: treeId, schema: { type: string, format: uuid } }
+        - { in: query, name: season, schema: { type: string, minLength: 4, maxLength: 32 } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Farm-scoped actual harvest allocations from paid live adoption orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestAllocationPage" }
+        "403":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/allocate:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: allocateHarvestLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestAllocationInput" }
+      responses:
+        "200":
+          description: Existing idempotent allocation result for this verified revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestAllocationResult" }
+        "201":
+          description: Actual measured harvest allocated to eligible paid live adoption orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestAllocationResult" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
           $ref: "#/components/responses/Failure"
   /v1/inventory/lookups:
     get:
@@ -1338,7 +1392,7 @@ components:
         group: { type: string }
         label: { type: string }
         value: { type: ["number", "null"] }
-        unit: { type: string, enum: [count, paise, percent, hours] }
+        unit: { type: string, enum: [count, paise, percent, hours, grams] }
         definition: { type: string }
     OperationsReport:
       type: object
@@ -2160,6 +2214,17 @@ components:
         canCreate: { type: boolean }
         fields: { type: array, items: { $ref: "#/components/schemas/Field" } }
         statuses: { type: array, items: { type: string } }
+    TaskAssignee:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+    TaskAssigneeList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TaskAssignee" } }
     PlatformRecord:
       type: object
       required: [id, title, status, version, createdAt, data]
@@ -2234,6 +2299,7 @@ components:
         measurementMethod: { type: string, enum: [calibrated-scale, standard-container] }
         methodReference: { type: string, minLength: 3, maxLength: 160 }
         calibrationReference: { type: ["string", "null"], maxLength: 160 }
+        harvestTime: { type: ["string", "null"], pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", maxLength: 5 }
         evidenceReference: { type: string, minLength: 3, maxLength: 240 }
         gradeBreakdown: { type: array, items: { $ref: "#/components/schemas/HarvestGrade" }, maxItems: 20 }
         lossBreakdown: { type: array, items: { $ref: "#/components/schemas/HarvestLoss" }, maxItems: 20 }
@@ -2318,10 +2384,11 @@ components:
       allOf:
         - { $ref: "#/components/schemas/HarvestLot" }
         - type: object
-          required: [revisions, reviews]
+          required: [revisions, reviews, allocationRun]
           properties:
             revisions: { type: array, items: { $ref: "#/components/schemas/HarvestLotRevision" } }
             reviews: { type: array, items: { $ref: "#/components/schemas/HarvestLotReview" } }
+            allocationRun: { oneOf: [{ $ref: "#/components/schemas/HarvestAllocationRun" }, { type: "null" }] }
     HarvestLotDetailResponse:
       type: object
       required: [item]
@@ -2335,6 +2402,76 @@ components:
         total: { type: integer }
         page: { type: integer }
         pageSize: { type: integer }
+    HarvestAllocationInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    HarvestAllocation:
+      type: object
+      required: [id, lotId, lotRevision, lotCode, harvestDate, harvestTime, season, treeId, treeName, treeCode, farmId, farmName, customerName, orderId, approvalId, schemeName, schemeVersion, fulfilment, allocatedGrams, entitlementGrams, previousAllocatedGrams, remainingEntitlementGrams, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        lotId: { type: string, format: uuid }
+        lotRevision: { type: integer }
+        lotCode: { type: string }
+        harvestDate: { type: string, format: date }
+        harvestTime: { type: ["string", "null"], pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", maxLength: 5 }
+        season: { type: string }
+        treeId: { type: string, format: uuid }
+        treeName: { type: string }
+        treeCode: { type: string }
+        farmId: { type: string, format: uuid }
+        farmName: { type: string }
+        customerName: { type: string }
+        orderId: { type: string, format: uuid }
+        approvalId: { type: string, format: uuid }
+        schemeName: { type: string }
+        schemeVersion: { type: integer }
+        fulfilment: { type: string, enum: [pickup, delivery] }
+        allocatedGrams: { type: integer, minimum: 1 }
+        entitlementGrams: { type: ["integer", "null"] }
+        previousAllocatedGrams: { type: integer, minimum: 0 }
+        remainingEntitlementGrams: { type: ["integer", "null"] }
+        status: { type: string, enum: [allocated] }
+        createdAt: { type: string, format: date-time }
+    HarvestAllocationPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/HarvestAllocation" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    HarvestAllocationRun:
+      type: object
+      required: [id, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, allocationCount, reason, createdByName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        lotRevision: { type: integer }
+        retainedGrams: { type: integer }
+        allocatedGrams: { type: integer }
+        unallocatedGrams: { type: integer }
+        eligibleOrderCount: { type: integer }
+        allocationCount: { type: integer }
+        reason: { type: string }
+        createdByName: { type: string }
+        createdAt: { type: string, format: date-time }
+    HarvestAllocationResult:
+      type: object
+      required: [runId, lotId, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, allocationCount, created, message, items]
+      properties:
+        runId: { type: string, format: uuid }
+        lotId: { type: string, format: uuid }
+        lotRevision: { type: integer }
+        retainedGrams: { type: integer }
+        allocatedGrams: { type: integer }
+        unallocatedGrams: { type: integer }
+        eligibleOrderCount: { type: integer }
+        allocationCount: { type: integer }
+        created: { type: boolean }
+        message: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/HarvestAllocation" } }
     HarvestLookups:
       type: object
       required: [farms, canCreate, canReview]
@@ -2474,7 +2611,7 @@ components:
       type: object
       required: [deltaUnits, reason, evidenceReference]
       properties:
-        deltaUnits: { type: integer, minimum: -2000000000, maximum: 2000000000 }
+        deltaUnits: { type: integer, minimum: -2000000000, maximum: -1 }
         reason: { type: string, minLength: 5, maxLength: 1000 }
         evidenceReference: { type: string, minLength: 2, maxLength: 240 }
     InventoryApplicationInput:

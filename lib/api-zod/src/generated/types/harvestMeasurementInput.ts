@@ -37,6 +37,12 @@ export interface HarvestMeasurementInput {
      */
   calibrationReference?: string | null;
   /**
+     * @maxLength 5
+     * @nullable
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  harvestTime?: string | null;
+  /**
      * @minLength 3
      * @maxLength 240
      */

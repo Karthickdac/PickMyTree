@@ -31,6 +31,7 @@ export function HarvestLotForm({ mode, farms, lot, initialFarmId, initialTreeId,
   const [lotCode, setLotCode] = useState(lot?.lotCode ?? '');
   const [season, setSeason] = useState(lot?.season ?? String(new Date().getFullYear()));
   const [harvestDate, setHarvestDate] = useState(lot?.harvestDate ?? new Date().toISOString().slice(0, 10));
+  const [harvestTime, setHarvestTime] = useState(lot?.measurement.harvestTime ?? '');
   const [grossKg, setGrossKg] = useState(kgText(lot?.measurement.grossGrams ?? 0));
   const [retainedKg, setRetainedKg] = useState(kgText(lot?.measurement.retainedGrams ?? 0));
   const [rejectedKg, setRejectedKg] = useState(kgText(lot?.measurement.rejectedGrams ?? 0));
@@ -70,6 +71,7 @@ export function HarvestLotForm({ mode, farms, lot, initialFarmId, initialTreeId,
       grossGrams, retainedGrams, rejectedGrams, measurementMethod,
       methodReference: methodReference.trim(),
       calibrationReference: calibrationReference.trim() || null,
+      harvestTime: harvestTime || null,
       evidenceReference: evidenceReference.trim(),
       gradeBreakdown, lossBreakdown,
     };
@@ -97,7 +99,7 @@ export function HarvestLotForm({ mode, farms, lot, initialFarmId, initialTreeId,
       ) : (
         <div className="rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
           <p className="font-semibold text-emerald">{lot?.lotCode} · {lot?.treeName}</p>
-          <p>{lot?.farmName} · {lot?.season} · {lot?.harvestDate}</p>
+          <p>{lot?.farmName} · {lot?.season} · {lot?.harvestDate}{lot?.measurement.harvestTime ? ` · ${lot.measurement.harvestTime} India` : ''}</p>
           <p className="mt-2">This action adds a new revision. Earlier measurements and reviews remain in the record.</p>
         </div>
       )}
@@ -131,6 +133,7 @@ export function HarvestLotForm({ mode, farms, lot, initialFarmId, initialTreeId,
       </section>
 
       <section className="grid gap-4 rounded-2xl border border-border p-4 sm:grid-cols-2 sm:p-5">
+        <div><Label htmlFor="harvest-time">Harvest time (India)</Label><Input id="harvest-time" type="time" value={harvestTime} onChange={event => setHarvestTime(event.target.value)} className={fieldClass} data-testid="input-harvest-time" /><p className="mt-1 text-xs text-muted-foreground">Optional. Add the local time when a customer plan starts or ends on this date.</p></div>
         <div><Label htmlFor="harvest-method">Measurement method</Label><select id="harvest-method" value={measurementMethod} onChange={event => setMeasurementMethod(event.target.value as HarvestMeasurementInput['measurementMethod'])} className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" data-testid="select-harvest-method">
           <option value="calibrated-scale">Calibrated scale</option><option value="standard-container">Standard container</option>
         </select></div>

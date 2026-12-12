@@ -132,6 +132,7 @@ export const OperationsMetricUnit = {
   paise: 'paise',
   percent: 'percent',
   hours: 'hours',
+  grams: 'grams',
 } as const;
 
 export interface OperationsMetric {
@@ -1530,6 +1531,15 @@ export interface Module {
   statuses: string[];
 }
 
+export interface TaskAssignee {
+  id: string;
+  displayName: string;
+}
+
+export interface TaskAssigneeList {
+  items: TaskAssignee[];
+}
+
 export interface RecordPage {
   items: PlatformRecord[];
   total: number;
@@ -1647,6 +1657,12 @@ export interface HarvestMeasurementInput {
      * @nullable
      */
   calibrationReference?: string | null;
+  /**
+     * @maxLength 5
+     * @nullable
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  harvestTime?: string | null;
   /**
      * @minLength 3
      * @maxLength 240
@@ -1783,10 +1799,24 @@ export interface HarvestLotReview {
   createdAt: string;
 }
 
-export type HarvestLotDetail = HarvestLot & {
+export interface HarvestAllocationRun {
+  id: string;
+  lotRevision: number;
+  retainedGrams: number;
+  allocatedGrams: number;
+  unallocatedGrams: number;
+  eligibleOrderCount: number;
+  allocationCount: number;
+  reason: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export type HarvestLotDetail = HarvestLot & ({
   revisions: HarvestLotRevision[];
   reviews: HarvestLotReview[];
-};
+  allocationRun: HarvestAllocationRun | null;
+});
 
 export interface HarvestLotDetailResponse {
   item: HarvestLotDetail;
@@ -1797,6 +1827,86 @@ export interface HarvestLotPage {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export interface HarvestAllocationInput {
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type HarvestAllocationFulfilment = typeof HarvestAllocationFulfilment[keyof typeof HarvestAllocationFulfilment];
+
+
+export const HarvestAllocationFulfilment = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+} as const;
+
+export type HarvestAllocationStatus = typeof HarvestAllocationStatus[keyof typeof HarvestAllocationStatus];
+
+
+export const HarvestAllocationStatus = {
+  allocated: 'allocated',
+} as const;
+
+export interface HarvestAllocation {
+  id: string;
+  lotId: string;
+  lotRevision: number;
+  lotCode: string;
+  harvestDate: string;
+  /**
+     * @maxLength 5
+     * @nullable
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  harvestTime: string | null;
+  season: string;
+  treeId: string;
+  treeName: string;
+  treeCode: string;
+  farmId: string;
+  farmName: string;
+  customerName: string;
+  orderId: string;
+  approvalId: string;
+  schemeName: string;
+  schemeVersion: number;
+  fulfilment: HarvestAllocationFulfilment;
+  /** @minimum 1 */
+  allocatedGrams: number;
+  /** @nullable */
+  entitlementGrams: number | null;
+  /** @minimum 0 */
+  previousAllocatedGrams: number;
+  /** @nullable */
+  remainingEntitlementGrams: number | null;
+  status: HarvestAllocationStatus;
+  createdAt: string;
+}
+
+export interface HarvestAllocationPage {
+  items: HarvestAllocation[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface HarvestAllocationResult {
+  runId: string;
+  lotId: string;
+  lotRevision: number;
+  retainedGrams: number;
+  allocatedGrams: number;
+  unallocatedGrams: number;
+  eligibleOrderCount: number;
+  allocationCount: number;
+  created: boolean;
+  message: string;
+  items: HarvestAllocation[];
 }
 
 export type HarvestLookupsFarmsItemTreesItem = {
@@ -1972,7 +2082,7 @@ export interface InventoryBatchActionInput {
 export interface InventoryAdjustmentInput {
   /**
      * @minimum -2000000000
-     * @maximum 2000000000
+     * @maximum -1
      */
   deltaUnits: number;
   /**
@@ -2071,6 +2181,10 @@ export const GetOperationsReportMode = {
   live: 'live',
 } as const;
 
+export type ListTaskAssigneesParams = {
+farmId: string;
+};
+
 export type ListHarvestLotsParams = {
 farmId?: string;
 treeId?: string;
@@ -2103,6 +2217,20 @@ treeId: string;
  * @maxLength 32
  */
 season: string;
+};
+
+export type ListHarvestAllocationsParams = {
+farmId?: string;
+treeId?: string;
+/**
+ * @minLength 4
+ * @maxLength 32
+ */
+season?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
 };
 
 export type ListInventoryBatchesParams = {

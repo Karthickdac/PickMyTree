@@ -54,7 +54,7 @@ export const modules: ModuleDefinition[] = [
   ], review, [...farm, "farm-worker"], [...farm, "content-manager"]),
   definition("tasks", "Field tasks", "Assigned work with review, evidence and recorded exceptions.", [...expert, "farm-worker"], [
     f("farmId", "Farm record ID"), f("treeId", "Tree record ID", "text", false),
-    f("assigneeId", "Assigned worker user ID", "text", false),
+    f("assigneeId", "Assigned farm worker", "text", false, undefined, "Choose an active worker authorized for this farm."),
     f("recommendationId", "Approved care recommendation ID", "text", false),
     f("category", "Task type", "select", true, ["inspection", "irrigation", "pruning", "soil care", "pest/disease observation", "harvest preparation", "farm maintenance"]),
     f("dueDate", "Due date", "date"), f("instructions", "Instructions", "textarea"),

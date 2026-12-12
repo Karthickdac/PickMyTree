@@ -3273,7 +3273,7 @@ export const GetOperationsReportResponse = zod.object({
   "group": zod.string(),
   "label": zod.string(),
   "value": zod.number().nullable(),
-  "unit": zod.enum(['count', 'paise', 'percent', 'hours']),
+  "unit": zod.enum(['count', 'paise', 'percent', 'hours', 'grams']),
   "definition": zod.string()
 })),
   "limitations": zod.array(zod.string())
@@ -3338,6 +3338,18 @@ export const GetWorkspaceSummaryResponse = zod.object({
 })
 
 
+export const ListTaskAssigneesQueryParams = zod.object({
+  "farmId": zod.coerce.string().uuid()
+})
+
+export const ListTaskAssigneesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "displayName": zod.string()
+}))
+})
+
+
 export const ListHarvestLookupsResponse = zod.object({
   "farms": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -3382,6 +3394,10 @@ export const listHarvestLotsResponseItemsItemMeasurementMethodReferenceMax = 160
 
 export const listHarvestLotsResponseItemsItemMeasurementCalibrationReferenceMax = 160;
 
+export const listHarvestLotsResponseItemsItemMeasurementHarvestTimeMax = 5;
+
+
+export const listHarvestLotsResponseItemsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMin = 3;
 export const listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -3424,6 +3440,7 @@ export const ListHarvestLotsResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(listHarvestLotsResponseItemsItemMeasurementMethodReferenceMin).max(listHarvestLotsResponseItemsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(listHarvestLotsResponseItemsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(listHarvestLotsResponseItemsItemMeasurementHarvestTimeMax).regex(listHarvestLotsResponseItemsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMin).max(listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(listHarvestLotsResponseItemsItemMeasurementGradeBreakdownItemGradeMax),
@@ -3464,6 +3481,10 @@ export const createHarvestLotBodyMeasurementMethodReferenceMax = 160;
 
 export const createHarvestLotBodyMeasurementCalibrationReferenceMax = 160;
 
+export const createHarvestLotBodyMeasurementHarvestTimeMax = 5;
+
+
+export const createHarvestLotBodyMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const createHarvestLotBodyMeasurementEvidenceReferenceMin = 3;
 export const createHarvestLotBodyMeasurementEvidenceReferenceMax = 240;
 
@@ -3497,6 +3518,7 @@ export const CreateHarvestLotBody = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotBodyMeasurementMethodReferenceMin).max(createHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(createHarvestLotBodyMeasurementHarvestTimeMax).regex(createHarvestLotBodyMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(createHarvestLotBodyMeasurementEvidenceReferenceMin).max(createHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
@@ -3524,6 +3546,10 @@ export const createHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160;
 
 export const createHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const createHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const createHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const createHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const createHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -3555,6 +3581,10 @@ export const createHarvestLotResponseItemTwoRevisionsItemMeasurementMethodRefere
 
 export const createHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const createHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const createHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -3597,6 +3627,7 @@ export const CreateHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(createHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(createHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(createHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(createHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(createHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -3621,6 +3652,7 @@ export const CreateHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(createHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(createHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -3643,7 +3675,19 @@ export const CreateHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -3666,6 +3710,10 @@ export const getHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160;
 
 export const getHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const getHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const getHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const getHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const getHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -3697,6 +3745,10 @@ export const getHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReference
 
 export const getHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const getHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const getHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -3739,6 +3791,7 @@ export const GetHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(getHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(getHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(getHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(getHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(getHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(getHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(getHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -3763,6 +3816,7 @@ export const GetHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(getHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(getHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(getHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -3785,7 +3839,19 @@ export const GetHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -3811,6 +3877,10 @@ export const updateHarvestLotBodyMeasurementMethodReferenceMax = 160;
 
 export const updateHarvestLotBodyMeasurementCalibrationReferenceMax = 160;
 
+export const updateHarvestLotBodyMeasurementHarvestTimeMax = 5;
+
+
+export const updateHarvestLotBodyMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateHarvestLotBodyMeasurementEvidenceReferenceMin = 3;
 export const updateHarvestLotBodyMeasurementEvidenceReferenceMax = 240;
 
@@ -3841,6 +3911,7 @@ export const UpdateHarvestLotBody = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotBodyMeasurementMethodReferenceMin).max(updateHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(updateHarvestLotBodyMeasurementHarvestTimeMax).regex(updateHarvestLotBodyMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(updateHarvestLotBodyMeasurementEvidenceReferenceMin).max(updateHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
@@ -3868,6 +3939,10 @@ export const updateHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160;
 
 export const updateHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const updateHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const updateHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -3899,6 +3974,10 @@ export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementMethodRefere
 
 export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -3941,6 +4020,7 @@ export const UpdateHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(updateHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(updateHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(updateHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -3965,6 +4045,7 @@ export const UpdateHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(updateHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -3987,7 +4068,19 @@ export const UpdateHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -4021,6 +4114,10 @@ export const submitHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160;
 
 export const submitHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const submitHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const submitHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -4052,6 +4149,10 @@ export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementMethodRefere
 
 export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -4094,6 +4195,7 @@ export const SubmitHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(submitHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(submitHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(submitHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(submitHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(submitHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(submitHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -4118,6 +4220,7 @@ export const SubmitHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(submitHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -4140,7 +4243,19 @@ export const SubmitHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -4175,6 +4290,10 @@ export const reviewHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160;
 
 export const reviewHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const reviewHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const reviewHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -4206,6 +4325,10 @@ export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementMethodRefere
 
 export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -4248,6 +4371,7 @@ export const ReviewHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(reviewHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(reviewHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(reviewHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(reviewHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(reviewHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(reviewHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -4272,6 +4396,7 @@ export const ReviewHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -4294,7 +4419,19 @@ export const ReviewHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -4320,6 +4457,10 @@ export const correctHarvestLotBodyMeasurementMethodReferenceMax = 160;
 
 export const correctHarvestLotBodyMeasurementCalibrationReferenceMax = 160;
 
+export const correctHarvestLotBodyMeasurementHarvestTimeMax = 5;
+
+
+export const correctHarvestLotBodyMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const correctHarvestLotBodyMeasurementEvidenceReferenceMin = 3;
 export const correctHarvestLotBodyMeasurementEvidenceReferenceMax = 240;
 
@@ -4350,6 +4491,7 @@ export const CorrectHarvestLotBody = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotBodyMeasurementMethodReferenceMin).max(correctHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(correctHarvestLotBodyMeasurementHarvestTimeMax).regex(correctHarvestLotBodyMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(correctHarvestLotBodyMeasurementEvidenceReferenceMin).max(correctHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
@@ -4377,6 +4519,10 @@ export const correctHarvestLotResponseItemOneMeasurementMethodReferenceMax = 160
 
 export const correctHarvestLotResponseItemOneMeasurementCalibrationReferenceMax = 160;
 
+export const correctHarvestLotResponseItemOneMeasurementHarvestTimeMax = 5;
+
+
+export const correctHarvestLotResponseItemOneMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMin = 3;
 export const correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMax = 240;
 
@@ -4408,6 +4554,10 @@ export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementMethodRefer
 
 export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax = 160;
 
+export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax = 5;
+
+
+export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin = 3;
 export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax = 240;
 
@@ -4450,6 +4600,7 @@ export const CorrectHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(correctHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(correctHarvestLotResponseItemOneMeasurementHarvestTimeMax).regex(correctHarvestLotResponseItemOneMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
@@ -4474,6 +4625,7 @@ export const CorrectHarvestLotResponse = zod.object({
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
+  "harvestTime": zod.string().max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeMax).regex(correctHarvestLotResponseItemTwoRevisionsItemMeasurementHarvestTimeRegExp).nullish(),
   "evidenceReference": zod.string().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
@@ -4496,7 +4648,19 @@ export const CorrectHarvestLotResponse = zod.object({
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "allocationRun": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "reason": zod.string(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
 }))
 })
 
@@ -4527,6 +4691,124 @@ export const GetHarvestSummaryResponse = zod.object({
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestSummaryResponseGradeBreakdownItemGradeMax),
   "grams": zod.number().int().min(1).max(getHarvestSummaryResponseGradeBreakdownItemGramsMax)
+}))
+})
+
+
+export const listHarvestAllocationsQuerySeasonMin = 4;
+export const listHarvestAllocationsQuerySeasonMax = 32;
+
+export const listHarvestAllocationsQueryPageDefault = 1;
+
+
+
+export const ListHarvestAllocationsQueryParams = zod.object({
+  "farmId": zod.coerce.string().uuid().optional(),
+  "treeId": zod.coerce.string().uuid().optional(),
+  "season": zod.coerce.string().min(listHarvestAllocationsQuerySeasonMin).max(listHarvestAllocationsQuerySeasonMax).optional(),
+  "page": zod.coerce.number().int().min(1).default(listHarvestAllocationsQueryPageDefault)
+})
+
+export const listHarvestAllocationsResponseItemsItemHarvestTimeMax = 5;
+
+
+export const listHarvestAllocationsResponseItemsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const listHarvestAllocationsResponseItemsItemPreviousAllocatedGramsMin = 0;
+
+
+
+export const ListHarvestAllocationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(listHarvestAllocationsResponseItemsItemHarvestTimeMax).regex(listHarvestAllocationsResponseItemsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmId": zod.string().uuid(),
+  "farmName": zod.string(),
+  "customerName": zod.string(),
+  "orderId": zod.string().uuid(),
+  "approvalId": zod.string().uuid(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "fulfilment": zod.enum(['pickup', 'delivery']),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(listHarvestAllocationsResponseItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "status": zod.enum(['allocated']),
+  "createdAt": zod.coerce.date()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
+export const AllocateHarvestLotParams = zod.object({
+  "lotId": zod.coerce.string().uuid()
+})
+
+export const allocateHarvestLotBodyReasonMin = 10;
+export const allocateHarvestLotBodyReasonMax = 1000;
+
+
+
+export const AllocateHarvestLotBody = zod.object({
+  "reason": zod.string().min(allocateHarvestLotBodyReasonMin).max(allocateHarvestLotBodyReasonMax)
+})
+
+export const allocateHarvestLotResponseItemsItemHarvestTimeMax = 5;
+
+
+export const allocateHarvestLotResponseItemsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin = 0;
+
+
+
+export const AllocateHarvestLotResponse = zod.object({
+  "runId": zod.string().uuid(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "retainedGrams": zod.number().int(),
+  "allocatedGrams": zod.number().int(),
+  "unallocatedGrams": zod.number().int(),
+  "eligibleOrderCount": zod.number().int(),
+  "allocationCount": zod.number().int(),
+  "created": zod.boolean(),
+  "message": zod.string(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(allocateHarvestLotResponseItemsItemHarvestTimeMax).regex(allocateHarvestLotResponseItemsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmId": zod.string().uuid(),
+  "farmName": zod.string(),
+  "customerName": zod.string(),
+  "orderId": zod.string().uuid(),
+  "approvalId": zod.string().uuid(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.number().int(),
+  "fulfilment": zod.enum(['pickup', 'delivery']),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "status": zod.enum(['allocated']),
+  "createdAt": zod.coerce.date()
 }))
 })
 
@@ -4770,7 +5052,7 @@ export const AdjustInventoryBatchParams = zod.object({
 })
 
 export const adjustInventoryBatchBodyDeltaUnitsMin = -2000000000;
-export const adjustInventoryBatchBodyDeltaUnitsMax = 2000000000;
+export const adjustInventoryBatchBodyDeltaUnitsMax = -1;
 
 export const adjustInventoryBatchBodyReasonMin = 5;
 export const adjustInventoryBatchBodyReasonMax = 1000;

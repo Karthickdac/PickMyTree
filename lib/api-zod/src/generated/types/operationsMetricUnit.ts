@@ -14,4 +14,5 @@ export const OperationsMetricUnit = {
   paise: 'paise',
   percent: 'percent',
   hours: 'hours',
+  grams: 'grams',
 } as const;

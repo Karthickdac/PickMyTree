@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
-import { and, eq, ilike, desc, count, sql } from "drizzle-orm";
-import { db, workflowRecords, auditEvents } from "@workspace/db";
+import { and, eq, ilike, desc, count, inArray, or, sql } from "drizzle-orm";
+import { db, workflowRecords, auditEvents, harvestLots, inventoryBatches, platformUsers, roleGrants } from "@workspace/db";
 import {
   ListWorkspaceModulesResponse, ListRecordsParams, ListRecordsQueryParams, ListRecordsResponse,
   CreateRecordBody, CreateRecordResponse, UpdateRecordParams, UpdateRecordBody, UpdateRecordResponse, GetWorkspaceSummaryResponse,
+  ListTaskAssigneesQueryParams, ListTaskAssigneesResponse,
 } from "@workspace/api-zod";
 import { identify, actor, can, isAdmin, visibleScope, PlatformError, requireMfa } from "../lib/platform/access";
 import { modules, moduleByKey } from "../lib/platform/modules";
@@ -21,14 +22,42 @@ router.get("/v1/workspace/modules", (req, res) => {
 router.get("/v1/workspace/summary", async (req, res): Promise<void> => {
   const a = actor(req), accessible = modules.filter(m => a.grants.some(g => m.roles.includes(g.role)));
   const counts = await Promise.all(accessible.map(async m => {
+    if (m.key === "harvest" || m.key === "batches") {
+      const roles = m.key === "harvest"
+        ? ["administrator", "super-administrator", "farm-manager", "agronomist", "harvest-operator"]
+        : ["administrator", "super-administrator", "farm-manager", "farm-worker", "agronomist"];
+      const ids = [...new Set(a.grants.filter(g => roles.includes(g.role) && g.scope !== "*").map(g => g.scope))];
+      const scope = isAdmin(a) ? sql`true` : ids.length
+        ? inArray(m.key === "harvest" ? harvestLots.farmId : inventoryBatches.farmId, ids)
+        : sql`false`;
+      const [row] = m.key === "harvest"
+        ? await db.select({ n: count() }).from(harvestLots).where(scope)
+        : await db.select({ n: count() }).from(inventoryBatches).where(scope);
+      return { label: m.title, value: row?.n || 0 };
+    }
     const [row] = await db.select({ n: count() }).from(workflowRecords).where(and(eq(workflowRecords.module, m.key), visibleScope(a, m)));
     return { label: m.title, value: row?.n || 0 };
   }));
-  const recent = (await Promise.all(accessible.map(async m => {
+  const recent = (await Promise.all(accessible.filter(m => !["harvest", "batches"].includes(m.key)).map(async m => {
     const rows = await db.select().from(workflowRecords).where(and(eq(workflowRecords.module, m.key), visibleScope(a, m))).orderBy(desc(workflowRecords.createdAt)).limit(3);
     return rows.map(r => presentRecord(a, m, r));
   }))).flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
   res.json(GetWorkspaceSummaryResponse.parse({ counts, recent }));
+});
+router.get("/v1/workspace/task-assignees", async (req, res): Promise<void> => {
+  const a = actor(req), { farmId } = ListTaskAssigneesQueryParams.parse(req.query);
+  if (!can(a, ["administrator", "super-administrator", "farm-manager"], farmId)) {
+    throw new PlatformError(403, "Only authorized farm staff can view the worker roster.");
+  }
+  const [farm] = await db.select().from(workflowRecords).where(and(eq(workflowRecords.id, farmId), eq(workflowRecords.module, "farms")));
+  if (!farm || farm.status === "archived") throw new PlatformError(404, "Active farm not found.");
+  const items = await db.select({ id: platformUsers.id, displayName: platformUsers.displayName })
+    .from(roleGrants).innerJoin(platformUsers, eq(platformUsers.id, roleGrants.userId))
+    .where(and(
+      eq(roleGrants.role, "farm-worker"),
+      or(eq(roleGrants.scope, farmId), eq(roleGrants.scope, "*")),
+    )).orderBy(platformUsers.displayName, platformUsers.id);
+  res.json(ListTaskAssigneesResponse.parse({ items }));
 });
 router.get("/v1/workspace/:module/records", async (req, res): Promise<void> => {
   const { module } = ListRecordsParams.parse(req.params), query = ListRecordsQueryParams.parse(req.query);
@@ -79,14 +108,23 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (before.version !== body.version) throw new PlatformError(409, "This record changed. Reload before saving.");
     const isCustomerOnly = !a.grants.some(g => g.role !== "customer" && m.roles.includes(g.role) && (g.scope === "*" || g.scope === before.farmId));
     if (isCustomerOnly && (body.title !== undefined || body.data !== undefined || body.status !== "reopened" || m.key !== "tickets")) throw new PlatformError(403, "You may reopen your own resolved support case; staff approval is required for other changes.");
+    if (m.key === "tasks" && body.data && !can(a, m.createRoles, before.farmId)) {
+      throw new PlatformError(403, "Assigned workers can update task progress, but only farm staff can change task instructions or assignment.");
+    }
     if (!isCustomerOnly) requireMfa(a);
     if (body.status && !allowedTransitions(a, m, before).includes(body.status)) throw new PlatformError(403, "This transition is not permitted for your role or requires independent review.");
     if ((body.data || body.title) && !recordStateIsEditable(m, before)) throw new PlatformError(409, "Submitted or approved records cannot be silently rewritten. Create a corrected draft.");
     const data = body.data ? validateData(m, { ...before.data, ...body.data }) : before.data;
     // A farm or tree cannot be reassigned through a generic edit.
     if (data.farmId !== before.data.farmId || data.treeId !== before.data.treeId || data.treeCode !== before.data.treeCode) throw new PlatformError(409, "Identity and farm assignment are permanent. A separately approved reassignment is required.");
+    const taskRefs = m.key === "tasks" && body.data
+      ? await ensureReferences(a, m, data, before.farmId, before.treeId) : null;
     if (body.status) await transitionGuard(m, before, body.status, data);
-    const [after] = await tx.update(workflowRecords).set({ data, title: body.title ?? before.title, status: body.status ?? before.status, version: before.version + 1, updatedAt: new Date() })
+    const [after] = await tx.update(workflowRecords).set({
+      data, title: body.title ?? before.title, status: body.status ?? before.status,
+      ...(taskRefs ? { assigneeId: taskRefs.assigneeId } : {}),
+      version: before.version + 1, updatedAt: new Date(),
+    })
       .where(and(eq(workflowRecords.id, before.id), eq(workflowRecords.version, before.version))).returning();
     if (!after) throw new PlatformError(409, "Record changed; reload and retry.");
     await tx.insert(auditEvents).values({ actorId: a.id, action: body.status ? "transitioned" : "draft-updated", module: m.key, recordId: before.id, reason: body.reason,

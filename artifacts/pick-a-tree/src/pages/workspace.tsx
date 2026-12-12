@@ -13,6 +13,7 @@ import { errorMessage, errorStatus, formatDate, humanize, useSeo } from '@/lib/b
 import { SupportDesk } from '@/components/support/support-desk';
 import { useGetMe } from '@workspace/api-client-react';
 import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
+import { InventoryLedgerPage } from '@/components/inventory/inventory-ledger';
 
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
@@ -118,7 +119,7 @@ function ModuleView({ mod }: { mod: Module }) {
                 ))}</div>
               ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />No transitions available to your role, or this step is gated on a later milestone.</p>}
             </div>
-            <button type="button" onClick={() => setEditing(selected)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-emerald" data-testid="button-edit-record"><Pencil className="h-4 w-4" />Edit details</button>
+            {mod.canCreate && <button type="button" onClick={() => setEditing(selected)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-emerald" data-testid="button-edit-record"><Pencil className="h-4 w-4" />Edit details</button>}
           </>)}
         </SheetContent>
       </Sheet>
@@ -143,6 +144,7 @@ export default function WorkspacePage() {
   else if (!key) body = <Overview modules={modules ?? []} />;
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
   else if (key === 'harvest') body = <HarvestLedgerPage />;
+  else if (key === 'batches') body = <InventoryLedgerPage />;
   else body = <ModuleView key={mod.key} mod={mod} />;
   return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>{body}</AppShell>;
 }
