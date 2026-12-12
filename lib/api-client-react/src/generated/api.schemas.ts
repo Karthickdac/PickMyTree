@@ -1540,6 +1540,105 @@ export interface TaskAssigneeList {
   items: TaskAssignee[];
 }
 
+export type TaskEvidenceUploadInputContentType = typeof TaskEvidenceUploadInputContentType[keyof typeof TaskEvidenceUploadInputContentType];
+
+
+export const TaskEvidenceUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface TaskEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: TaskEvidenceUploadInputContentType;
+}
+
+export interface TaskEvidenceUpload {
+  id: string;
+  uploadUrl: string;
+}
+
+export type TaskEvidenceStatus = typeof TaskEvidenceStatus[keyof typeof TaskEvidenceStatus];
+
+
+export const TaskEvidenceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  submitted: 'submitted',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface TaskEvidence {
+  id: string;
+  taskId: string;
+  name: string;
+  status: TaskEvidenceStatus;
+  byteSize: number;
+  createdAt: string;
+  /** @nullable */
+  submissionId?: string | null;
+  /** @nullable */
+  reviewReason?: string | null;
+  ownedByMe: boolean;
+}
+
+export interface TaskEvidenceList {
+  items: TaskEvidence[];
+  canUpload: boolean;
+  canReview: boolean;
+}
+
+export interface TaskEvidenceSubmitInput {
+  /** @minimum 1 */
+  version: number;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  reason: string;
+  /**
+     * @minItems 1
+     * @maxItems 8
+     */
+  evidenceIds: string[];
+}
+
+export type TaskEvidenceReviewInputDecision = typeof TaskEvidenceReviewInputDecision[keyof typeof TaskEvidenceReviewInputDecision];
+
+
+export const TaskEvidenceReviewInputDecision = {
+  approve: 'approve',
+  reject: 'reject',
+} as const;
+
+export interface TaskEvidenceReviewInput {
+  /** @minimum 1 */
+  version: number;
+  submissionId: string;
+  decision: TaskEvidenceReviewInputDecision;
+  /**
+     * @minLength 5
+     * @maxLength 2000
+     */
+  reason: string;
+}
+
+export interface TaskEvidenceActionResponse {
+  task: PlatformRecord;
+  evidence: TaskEvidence[];
+}
+
 export interface RecordPage {
   items: PlatformRecord[];
   total: number;

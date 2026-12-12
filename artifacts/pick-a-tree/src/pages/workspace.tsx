@@ -14,6 +14,7 @@ import { SupportDesk } from '@/components/support/support-desk';
 import { useGetMe } from '@workspace/api-client-react';
 import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
 import { InventoryLedgerPage } from '@/components/inventory/inventory-ledger';
+import { TaskEvidencePanel } from '@/components/field-tasks/task-evidence';
 
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
@@ -109,7 +110,8 @@ function ModuleView({ mod }: { mod: Module }) {
           {selected && (<>
             <SheetHeader><SheetTitle className="pr-6 font-display text-2xl font-normal text-emerald">{selected.title}</SheetTitle></SheetHeader>
             <div className="mt-2 flex flex-wrap items-center gap-3"><StatusPill status={selected.status} /><span className="font-mono text-xs text-muted-foreground">v{selected.version} · {formatDate(selected.createdAt)}</span></div>
-            <div className="mt-6 rounded-2xl border border-border bg-card p-5"><RecordFields record={selected} fields={mod.fields} /></div>
+             <div className="mt-6 rounded-2xl border border-border bg-card p-5"><RecordFields record={selected} fields={mod.key === 'tasks' ? mod.fields.filter(field => field.key !== 'evidenceIds') : mod.fields} /></div>
+             {mod.key === 'tasks' && <TaskEvidencePanel task={selected} />}
             {(selected.farmId || selected.treeId) && <p className="mt-3 break-all font-mono text-[11px] text-muted-foreground">{selected.farmId && `Farm ${selected.farmId}`} {selected.treeId && `· Tree ${selected.treeId}`}</p>}
             <div className="mt-6">
               <p className="eyebrow mb-3 text-muted-foreground">Next steps allowed</p>

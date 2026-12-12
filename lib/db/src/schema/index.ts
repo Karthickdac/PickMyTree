@@ -27,3 +27,4 @@ export * from "./tree-gifts";
 export * from "./harvest-ledger";
 export * from "./harvest-allocations";
 export * from "./inventory-ledger";
+export * from "./field-task-evidence";

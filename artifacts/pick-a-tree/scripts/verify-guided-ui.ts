@@ -108,6 +108,7 @@ try {
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
+  const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
   const { HarvestAllocationList } = await vite.ssrLoadModule('/src/pages/portal.tsx');
   const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
@@ -129,6 +130,35 @@ try {
     await settle();
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
+  const evidenceTaskId = '00000000-0000-4000-8000-000000000201';
+  const evidenceQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  evidenceQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(evidenceTaskId), { items: [], canUpload: true, canReview: false });
+  const evidenceHost = document.createElement('div'); document.body.append(evidenceHost);
+  const evidenceRoot = createRoot(evidenceHost);
+  await act(async () => { evidenceRoot.render(h(QueryClientProvider, { client: evidenceQueryClient }, h(TaskEvidencePanel, {
+    task: { id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 1, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
+  } as never))); });
+  await settle();
+  assert.ok(evidenceHost.textContent?.includes('Add field photos'));
+  await act(() => evidenceRoot.unmount()); evidenceQueryClient.clear(); evidenceHost.remove();
+  const reviewTaskId = '00000000-0000-4000-8000-000000000202';
+  const reviewQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  reviewQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(reviewTaskId), {
+    canUpload: false, canReview: true,
+    items: [{ id: '00000000-0000-4000-8000-000000000203', taskId: reviewTaskId, name: 'Field photo.webp',
+      status: 'submitted', byteSize: 500, createdAt: '2026-03-15T00:00:00.000Z',
+      submissionId: '00000000-0000-4000-8000-000000000204', reviewReason: null, ownedByMe: false }],
+  });
+  const reviewHost = document.createElement('div'); document.body.append(reviewHost);
+  const reviewRoot = createRoot(reviewHost);
+  await act(async () => { reviewRoot.render(h(QueryClientProvider, { client: reviewQueryClient }, h(TaskEvidencePanel, {
+    task: { id: reviewTaskId, title: 'Pruning check', status: 'evidence-submitted', version: 2, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
+  } as never))); });
+  await settle();
+  assert.ok(reviewHost.textContent?.includes('Approve and complete'));
+  assert.ok(reviewHost.textContent?.includes('Return to worker'));
+  await act(() => reviewRoot.unmount()); reviewQueryClient.clear(); reviewHost.remove();
+  console.log('PASS field-task UI shows worker upload and independent reviewer controls only when server permits');
   const props = { data: checkout, plans, schemes: [plan], preferred: offer.schemeId, plansFailed: false, retryPlans() {} };
   let harvested: Record<string, unknown> | null = null;
   const harvestForm = await mount(HarvestLotForm, {

@@ -3350,6 +3350,164 @@ export const ListTaskAssigneesResponse = zod.object({
 })
 
 
+export const RequestTaskEvidenceUploadParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+export const requestTaskEvidenceUploadBodyNameMax = 120;
+
+export const requestTaskEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestTaskEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestTaskEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestTaskEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestTaskEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteTaskEvidenceUploadParams = zod.object({
+  "taskId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const CompleteTaskEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "taskId": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
+  "byteSize": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "submissionId": zod.string().uuid().nullish(),
+  "reviewReason": zod.string().nullish(),
+  "ownedByMe": zod.boolean()
+})
+
+
+export const ListTaskEvidenceParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+export const ListTaskEvidenceResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "taskId": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
+  "byteSize": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "submissionId": zod.string().uuid().nullish(),
+  "reviewReason": zod.string().nullish(),
+  "ownedByMe": zod.boolean()
+})),
+  "canUpload": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+export const SubmitTaskEvidenceParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+
+export const submitTaskEvidenceBodyReasonMin = 5;
+export const submitTaskEvidenceBodyReasonMax = 2000;
+
+export const submitTaskEvidenceBodyEvidenceIdsMax = 8;
+
+
+
+export const SubmitTaskEvidenceBody = zod.object({
+  "version": zod.number().int().min(1),
+  "reason": zod.string().min(submitTaskEvidenceBodyReasonMin).max(submitTaskEvidenceBodyReasonMax),
+  "evidenceIds": zod.array(zod.string().uuid()).min(1).max(submitTaskEvidenceBodyEvidenceIdsMax)
+})
+
+export const SubmitTaskEvidenceResponse = zod.object({
+  "task": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "taskId": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
+  "byteSize": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "submissionId": zod.string().uuid().nullish(),
+  "reviewReason": zod.string().nullish(),
+  "ownedByMe": zod.boolean()
+}))
+})
+
+
+export const ReviewTaskEvidenceParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+
+export const reviewTaskEvidenceBodyReasonMin = 5;
+export const reviewTaskEvidenceBodyReasonMax = 2000;
+
+
+
+export const ReviewTaskEvidenceBody = zod.object({
+  "version": zod.number().int().min(1),
+  "submissionId": zod.string().uuid(),
+  "decision": zod.enum(['approve', 'reject']),
+  "reason": zod.string().min(reviewTaskEvidenceBodyReasonMin).max(reviewTaskEvidenceBodyReasonMax)
+})
+
+export const ReviewTaskEvidenceResponse = zod.object({
+  "task": zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "version": zod.number().int(),
+  "createdAt": zod.string(),
+  "farmId": zod.string().nullish(),
+  "treeId": zod.string().nullish(),
+  "customerId": zod.string().nullish(),
+  "data": zod.record(zod.string(), zod.unknown()),
+  "allowedTransitions": zod.array(zod.string()).optional()
+}),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "taskId": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
+  "byteSize": zod.number().int(),
+  "createdAt": zod.coerce.date(),
+  "submissionId": zod.string().uuid().nullish(),
+  "reviewReason": zod.string().nullish(),
+  "ownedByMe": zod.boolean()
+}))
+})
+
+
+export const DownloadTaskEvidenceParams = zod.object({
+  "taskId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadTaskEvidenceResponse = zod.unknown()
+
+
 export const ListHarvestLookupsResponse = zod.object({
   "farms": zod.array(zod.object({
   "id": zod.string().uuid(),

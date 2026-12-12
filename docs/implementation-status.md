@@ -57,7 +57,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
 | C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
 | C06 Passport/media | `/portal/trees/:adoptionId`; `passport.ts` | Own activated adoption only; masks exact GPS/private documents; current inspection distinct from accepted agreement; only independently reviewed exact-version observations | Private-original evidence upload, provenance moderation UI, physical QR, full media/care/season/harvest timelines; current observation-publishing guard remains closed |
-| C07 Field operations | `/workspace/tasks` document editor | Farm-scoped worker roster and assignment UI; assignments require a farm-scoped worker role; reassignment updates access immediately; workers can progress but not rewrite supervisor instructions; version/audit checks | Evidence-backed completion review, camera/QR, offline drafts/sync/conflicts and device acceptance |
+| C07 Field operations | `/workspace/tasks` with private task-photo upload, submission and reviewer controls | Farm-scoped worker roster and assignment UI; reassignment updates access immediately; image uploads are decoded/re-encoded to strip location metadata; only assigned workers and scoped reviewers can view; task completion requires a different MFA-verified reviewer; reasoned returns and version/audit checks | Physical QR, offline drafts/sync/conflicts, broader mobile/device acceptance, orphan-upload lifecycle controls and real field acceptance |
 | C08 Agronomy | Assessment/recommendation document editors | Scoped drafts and review restrictions; no autonomous prescriptions or pretend purchasing | Dedicated qualified-expert approvals, safety/product/dose/follow-up history and complete staff queue |
 | C09 Optional Nourish | Public explanation; recommendation drafts | Purchasing is deliberately unavailable; no customer charges or hidden deductions | Explicit presentation/view/expiry/approve/decline/payment/application/verification journey, versioned consent and stoppage controls |
 | C10 Products/batches | Product approval workflow; `/workspace/batches`; `inventory-ledger.ts` | Explicit approved-use codes; batches enter quarantine; independent release; append-only receipts, stock-loss adjustments, task/recommendation/product/use-code-linked applications, integer-unit balances, idempotency, expiry/recall blocks and farm scope | Supplier directory/onboarding; private supplier/safety evidence uploads and provenance checks; full optional Nourish consent/commerce lifecycle remains C09; qualified safety/product acceptance and real stock records |
@@ -69,7 +69,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C16 Support/privacy | `/portal/support`, `/workspace/support`, profile privacy requests; `customer-service.ts` | Own/queue separation, private internal notes, idempotent replies, real first-response times, targets/escalation, owners, resolution/reopen/rating, rate-limited own-data JSON export | Private attachments, policy-configurable targets/business hours, approved financial remedies, deletion/retention fulfilment and grievance process |
 | C17 Administration/CMS | `/manage/access`, scoped workspace; `access-management.ts` | Super Admin + recent MFA for grants; no self change; protected owner; immediately effective revocation; permission audit | Complete CMS/settings/access reviews/break-glass governance, DB-level protected-history enforcement and every remaining named admin console |
 | C18 Reports/KPIs | `/manage/reports`; `operations-reports.ts`; workspace counts use harvest/inventory ledgers | Scoped task/support/payment metrics; India-date-filtered current verified harvest weights and live customer-allocation runs/count/grams; inventory receipt/application/loss/recall counts by unit; exact paise and test/live separation; audited contact-free CSV | Packing/delivery KPIs, complete funnels/view analytics, cost/margin, gifting/visits/refunds/renewal KPIs; unavailable data is not represented as zero |
-| C19 Security/reliability | Access middleware, origin/CSRF controls, headers/rate limiting, SDK auth, upload validation and commerce safeguards | Private-schema API permission/concurrency tests; no credentials in responses; customer data isolation | Full security/access review, private upload scanning/lifecycle, external job/outbox delivery controls, alerts and recovery/incident acceptance |
+| C19 Security/reliability | Access middleware, origin/CSRF controls, headers/rate limiting, SDK auth, upload validation and commerce safeguards | Private-schema API permission/concurrency tests; private task photos are re-encoded and served only after task/farm authorization; no credentials in responses; customer data isolation | Full security/access review, broader private-upload scanning/lifecycle, external job/outbox delivery controls, alerts and recovery/incident acceptance |
 | C20 Delivery/acceptance | Generated API contracts, shared type checks, verification scripts, existing public/mobile browser pass | Tests are evidence only for their exercised paths, not full release approval | Full reference journey, signed-in screens, paid sandbox flow, accessibility/load/device/field acceptance, recovery rehearsal, operational training and external deployment handover |
 
 ## Verification evidence
@@ -100,8 +100,10 @@ Software gaps and external dependencies are deliberately distinguished.
   independent review, rejection, append-only corrections, verified-only totals,
   date-filtered reports, scheme-versioned allocations, fixed-quantity caps,
   live/test separation, idempotent allocation runs, customer dashboard ownership
-  and the correction lock. It also tests scoped task assignments, reassignment
-  and worker-only progression. Evidence values are references only; this does not
+  and the correction lock. It also exercises a real signed private task-photo
+  upload, WebP sanitization/serving, denied cross-farm access, invalid-image
+  rejection, task assignment, evidence return and independent approval. Harvest
+  and inventory evidence values remain references only; this does not
   verify a physical harvest, upload proof, pack or deliver produce, or settle sale
   proceeds.
 - `verify-inventory-ledger.ts`: isolated-schema checks cover approved product
@@ -114,7 +116,8 @@ Software gaps and external dependencies are deliberately distinguished.
   non-sensitive draft checks; read-only comparison of all published plans with
   their actual public tree assignments. No orders or payments are created.
 - `pick-a-tree/scripts/verify-guided-ui.ts`: isolated DOM component checks for
-  harvest kilogram-to-gram conversion and reconciliation, required inventory
+  farm-worker task-photo upload/reviewer control visibility, harvest
+  kilogram-to-gram conversion and reconciliation, required inventory
   receipt fields, all-plan comparison,
   cross-tree selection, Next/Back, delivery validation,
   saved-address prefill/selection, consent reset, totals, duplicate-click prevention, payment-intent handoff,

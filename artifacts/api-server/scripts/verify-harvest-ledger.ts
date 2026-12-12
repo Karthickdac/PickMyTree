@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
+import sharp from "sharp";
 import { and, count, eq } from "drizzle-orm";
 import {
-  db, pool, adoptionApprovals, adoptionOrders, auditEvents, harvestAllocations, harvestAllocationRuns,
+  db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, harvestAllocations, harvestAllocationRuns,
   harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
+import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
 import workspace from "../src/routes/platform-workspace";
 import account from "../src/routes/platform-account";
 import { PlatformError } from "../src/lib/platform/errors";
 import { operationsReport } from "../src/lib/platform/reports";
+import { ObjectStorageService } from "../src/lib/objectStorage";
 
 // Isolated-schema ledger checks. Nothing is written to the public catalogue,
 // live payment ledger or customer harvest entitlements.
@@ -52,7 +55,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", harvest, workspace, account);
+app.use("/api", fieldTaskEvidenceRouter, harvest, workspace, account);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   if (error?.name === "ZodError") console.error(error.issues);
@@ -161,6 +164,82 @@ try {
     version: reassigned.version, reason: "Worker started the assigned field task.", status: "in-progress",
   }, 200, "worker-b");
   assert.equal(started.status, "in-progress");
+  await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: started.version, reason: "Completion requires reviewed task photos.", status: "completed",
+  }, 409, "worker-b");
+  await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: started.version, reason: "Evidence references cannot be entered as text.", data: { evidenceIds: "FAKE-REF" },
+  }, 409, "manager");
+  const uploadTaskPhoto = async (name: string) => {
+    const photo = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#12764b" } }).jpeg().toBuffer();
+    const upload = await request(`/v1/workspace/tasks/${task.id}/evidence/uploads`, "POST", {
+      name, size: photo.length, contentType: "image/jpeg",
+    }, 201, "worker-b");
+    const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo });
+    assert(put.ok, "The private signed upload URL must accept the photo.");
+    return request(`/v1/workspace/tasks/${task.id}/evidence/${upload.id}/complete`, "POST", undefined, 200, "worker-b");
+  };
+  const evidenceA = await uploadTaskPhoto("Irrigation check.jpg");
+  assert.equal(evidenceA.status, "ready");
+  const workerEvidenceList = await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 200, "worker-b");
+  assert.equal(workerEvidenceList.canUpload, true);
+  const privatePhoto = await fetch(`${base}/v1/workspace/tasks/${task.id}/evidence/${evidenceA.id}/file`, {
+    headers: { "x-isolated-persona": "worker-b" },
+  });
+  assert.equal(privatePhoto.status, 200);
+  assert.equal(privatePhoto.headers.get("content-type"), "image/webp");
+  assert.equal(privatePhoto.headers.get("cache-control"), "private, no-store");
+  const deniedPhoto = await fetch(`${base}/v1/workspace/tasks/${task.id}/evidence/${evidenceA.id}/file`, {
+    headers: { "x-isolated-persona": "worker-other-farm" },
+  });
+  assert.equal(deniedPhoto.status, 404);
+  const malicious = Buffer.from("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
+  const maliciousUpload = await request(`/v1/workspace/tasks/${task.id}/evidence/uploads`, "POST", {
+    name: "not-a-photo.png", size: malicious.length, contentType: "image/png",
+  }, 201, "worker-b");
+  assert((await fetch(maliciousUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png" }, body: malicious })).ok);
+  await request(`/v1/workspace/tasks/${task.id}/evidence/${maliciousUpload.id}/complete`, "POST", undefined, 400, "worker-b");
+  const submittedA = await request(`/v1/workspace/tasks/${task.id}/evidence`, "POST", {
+    version: started.version, reason: "Completed the irrigation check and recorded the tree condition.",
+    evidenceIds: [evidenceA.id],
+  }, 200, "worker-b");
+  assert.equal(submittedA.task.status, "evidence-submitted");
+  assert.equal(submittedA.evidence[0].status, "submitted");
+  assert.equal(submittedA.evidence[0].ownedByMe, true);
+  assert.equal((await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 200, "manager")).canReview, false);
+  assert.equal((await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 200, "second-manager")).canReview, true);
+  await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
+    version: submittedA.task.version, reason: "Submitted evidence must be reviewed first.", data: { instructions: "Rewrite the instructions." },
+  }, 409, "manager");
+  await request(`/v1/workspace/tasks/${task.id}/evidence/review`, "POST", {
+    version: submittedA.task.version, submissionId: submittedA.evidence[0].submissionId,
+    decision: "approve", reason: "Creator cannot independently approve this work.",
+  }, 403, "manager");
+  const returned = await request(`/v1/workspace/tasks/${task.id}/evidence/review`, "POST", {
+    version: submittedA.task.version, submissionId: submittedA.evidence[0].submissionId,
+    decision: "reject", reason: "The irrigation record needs a clearer photo of the tree base.",
+  }, 200, "second-manager");
+  assert.equal(returned.task.status, "in-progress");
+  assert.equal(returned.evidence[0].status, "rejected");
+  assert.equal(typeof returned.task.data.evidenceIds, "string");
+  assert.equal(returned.task.data.evidenceSubmissionId, undefined);
+  const evidenceB = await uploadTaskPhoto("Irrigation check retake.jpg");
+  const submittedB = await request(`/v1/workspace/tasks/${task.id}/evidence`, "POST", {
+    version: returned.task.version, reason: "Retook the required photo and confirmed the task.",
+    evidenceIds: [evidenceB.id],
+  }, 200, "worker-b");
+  const completedTask = await request(`/v1/workspace/tasks/${task.id}/evidence/review`, "POST", {
+    version: submittedB.task.version, submissionId: submittedB.evidence[0].submissionId,
+    decision: "approve", reason: "The photo confirms the task and required inspection details.",
+  }, 200, "second-manager");
+  assert.equal(completedTask.task.status, "completed");
+  assert.equal(completedTask.evidence[0].status, "approved");
+  const visibleEvidence = await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 200, "worker-b");
+  assert.equal(visibleEvidence.items.length, 3);
+  assert.equal(visibleEvidence.canUpload, false);
+  assert.equal(visibleEvidence.canReview, false);
+  assert.equal((await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 404, "worker-other-farm")).error, "Field task not found.");
+  console.log("PASS real private photo upload/sanitization, farm access, rejection, independent review, and task completion");
   const otherFarmTasks = await request("/v1/workspace/tasks/records", "GET", undefined, 200, "worker-other-farm");
   assert.equal(otherFarmTasks.total, 0);
   console.log("PASS field-task assignment validates farm-worker scope, supports safe reassignment and hides unassigned work");
@@ -344,6 +423,11 @@ try {
   console.log("Harvest ledger verification passed in an isolated private schema; no live farm or customer data changed.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  const uploaded = await db.select({ sourcePath: fieldTaskEvidence.sourcePath, objectPath: fieldTaskEvidence.objectPath }).from(fieldTaskEvidence).catch(() => []);
+  const storage = new ObjectStorageService();
+  for (const path of new Set(uploaded.flatMap(item => [item.sourcePath, item.objectPath].filter((value): value is string => !!value)))) {
+    await storage.getObjectEntityFile(path).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
+  }
   pool.options.options = priorOptions ?? "";
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
   admin.release();

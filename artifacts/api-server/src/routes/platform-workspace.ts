@@ -82,6 +82,9 @@ router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => 
   if (m.key === "harvest") throw new PlatformError(409, "Use the measured harvest ledger to record, submit and independently review harvest lots.");
   if (m.key === "batches") throw new PlatformError(409, "Use the inventory ledger so every receipt, release, application and recall is recorded.");
   staffMutation(a, m);
+  if (m.key === "tasks" && ["evidenceIds", "completionNotes"].some(key => Object.hasOwn(body.data, key))) {
+    throw new PlatformError(409, "Task evidence and completion notes must use the upload, submission and independent review workflow.");
+  }
   const data = validateData(m, body.data);
   if (m.key === "tickets" && data.resolution !== undefined) throw new PlatformError(400, "Resolution is reserved for the support workflow.");
   const refs = await ensureReferences(a, m, data, body.farmId, body.treeId);
@@ -110,6 +113,17 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (isCustomerOnly && (body.title !== undefined || body.data !== undefined || body.status !== "reopened" || m.key !== "tickets")) throw new PlatformError(403, "You may reopen your own resolved support case; staff approval is required for other changes.");
     if (m.key === "tasks" && body.data && !can(a, m.createRoles, before.farmId)) {
       throw new PlatformError(403, "Assigned workers can update task progress, but only farm staff can change task instructions or assignment.");
+    }
+    if (m.key === "tasks" && body.data && ["evidenceIds", "completionNotes"].some(key => Object.hasOwn(body.data!, key))) {
+      throw new PlatformError(409, "Task evidence and completion notes must use the upload, submission and independent review workflow.");
+    }
+    if (m.key === "tasks" && before.status === "evidence-submitted" && (body.data || body.title !== undefined)) {
+      throw new PlatformError(409, "Review submitted task evidence before editing task details.");
+    }
+    if (m.key === "tasks" && body.status && (
+      before.status === "evidence-submitted" || ["evidence-submitted", "reviewed", "completed"].includes(body.status)
+    )) {
+      throw new PlatformError(409, "Evidence submission, review and completion must use the dedicated task evidence workflow.");
     }
     if (!isCustomerOnly) requireMfa(a);
     if (body.status && !allowedTransitions(a, m, before).includes(body.status)) throw new PlatformError(403, "This transition is not permitted for your role or requires independent review.");

@@ -95,9 +95,13 @@ customer-funded care or replace Nourish consent and payment controls.
 Field tasks should be assigned from the farm, tree and authorized-worker lists.
 The server requires a farm-worker role grant for that exact farm, and task access
 changes immediately on reassignment. Workers can accept and progress assigned
-work but cannot rewrite supervisor instructions. Evidence upload and independent
-completion review are not enabled yet; do not record a task as completed by
-adding an evidence reference to its draft.
+work but cannot rewrite supervisor instructions. Workers upload field photos
+through the task panel; the server validates image bytes, removes metadata and
+serves the sanitized photo only to assigned workers and scoped farm reviewers.
+Workers submit the photos with a reason. A different MFA-verified farm reviewer
+must approve or return the submission before completion. Do not manually add
+evidence references or mark a task complete through a draft editor. Offline sync,
+physical QR flows and automated cleanup of abandoned uploads are not enabled.
 
 ## Listings, verification and purchases
 

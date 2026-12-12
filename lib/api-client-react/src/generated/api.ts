@@ -121,6 +121,13 @@ import type {
   SupportCasePage,
   SupportMessageInput,
   TaskAssigneeList,
+  TaskEvidence,
+  TaskEvidenceActionResponse,
+  TaskEvidenceList,
+  TaskEvidenceReviewInput,
+  TaskEvidenceSubmitInput,
+  TaskEvidenceUpload,
+  TaskEvidenceUploadInput,
   Tree,
   TreeDetail,
   TreeEditorInput,
@@ -6235,6 +6242,523 @@ export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskA
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListTaskAssigneesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestTaskEvidenceUploadUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence/uploads`
+}
+
+export const requestTaskEvidenceUpload = async (taskId: string,
+    taskEvidenceUploadInput: TaskEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<TaskEvidenceUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TaskEvidenceUpload>(getRequestTaskEvidenceUploadUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(taskEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestTaskEvidenceUploadMutationKey = () => ['requestTaskEvidenceUpload'] as const;
+
+export const getRequestTaskEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestTaskEvidenceUpload>>, TError,RequestTaskEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestTaskEvidenceUpload>>, TError,RequestTaskEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestTaskEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestTaskEvidenceUpload>>, RequestTaskEvidenceUploadMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  requestTaskEvidenceUpload(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestTaskEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestTaskEvidenceUpload>>>
+    export type RequestTaskEvidenceUploadMutationBody = BodyType<TaskEvidenceUploadInput>
+    export type RequestTaskEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestTaskEvidenceUploadMutationVariables = {taskId: string;data: BodyType<TaskEvidenceUploadInput>}
+
+    export const useRequestTaskEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestTaskEvidenceUpload>>, TError,RequestTaskEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestTaskEvidenceUpload>>,
+        TError,
+        RequestTaskEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestTaskEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteTaskEvidenceUploadUrl = (taskId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence/${evidenceId}/complete`
+}
+
+export const completeTaskEvidenceUpload = async (taskId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<TaskEvidence> => {
+
+  return customFetch<TaskEvidence>(getCompleteTaskEvidenceUploadUrl(taskId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteTaskEvidenceUploadMutationKey = () => ['completeTaskEvidenceUpload'] as const;
+
+export const getCompleteTaskEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeTaskEvidenceUpload>>, TError,CompleteTaskEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeTaskEvidenceUpload>>, TError,CompleteTaskEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteTaskEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeTaskEvidenceUpload>>, CompleteTaskEvidenceUploadMutationVariables> = (props) => {
+          const {taskId,evidenceId} = props ?? {};
+
+          return  completeTaskEvidenceUpload(taskId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteTaskEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeTaskEvidenceUpload>>>
+
+    export type CompleteTaskEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteTaskEvidenceUploadMutationVariables = {taskId: string;evidenceId: string}
+
+    export const useCompleteTaskEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeTaskEvidenceUpload>>, TError,CompleteTaskEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeTaskEvidenceUpload>>,
+        TError,
+        CompleteTaskEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteTaskEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getListTaskEvidenceUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence`
+}
+
+export const listTaskEvidence = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<TaskEvidenceList> => {
+
+  return customFetch<TaskEvidenceList>(getListTaskEvidenceUrl(taskId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTaskEvidenceQueryKey = (taskId: string,) => {
+    return [
+    `/api/v1/workspace/tasks/${taskId}/evidence`
+    ] as const;
+    }
+
+
+export const getListTaskEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof listTaskEvidence>>, TError = ErrorType<unknown>>(taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaskEvidenceQueryKey(taskId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskEvidence>>> = ({ signal }) => listTaskEvidence(taskId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: taskId !== null && taskId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTaskEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof listTaskEvidence>>>
+export type ListTaskEvidenceQueryError = ErrorType<unknown>
+
+
+export function useListTaskEvidence<TData = Awaited<ReturnType<typeof listTaskEvidence>>, TError = ErrorType<unknown>>(
+ taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTaskEvidence<TData = Awaited<ReturnType<typeof listTaskEvidence>>, TError = ErrorType<unknown>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTaskEvidence<TData = Awaited<ReturnType<typeof listTaskEvidence>>, TError = ErrorType<unknown>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListTaskEvidence<TData = Awaited<ReturnType<typeof listTaskEvidence>>, TError = ErrorType<unknown>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTaskEvidenceQueryOptions(taskId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitTaskEvidenceUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence`
+}
+
+export const submitTaskEvidence = async (taskId: string,
+    taskEvidenceSubmitInput: TaskEvidenceSubmitInput, options?: Parameters<typeof customFetch>[1]): Promise<TaskEvidenceActionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TaskEvidenceActionResponse>(getSubmitTaskEvidenceUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(taskEvidenceSubmitInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitTaskEvidenceMutationKey = () => ['submitTaskEvidence'] as const;
+
+export const getSubmitTaskEvidenceMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTaskEvidence>>, TError,SubmitTaskEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitTaskEvidence>>, TError,SubmitTaskEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getSubmitTaskEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitTaskEvidence>>, SubmitTaskEvidenceMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  submitTaskEvidence(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitTaskEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof submitTaskEvidence>>>
+    export type SubmitTaskEvidenceMutationBody = BodyType<TaskEvidenceSubmitInput>
+    export type SubmitTaskEvidenceMutationError = ErrorType<FailureResponse>
+    export type SubmitTaskEvidenceMutationVariables = {taskId: string;data: BodyType<TaskEvidenceSubmitInput>}
+
+    export const useSubmitTaskEvidence = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTaskEvidence>>, TError,SubmitTaskEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitTaskEvidence>>,
+        TError,
+        SubmitTaskEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitTaskEvidenceMutationOptions(options), queryClient);
+    }
+
+export const getReviewTaskEvidenceUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence/review`
+}
+
+export const reviewTaskEvidence = async (taskId: string,
+    taskEvidenceReviewInput: TaskEvidenceReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<TaskEvidenceActionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TaskEvidenceActionResponse>(getReviewTaskEvidenceUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(taskEvidenceReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewTaskEvidenceMutationKey = () => ['reviewTaskEvidence'] as const;
+
+export const getReviewTaskEvidenceMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewTaskEvidence>>, TError,ReviewTaskEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewTaskEvidence>>, TError,ReviewTaskEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getReviewTaskEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewTaskEvidence>>, ReviewTaskEvidenceMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  reviewTaskEvidence(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewTaskEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof reviewTaskEvidence>>>
+    export type ReviewTaskEvidenceMutationBody = BodyType<TaskEvidenceReviewInput>
+    export type ReviewTaskEvidenceMutationError = ErrorType<FailureResponse>
+    export type ReviewTaskEvidenceMutationVariables = {taskId: string;data: BodyType<TaskEvidenceReviewInput>}
+
+    export const useReviewTaskEvidence = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewTaskEvidence>>, TError,ReviewTaskEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewTaskEvidence>>,
+        TError,
+        ReviewTaskEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewTaskEvidenceMutationOptions(options), queryClient);
+    }
+
+export const getDownloadTaskEvidenceUrl = (taskId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/evidence/${evidenceId}/file`
+}
+
+export const downloadTaskEvidence = async (taskId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadTaskEvidenceUrl(taskId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadTaskEvidenceQueryKey = (taskId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/workspace/tasks/${taskId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadTaskEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadTaskEvidence>>, TError = ErrorType<FailureResponse>>(taskId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadTaskEvidenceQueryKey(taskId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadTaskEvidence>>> = ({ signal }) => downloadTaskEvidence(taskId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: taskId !== null && taskId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadTaskEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadTaskEvidence>>>
+export type DownloadTaskEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadTaskEvidence<TData = Awaited<ReturnType<typeof downloadTaskEvidence>>, TError = ErrorType<FailureResponse>>(
+ taskId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadTaskEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadTaskEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadTaskEvidence<TData = Awaited<ReturnType<typeof downloadTaskEvidence>>, TError = ErrorType<FailureResponse>>(
+ taskId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadTaskEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadTaskEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadTaskEvidence<TData = Awaited<ReturnType<typeof downloadTaskEvidence>>, TError = ErrorType<FailureResponse>>(
+ taskId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadTaskEvidence<TData = Awaited<ReturnType<typeof downloadTaskEvidence>>, TError = ErrorType<FailureResponse>>(
+ taskId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadTaskEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadTaskEvidenceQueryOptions(taskId,evidenceId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

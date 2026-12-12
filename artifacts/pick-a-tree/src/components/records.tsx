@@ -123,7 +123,10 @@ function FieldInput({ field, value, onChange, assignees, assigneesLoading, assig
 export function RecordFormDialog({ module, record, open, onOpenChange, titleLabel = 'Title' }: {
   module: Module; record?: PlatformRecord; open: boolean; onOpenChange: (o: boolean) => void; titleLabel?: string;
 }) {
-  const [values, setValues] = useState<Values>(() => initialValues(module.fields, record));
+  const fieldsToEdit = module.key === 'tasks'
+    ? module.fields.filter(field => !['evidenceIds', 'completionNotes'].includes(field.key))
+    : module.fields;
+  const [values, setValues] = useState<Values>(() => initialValues(fieldsToEdit, record));
   const [reason, setReason] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const create = useCreateRecord();
@@ -147,11 +150,11 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
     setErr(null);
     const title = String(values.title).trim();
     if (title.length < 2) return setErr('Title needs at least 2 characters.');
-    const missing = module.fields.find((f) => f.required && f.type !== 'boolean' && String(values[f.key]).trim() === '');
+    const missing = fieldsToEdit.find((f) => f.required && f.type !== 'boolean' && String(values[f.key]).trim() === '');
     if (missing) return setErr(`${missing.label} is required.`);
     const farmId = String(values.farmId).trim(); const treeId = String(values.treeId).trim();
     if ((farmId && !UUID.test(farmId)) || (treeId && !UUID.test(treeId))) return setErr('Farm and tree references must be valid record IDs.');
-    const data = toData(module.fields, values);
+    const data = toData(fieldsToEdit, values);
     const done = () => { invalidate(module.key); toast({ title: record ? 'Record updated' : 'Record created' }); onOpenChange(false); };
     if (record) {
       if (reason.trim().length < 5) return setErr('Please give a reason of at least 5 characters.');
@@ -176,7 +179,7 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
             <Label htmlFor="field-title">{titleLabel}<span className="text-harvest"> *</span></Label>
             <Input id="field-title" value={String(values.title)} onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))} className="bg-background" data-testid="input-title" />
           </div>
-          {module.fields.map((f) => (
+          {fieldsToEdit.map((f) => (
             <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => f.key === 'farmId' && taskFarm
               ? ({ ...v, farmId: val, treeId: '', assigneeId: '' }) : ({ ...v, [f.key]: val }))}
               taskFarm={taskFarm} farmOptions={farmOptions} treeOptions={treeOptions}

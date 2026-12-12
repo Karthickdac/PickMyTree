@@ -41,11 +41,13 @@ export function allowedTransitions(a: Actor, m: ModuleDefinition, r: WorkflowRec
   if (customerCase && !staff) {
     return m.key === "tickets" && r.customerId === a.id ? next.filter(s => s === "reopened") : [];
   }
+  if (m.key === "tasks" && r.status === "evidence-submitted") return [];
   if (m.key === "tasks" && r.assigneeId === a.id && !can(a, m.reviewRoles ?? [], r.farmId)) {
-    return next.filter(s => ["accepted", "in-progress", "evidence-submitted", "blocked", "delayed-by-weather"].includes(s));
+    return next.filter(s => ["accepted", "in-progress", "blocked", "delayed-by-weather"].includes(s));
   }
   if (!staff) return [];
   return next.filter(s => {
+    if (m.key === "tasks" && ["evidence-submitted", "reviewed", "completed"].includes(s)) return false;
     if (["approved", "available", "published", "reviewed", "completed", "resolved", "retention-required"].includes(s)) {
       return can(a, m.reviewRoles ?? [], r.farmId) && (r.createdBy !== a.id || ["tickets", "privacy-requests", "articles", "farms"].includes(m.key));
     }

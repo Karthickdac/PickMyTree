@@ -16,6 +16,7 @@ import operationsReportsRouter from "./operations-reports";
 import treeGiftsRouter from "./tree-gifts";
 import harvestLedgerRouter from "./harvest-ledger";
 import inventoryLedgerRouter from "./inventory-ledger";
+import fieldTaskEvidenceRouter from "./field-task-evidence";
 
 const router: IRouter = Router();
 
@@ -23,6 +24,7 @@ router.use(healthRouter);
 router.use(treeGiftsRouter);
 router.use(harvestLedgerRouter);
 router.use(inventoryLedgerRouter);
+router.use(fieldTaskEvidenceRouter);
 router.use(publicRouter);
 router.use(accountRouter);
 router.use(customerServiceRouter);
