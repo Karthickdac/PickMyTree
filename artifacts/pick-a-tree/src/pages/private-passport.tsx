@@ -61,12 +61,26 @@ export default function PrivatePassportPage() {
           {data.observations.length ? <ol className="mt-4 space-y-3">{data.observations.map(o => <li key={o.id} className="rounded-2xl border border-border bg-card p-5">
             <p className="eyebrow text-leaf">{humanize(o.category)}</p><h3 className="mt-2 font-medium">{o.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{o.description}</p>
             <p className="mt-3 text-xs text-muted-foreground">Captured {formatDate(o.capturedAt)} · Uploaded {formatDate(o.uploadedAt)}</p>
+             {o.photos.length > 0 ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{o.photos.map(photo => <figure key={photo.id} className="overflow-hidden rounded-xl border border-border bg-background">
+               <img src={`/api/v1/me/adoptions/${order.id}/passport/observations/${o.id}/evidence/${photo.id}/file`} alt={`Reviewed field update: ${photo.name}`} className="aspect-square w-full object-cover" loading="lazy" />
+               <figcaption className="truncate px-3 py-2 text-xs text-muted-foreground">{photo.name}</figcaption>
+             </figure>)}</div> : <p className="mt-3 text-xs text-muted-foreground">No approved field photos are attached to this update.</p>}
           </li>)}</ol> : <p className="mt-4 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">No reviewed observations have been recorded during this adoption. Updates appear only after staff review.</p>}
         </section>
         <section><h2 className="font-display text-2xl text-emerald">Recorded milestones</h2>
           <ol className="mt-4 space-y-4 border-l border-border pl-5">{data.timeline.map(e => <li key={e.id}><p className="text-xs text-muted-foreground">{formatDate(e.date)}</p><h3 className="mt-1 font-medium text-emerald">{e.title}</h3><p className="mt-1 text-sm text-muted-foreground">{e.description}</p></li>)}</ol>
         </section>
       </div>
+      <section className="mt-10">
+        <h2 className="font-display text-2xl text-emerald">Verified harvest allocations</h2>
+        {data.harvests.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{data.harvests.map(item => <article key={item.id} className="rounded-2xl border border-border bg-card p-5">
+          <p className="eyebrow text-leaf">{item.season}</p>
+          <p className="mt-2 font-display text-2xl text-emerald">{item.allocatedGrams.toLocaleString()} g</p>
+          <p className="mt-2 text-sm">Measured harvest · {formatDate(item.harvestDate)}{item.harvestTime ? ` · ${item.harvestTime}` : ''}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Lot {item.lotCode} · {humanize(item.fulfilment)} selected</p>
+          <p className="mt-3 text-xs text-muted-foreground">Allocation is recorded. Packing, dispatch and delivery are not yet confirmed.</p>
+        </article>)}</div> : <p className="mt-4 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">No verified harvest allocations have been recorded for this adoption yet.</p>}
+      </section>
     </>}
   </AppShell>;
 }

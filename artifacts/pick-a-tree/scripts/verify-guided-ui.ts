@@ -12,11 +12,66 @@ for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputE
   Object.defineProperty(globalThis, key, { value: key === 'window' ? win : win[key], configurable: true });
 }
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
+Object.defineProperty(globalThis, 'getComputedStyle', { value: win.getComputedStyle.bind(win), configurable: true });
 Object.defineProperty(globalThis, 'sessionStorage', { value: win.sessionStorage, configurable: true });
 Object.defineProperty(globalThis, 'requestAnimationFrame', { value: win.requestAnimationFrame.bind(win), configurable: true });
 Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: win.cancelAnimationFrame.bind(win), configurable: true });
 win.matchMedia = (media: string) => ({ matches: true, media, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; } });
 win.HTMLElement.prototype.scrollIntoView = () => {};
+const offlinePhotoRows = new Map<string, Record<string, any>>();
+let offlinePhotoStoreCreated = false;
+const completeFakeTx = (tx: Record<string, any>) => setTimeout(() => tx.oncomplete?.({ type: 'complete' }), 0);
+const makeFakeStore = (tx: Record<string, any>) => ({
+  createIndex() {},
+  index() { return { getAll: (range?: { value?: unknown }) => {
+    const request: Record<string, any> = {};
+    setTimeout(() => {
+      const key = JSON.stringify(range?.value);
+      request.result = [...offlinePhotoRows.values()].filter(row => JSON.stringify([row.userId, row.taskId]) === key);
+      request.onsuccess?.({ target: request });
+      completeFakeTx(tx);
+    }, 0);
+    return request;
+  } }; },
+  getAll() {
+    const request: Record<string, any> = {};
+    setTimeout(() => { request.result = [...offlinePhotoRows.values()]; request.onsuccess?.({ target: request }); completeFakeTx(tx); }, 0);
+    return request;
+  },
+  get(id: string) {
+    const request: Record<string, any> = {};
+    setTimeout(() => { request.result = offlinePhotoRows.get(id); request.onsuccess?.({ target: request }); completeFakeTx(tx); }, 0);
+    return request;
+  },
+  add(value: Record<string, any>) { offlinePhotoRows.set(value.id, value); completeFakeTx(tx); },
+  put(value: Record<string, any>) { offlinePhotoRows.set(value.id, value); completeFakeTx(tx); },
+  delete(id: string) { offlinePhotoRows.delete(id); completeFakeTx(tx); },
+});
+const fakeDatabase = {
+  objectStoreNames: { contains: () => offlinePhotoStoreCreated },
+  close() {},
+  createObjectStore() { offlinePhotoStoreCreated = true; return makeFakeStore({}); },
+  transaction() {
+    const tx: Record<string, any> = {};
+    tx.objectStore = () => makeFakeStore(tx);
+    return tx;
+  },
+};
+Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: {
+  open() {
+    const request: Record<string, any> = {};
+    setTimeout(() => {
+      request.result = fakeDatabase;
+      request.onupgradeneeded?.({ target: request });
+      request.onsuccess?.({ target: request });
+    }, 0);
+    return request;
+  },
+} });
+Object.defineProperty(globalThis, 'IDBKeyRange', { configurable: true, value: { only: (value: unknown) => ({ value }) } });
+Object.defineProperty(globalThis, 'createImageBitmap', { configurable: true, value: async () => ({ width: 4, height: 4, close() {} }) });
+win.HTMLCanvasElement.prototype.getContext = (() => ({ drawImage() {} })) as never;
+win.HTMLCanvasElement.prototype.toBlob = (callback => callback(new Blob(['sanitized-webp'], { type: 'image/webp' }))) as never;
 
 const { createElement: h, act, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
@@ -34,6 +89,13 @@ const vite = await createServer({
 
 const treeId = '00000000-0000-4000-8000-000000000001';
 const orderId = '00000000-0000-4000-8000-000000000099';
+const evidenceTaskId = '00000000-0000-4000-8000-000000000201';
+const evidenceUserId = '00000000-0000-4000-8000-000000000205';
+const taskEvidenceId = '00000000-0000-4000-8000-000000000206';
+const transitionTaskId = '00000000-0000-4000-8000-000000000207';
+const transitionUserId = '00000000-0000-4000-8000-000000000208';
+const taskEvidenceItems: Record<string, unknown>[] = [];
+const taskStatusRequests: { url: string; body: Record<string, unknown> }[] = [];
 const tree = { id: treeId, name: 'Mango tree', treeCode: 'UNIT-MANGO', farmName: 'Orchard', species: 'Mango', variety: 'Neelum', zone: 'A', status: 'available', description: 'A tree profile', images: [], adoptionEligible: true };
 const offer = {
   id: '00000000-0000-4000-8000-000000000011', schemeId: '00000000-0000-4000-8000-000000000021',
@@ -65,6 +127,24 @@ const metadata = () => ({
 });
 globalThis.fetch = async (input, init) => {
   const url = String(input);
+  if (url === 'https://upload.invalid/task-photo' && init?.method === 'PUT') return new Response('ok', { status: 200 });
+  if (url.includes(`/v1/workspace/tasks/records/${transitionTaskId}`) && init?.method === 'PATCH') {
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    taskStatusRequests.push({ url, body });
+    return new Response(JSON.stringify({ id: transitionTaskId, title: 'Irrigation task', status: body.status, version: 2 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes('/v1/workspace/tasks/') && url.endsWith('/evidence/uploads') && init?.method === 'POST') {
+    return new Response(JSON.stringify({ id: taskEvidenceId, taskId: evidenceTaskId, name: 'field-photo.webp',
+      status: 'pending', sourceVersion: 1, byteSize: 64, uploadUrl: 'https://upload.invalid/task-photo',
+      expiresAt: new Date(Date.now() + 1_800_000).toISOString() }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes('/v1/workspace/tasks/') && url.endsWith(`/evidence/${taskEvidenceId}/complete`)) {
+    taskEvidenceItems.splice(0, taskEvidenceItems.length, { id: taskEvidenceId, name: 'field-photo.webp', status: 'ready', ownedByMe: true });
+    return new Response(JSON.stringify(taskEvidenceItems[0]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes('/v1/workspace/tasks/') && url.endsWith('/evidence') && init?.method !== 'POST') {
+    return new Response(JSON.stringify({ items: taskEvidenceItems, canUpload: true, canReview: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
   if (url.endsWith('/certificate')) {
     requests.push({ url, body: {} });
     return new Response(JSON.stringify(certificateFailure ? { error: 'Certificate temporarily unavailable' } : metadata()), { status: certificateFailure ? 503 : 200, headers: { 'Content-Type': 'application/json' } });
@@ -109,12 +189,103 @@ try {
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
   const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
+  const { TransitionDialog } = await vite.ssrLoadModule('/src/components/records.tsx');
   const taskDrafts = await vite.ssrLoadModule('/src/lib/field-task-drafts.ts');
+  const transitionDrafts = await vite.ssrLoadModule('/src/lib/field-task-transition-drafts.ts');
+  const offlinePhotos = await vite.ssrLoadModule('/src/lib/field-task-offline-photos.ts');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
   const { HarvestEvidencePanel } = await vite.ssrLoadModule('/src/components/harvest/harvest-evidence.tsx');
   const { HarvestAllocationList } = await vite.ssrLoadModule('/src/pages/portal.tsx');
   const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
   const { InventoryEvidencePanel } = await vite.ssrLoadModule('/src/components/inventory/inventory-evidence.tsx');
+  const { ObservationEvidencePanel } = await vite.ssrLoadModule('/src/components/records/observation-evidence.tsx');
+  const { ProductSafetyDocumentsPanel } = await vite.ssrLoadModule('/src/components/records/product-safety-documents.tsx');
+  const observationId = '00000000-0000-4000-8000-000000000301';
+  const observationClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  observationClient.setQueryData(api.getListObservationEvidenceQueryKey(observationId), {
+    items: [{
+      id: '00000000-0000-4000-8000-000000000302', name: 'irrigation.webp', status: 'ready',
+      sourceVersion: 1, byteSize: 512, sha256: 'a'.repeat(64), reviewReason: null,
+      uploadedByName: 'Field worker', reviewerName: null, ownedByMe: true,
+      createdAt: '2026-12-12T10:00:00.000Z', reviewedAt: null, fileUrl: null,
+    }],
+    canUpload: true, canReview: false,
+  });
+  const observationHost = document.createElement('div'); document.body.append(observationHost);
+  const observationRoot = createRoot(observationHost);
+  await act(async () => { observationRoot.render(h(QueryClientProvider, { client: observationClient }, h(ObservationEvidencePanel, {
+    record: { id: observationId, title: 'Irrigation visit', status: 'draft', version: 2, data: {}, createdAt: '2026-12-12T10:00:00.000Z' },
+  } as never))); });
+  await settle();
+  assert.ok(observationHost.textContent?.includes('Private field photos'));
+  assert.ok(observationHost.textContent?.includes('earlier draft'));
+  assert.ok(observationHost.querySelector('[data-testid="input-observation-evidence"]'));
+  await act(() => observationRoot.unmount()); observationClient.clear(); observationHost.remove();
+  console.log('PASS observation evidence upload panel and stale-photo warning after draft edits');
+  const productId = '00000000-0000-4000-8000-000000000401';
+  const productClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  productClient.setQueryData(api.getListProductSafetyDocumentsQueryKey(productId), {
+    items: [{
+      id: '00000000-0000-4000-8000-000000000402', name: 'manufacturer-safety.pdf', status: 'ready',
+      sourceVersion: 1, byteSize: 2048, sha256: 'b'.repeat(64), reviewReason: null,
+      uploadedByName: 'Agronomy staff', reviewerName: null, ownedByMe: true,
+      createdAt: '2026-12-12T10:00:00.000Z', reviewedAt: null,
+      fileUrl: `/api/v1/workspace/products/records/${productId}/safety-documents/00000000-0000-4000-8000-000000000402/file`,
+    }],
+    canUpload: true, canReview: false,
+  });
+  const productHost = document.createElement('div'); document.body.append(productHost);
+  const productRoot = createRoot(productHost);
+  await act(async () => { productRoot.render(h(QueryClientProvider, { client: productClient }, h(ProductSafetyDocumentsPanel, {
+    record: { id: productId, title: 'Product record', status: 'draft', version: 2, data: {}, createdAt: '2026-12-12T10:00:00.000Z' },
+  } as never))); });
+  await settle();
+  assert.ok(productHost.textContent?.includes('Private safety documents'));
+  assert.ok(productHost.textContent?.includes('earlier product draft'));
+  assert.ok(productHost.querySelector('[data-testid="input-product-safety-document"]'));
+  assert.ok(productHost.querySelector('[data-testid="download-product-safety-document-00000000-0000-4000-8000-000000000402"]'));
+  await act(() => productRoot.unmount()); productClient.clear(); productHost.remove();
+  console.log('PASS private product safety-document panel, PDF download and stale-version warning');
+  const { default: PrivatePassportPage } = await vite.ssrLoadModule('/src/pages/private-passport.tsx');
+  const passportId = '00000000-0000-4000-8000-000000000501';
+  const passportClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  passportClient.setQueryData(api.getGetMeQueryKey(), { id: '00000000-0000-4000-8000-000000000502', displayName: 'Passport owner', profile: { language: 'en' } });
+  passportClient.setQueryData(api.getGetPrivatePassportQueryKey(passportId), {
+    adoption: { id: passportId, mode: 'live', paymentMode: 'live', schemeName: 'Mango harvest', schemeVersion: 2,
+      agreement: { benefit: 'Measured harvest entitlement' }, fulfilment: 'pickup', activatedAt: '2026-01-01T00:00:00.000Z',
+      endsAt: '2027-01-01T00:00:00.000Z' },
+    tree: { id: treeId, name: tree.name, treeCode: tree.treeCode, species: 'Mango', variety: 'Neelum',
+      zone: 'A', age: '6 years', condition: 'Healthy', status: 'adopted', images: [] },
+    farmName: 'Orchard', district: 'Madurai', verified: true, inspectionDate: '2026-12-01',
+    inspectionValidUntil: '2027-12-01', observations: [], harvests: [{
+      id: '00000000-0000-4000-8000-000000000503', lotCode: 'LOT-2026-01', season: '2026',
+      harvestDate: '2026-11-20', harvestTime: null, allocatedGrams: 5000, fulfilment: 'pickup',
+      recordedAt: '2026-11-21T00:00:00.000Z',
+    }], timeline: [],
+  });
+  const passportLocation = memoryLocation({ path: `/portal/trees/${passportId}`, record: true });
+  const passportHost = document.createElement('div'); document.body.append(passportHost);
+  const passportRoot = createRoot(passportHost);
+  await act(async () => { passportRoot.render(h(QueryClientProvider, { client: passportClient },
+    h(Router, { hook: passportLocation.hook }, h(Route, { path: '/portal/trees/:id' }, h(PrivatePassportPage, {}))))); });
+  await settle();
+  assert.ok(passportHost.textContent?.includes('Verified harvest allocations'));
+  assert.ok(passportHost.textContent?.includes('5,000 g'));
+  assert.ok(passportHost.textContent?.includes('Packing, dispatch and delivery are not yet confirmed.'));
+  await act(() => passportRoot.unmount()); passportClient.clear(); passportHost.remove();
+  console.log('PASS Tree Passport shows measured allocation without claiming fulfilment');
+  const { TreeIdentityQrPanel } = await vite.ssrLoadModule('/src/components/records/tree-identity-qr.tsx');
+  const qrRecord = { id: treeId, module: 'trees', title: tree.name, status: 'available', version: 1,
+    createdAt: new Date().toISOString(), data: { treeCode: 'UNIT-MANGO' } };
+  const qrHost = document.createElement('div'); document.body.append(qrHost);
+  const qrRoot = createRoot(qrHost);
+  await act(() => qrRoot.render(h(TreeIdentityQrPanel, { record: qrRecord })));
+  assert.ok(qrHost.textContent?.includes('Permanent tree label'));
+  assert.ok(qrHost.textContent?.includes('UNIT-MANGO'));
+  assert.equal(qrHost.querySelector('img')?.getAttribute('src'), `/api/v1/workspace/trees/records/${treeId}/qr.svg`);
+  assert.equal(qrHost.querySelector('a[data-testid="link-print-tree-qr"]')?.getAttribute('target'), '_blank');
+  await act(() => qrRoot.unmount()); qrHost.remove();
+  console.log('PASS permanent tree QR label panel exposes print-ready public identity and no private farm data');
   async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false, savedAddresses?: Array<{ id: string; label: string; recipient: string; address: string; isDefault: boolean }>) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
     qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: {
@@ -133,8 +304,48 @@ try {
     await settle();
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
-  const evidenceTaskId = '00000000-0000-4000-8000-000000000201';
-  const evidenceUserId = '00000000-0000-4000-8000-000000000205';
+  const sourcePhoto = new win.File(['camera-jpeg'], 'orchard.jpg', { type: 'image/jpeg' });
+  const queuedPhoto = await offlinePhotos.saveFieldTaskOfflinePhoto(evidenceUserId, evidenceTaskId, 1, sourcePhoto);
+  assert.equal(queuedPhoto.file.type, 'image/webp');
+  assert.equal(queuedPhoto.file.name.endsWith('.webp'), true);
+  assert.equal((await offlinePhotos.listFieldTaskOfflinePhotos(evidenceUserId, evidenceTaskId)).length, 1);
+  const rebasedPhotos = await offlinePhotos.rebaseFieldTaskOfflinePhotos(evidenceUserId, evidenceTaskId, 2);
+  assert.equal(rebasedPhotos[0]?.baseVersion, 2);
+  await offlinePhotos.removeFieldTaskOfflinePhoto(queuedPhoto.id, evidenceUserId, evidenceTaskId);
+  assert.equal((await offlinePhotos.listFieldTaskOfflinePhotos(evidenceUserId, evidenceTaskId)).length, 0);
+  console.log('PASS offline field photos are metadata-free, user/task scoped, versioned, expiring and removable');
+  Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
+  const transitionClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  const transitionHost = document.createElement('div'); document.body.append(transitionHost);
+  const transitionRoot = createRoot(transitionHost);
+  let transitionClosed = false;
+  const transitionRecord = { id: transitionTaskId, title: 'Irrigation task', status: 'assigned', version: 1,
+    data: {}, allowedTransitions: ['accepted'], createdAt: '2026-03-15T00:00:00.000Z' };
+  await act(async () => { transitionRoot.render(h(QueryClientProvider, { client: transitionClient }, h(TransitionDialog, {
+    moduleKey: 'tasks', record: transitionRecord, to: 'accepted', userId: transitionUserId,
+    onRefreshRecord: async () => {}, onClose: () => { transitionClosed = true; },
+  } as never))); });
+  await settle();
+  await setValue(transitionHost, '[data-testid="input-transition-reason"]', 'Accept assigned irrigation work.');
+  await click(transitionHost.querySelector('[data-testid="button-confirm-transition"]'));
+  assert.equal(taskStatusRequests.length, 0);
+  assert.ok(transitionHost.textContent?.includes('The task status has not changed on the server.'));
+  assert.equal(transitionDrafts.loadFieldTaskTransitionDraft(transitionUserId, transitionTaskId)?.targetStatus, 'accepted');
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  await act(() => { win.dispatchEvent(new win.Event('online')); });
+  await settle();
+  await act(async () => {
+    (transitionHost.querySelector('[data-testid="button-refresh-offline-task-transition"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+  await settle();
+  await click(transitionHost.querySelector('[data-testid="button-confirm-transition"]'));
+  assert.equal(taskStatusRequests.length, 1);
+  assert.equal(taskStatusRequests[0]?.body.status, 'accepted');
+  assert.equal(transitionDrafts.loadFieldTaskTransitionDraft(transitionUserId, transitionTaskId), null);
+  assert.equal(transitionClosed, true);
+  await act(() => transitionRoot.unmount()); transitionClient.clear(); transitionHost.remove();
+  console.log('PASS task status changes can be drafted offline but sync only after online refresh and explicit confirmation');
   const persistedDraft = taskDrafts.saveFieldTaskNoteDraft(evidenceUserId, evidenceTaskId, 1, 'Record the irrigation inspection.');
   assert.equal(taskDrafts.loadFieldTaskNoteDraft(evidenceUserId, evidenceTaskId)?.reason, 'Record the irrigation inspection.');
   assert.equal(persistedDraft?.baseVersion, 1);
@@ -147,11 +358,41 @@ try {
   await act(async () => { evidenceRoot.render(h(QueryClientProvider, { client: evidenceQueryClient }, h(TaskEvidencePanel, {
     task: { id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 1, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
     userId: evidenceUserId,
+    onRefreshTask: async () => {},
   } as never))); });
   await settle();
   assert.ok(evidenceHost.textContent?.includes('Add field photos'));
   assert.ok(evidenceHost.textContent?.includes('Offline'));
-  assert.ok((evidenceHost.querySelector('[data-testid="input-task-evidence-photos"]') as HTMLInputElement).disabled);
+  const offlineInput = evidenceHost.querySelector('[data-testid="input-task-evidence-photos"]') as HTMLInputElement;
+  assert.equal(offlineInput.disabled, false);
+  const cameraFile = new win.File(['offline-camera-source'], 'camera.jpg', { type: 'image/jpeg' });
+  const cameraFiles = Object.assign([cameraFile], { item(index: number) { return this[index] ?? null; } }) as unknown as FileList;
+  Object.defineProperty(offlineInput, 'files', { configurable: true, value: cameraFiles });
+  await act(async () => { offlineInput.dispatchEvent(new win.Event('change', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 20)); });
+  await settle();
+  assert.ok(evidenceHost.textContent?.includes('1 photo saved on this device'));
+  const savedOffline = await offlinePhotos.listFieldTaskOfflinePhotos(evidenceUserId, evidenceTaskId);
+  assert.equal(savedOffline.length, 1);
+  assert.equal(savedOffline[0]?.baseVersion, 1);
+  assert.ok(evidenceHost.textContent?.includes('Offline — notes and sanitized photos stay on this device.'));
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  await act(() => { win.dispatchEvent(new win.Event('online')); });
+  await settle();
+  assert.equal((evidenceHost.querySelector('[data-testid="button-sync-offline-field-photos"]') as HTMLButtonElement).disabled, true);
+  await act(async () => {
+    (evidenceHost.querySelector('[data-testid="button-refresh-task-before-offline-sync"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+  await settle();
+  assert.equal((evidenceHost.querySelector('[data-testid="button-sync-offline-field-photos"]') as HTMLButtonElement).disabled, false);
+  await act(async () => {
+    (evidenceHost.querySelector('[data-testid="button-sync-offline-field-photos"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 60));
+  });
+  await settle();
+  assert.equal((await offlinePhotos.listFieldTaskOfflinePhotos(evidenceUserId, evidenceTaskId)).length, 0);
+  assert.equal(taskEvidenceItems.length, 1);
+  assert.ok(evidenceHost.textContent?.includes('Offline photos are now uploaded privately.'));
   assert.ok(evidenceHost.querySelector('[data-testid="input-field-task-note"]'));
   await setValue(evidenceHost, '[data-testid="input-field-task-note"]', 'Irrigation complete; valve check passed.');
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
@@ -193,7 +434,7 @@ try {
   assert.ok(reviewHost.textContent?.includes('Approve and complete'));
   assert.ok(reviewHost.textContent?.includes('Return to worker'));
   await act(() => reviewRoot.unmount()); reviewQueryClient.clear(); reviewHost.remove();
-  console.log('PASS offline task notes persist locally; photo upload waits for connection; independent review controls follow server permissions');
+  console.log('PASS offline task notes and photos stay local until an explicit, version-checked sync; independent review controls follow server permissions');
   const props = { data: checkout, plans, schemes: [plan], preferred: offer.schemeId, plansFailed: false, retryPlans() {} };
   let harvested: Record<string, unknown> | null = null;
   const harvestForm = await mount(HarvestLotForm, {

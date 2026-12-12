@@ -7,6 +7,7 @@
  */
 import type { AdoptionOrder } from './adoptionOrder';
 import type { PassportEvent } from './passportEvent';
+import type { PassportHarvestAllocation } from './passportHarvestAllocation';
 import type { PassportObservation } from './passportObservation';
 import type { PassportTree } from './passportTree';
 
@@ -21,5 +22,6 @@ export interface PrivatePassport {
   /** @nullable */
   inspectionValidUntil: string | null;
   observations: PassportObservation[];
+  harvests: PassportHarvestAllocation[];
   timeline: PassportEvent[];
 }

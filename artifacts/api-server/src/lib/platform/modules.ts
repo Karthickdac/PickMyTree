@@ -50,7 +50,6 @@ export const modules: ModuleDefinition[] = [
     f("farmId", "Farm record ID"), f("treeId", "Tree record ID"),
     f("category", "Activity", "select", true, ["routine observation", "irrigation", "pruning", "soil care", "flowering", "fruit development", "pest/disease observation", "harvest", "weather impact", "farm visit"]),
     f("capturedAt", "Capture date", "date"), f("description", "Observation", "textarea"),
-    f("evidenceIds", "Uploaded evidence file IDs", "textarea"),
   ], review, [...farm, "farm-worker"], [...farm, "content-manager"]),
   definition("tasks", "Field tasks", "Assigned work with review, evidence and recorded exceptions.", [...expert, "farm-worker"], [
     f("farmId", "Farm record ID"), f("treeId", "Tree record ID", "text", false),
@@ -67,7 +66,7 @@ export const modules: ModuleDefinition[] = [
   }, farm, expert),
   definition("assessments", "Agronomy assessments", "Qualified observation and expert review; never autonomous prescribing.", expert, [
     f("farmId", "Farm record ID"), f("treeId", "Tree record ID"), f("observedAt", "Assessment date", "date"),
-    f("observations", "Observations and symptoms", "textarea"), f("evidenceIds", "Evidence file IDs", "textarea", false),
+    f("observations", "Observations and symptoms", "textarea"),
     f("qualification", "Assessor qualification / reference"), f("followUpDate", "Follow-up date", "date", false),
   ], review, [...admin, "agronomist"], [...admin, "agronomist"]),
   definition("recommendations", "Care recommendations", "Expert drafts only. Customer-funded purchasing remains unavailable until explicit-consent commerce is connected.", expert, [
@@ -76,7 +75,7 @@ export const modules: ModuleDefinition[] = [
     f("product", "Product / treatment"), f("dose", "Expert-approved dose and unit"),
     f("quantity", "Recommended quantity and unit"), f("quantityUnits", "Exact recommended quantity in smallest unit", "number"),
     f("unit", "Quantity unit", "select", true, ["g", "ml", "item"]), f("method", "Application method", "textarea"),
-    f("timing", "Timing"), f("pricePaise", "Optional itemized cost in paise", "number"),
+    f("timing", "Timing"), f("pricePaise", "Optional itemized cost in paise", "number", false),
     f("safety", "Safety precautions and statutory restrictions", "textarea"),
   ], review, [...admin, "agronomist"], [...admin, "agronomist"]),
   definition("products", "Product catalogue", "Approved product and safety records; no unsupported organic claims.", expert, [
@@ -84,7 +83,7 @@ export const modules: ModuleDefinition[] = [
     f("approvedUse", "Approved use", "textarea"), f("approvedUseCodes", "Approved-use codes, one per line", "textarea"),
     f("packSize", "Pack size and unit"), f("storage", "Storage requirements"),
     f("safety", "Safety documentation reference"),
-  ]),
+  ], review, expert, [...admin, "agronomist"]),
   definition("batches", "Inventory ledger", "Receive products into quarantine, release by independent review, and trace every adjustment, application and recall.", [...farm, "farm-worker", "agronomist"], [
     f("farmId", "Assigned farm"), f("productId", "Approved product"), f("batchNumber", "Supplier batch number"),
     f("supplier", "Supplier"), f("receivedDate", "Date received", "date"), f("expiresDate", "Expiry date", "date"),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
@@ -14,6 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage, formatDate, humanize } from '@/lib/brand';
 import { StatusPill } from '@/components/site/bits';
+import {
+  loadFieldTaskTransitionDraft, removeFieldTaskTransitionDraft, saveFieldTaskTransitionDraft,
+  type FieldTaskTransitionDraft,
+} from '@/lib/field-task-transition-drafts';
 
 type Values = Record<string, string | boolean>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -209,16 +213,92 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
   );
 }
 
-export function TransitionDialog({ moduleKey, record, to, onClose }: { moduleKey: string; record: PlatformRecord; to: string | null; onClose: () => void }) {
+export function TransitionDialog({ moduleKey, record, to, onClose, userId, onRefreshRecord }: {
+  moduleKey: string; record: PlatformRecord; to: string | null; onClose: () => void;
+  userId?: string; onRefreshRecord?: () => Promise<unknown>;
+}) {
   const [reason, setReason] = useState('');
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  const [offlineDraft, setOfflineDraft] = useState<FieldTaskTransitionDraft | null>(null);
+  const [reviewedVersion, setReviewedVersion] = useState<number | null>(null);
+  const [localMessage, setLocalMessage] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
   const update = useUpdateRecord();
   const invalidate = useInvalidateRecords();
   const { toast } = useToast();
+  const isTaskTransition = moduleKey === 'tasks';
+  const targetAllowed = !!to && !!record.allowedTransitions?.includes(to);
+  const draftConflict = !!offlineDraft && (offlineDraft.baseVersion !== record.version ||
+    offlineDraft.targetStatus !== to || !record.allowedTransitions?.includes(offlineDraft.targetStatus));
+
+  useEffect(() => {
+    const listener = () => setOnline(navigator.onLine);
+    window.addEventListener('online', listener); window.addEventListener('offline', listener);
+    return () => { window.removeEventListener('online', listener); window.removeEventListener('offline', listener); };
+  }, []);
+  useEffect(() => {
+    setReviewedVersion(null); setLocalMessage(null); setLocalError(null);
+    if (!userId || !isTaskTransition || !to) { setOfflineDraft(null); return; }
+    try {
+      const draft = loadFieldTaskTransitionDraft(userId, record.id);
+      setOfflineDraft(draft);
+      setReason(draft?.reason ?? '');
+    } catch {
+      setOfflineDraft(null);
+      setLocalError('The saved offline task change could not be read.');
+    }
+  }, [userId, isTaskTransition, record.id, to]);
+  useEffect(() => { setReviewedVersion(null); }, [record.id, record.version]);
+
   const submit = () => {
     if (!to) return;
+    if (!online) {
+      if (!isTaskTransition || !userId) {
+        setLocalError('Reconnect before changing this record.');
+        return;
+      }
+      try {
+        const draft = saveFieldTaskTransitionDraft(userId, record.id, record.version, to, reason);
+        setOfflineDraft(draft);
+        setLocalMessage('Saved on this device only. The task status has not changed on the server.');
+        setLocalError(null);
+      } catch (cause) { setLocalError(errorMessage(cause)); }
+      return;
+    }
+    if (!targetAllowed) { setLocalError('Refresh the task. This status change is no longer allowed.'); return; }
+    if (offlineDraft && offlineDraft.targetStatus !== to) { setLocalError('A different status change is saved for this task. Review or discard it first.'); return; }
+    if (offlineDraft && draftConflict) { setLocalError('Review the current task and rebase the saved status change before syncing.'); return; }
+    if (offlineDraft && reviewedVersion !== record.version) { setLocalError('Refresh the task and review its current details before syncing the saved change.'); return; }
+    setLocalError(null);
     update.mutate({ module: moduleKey, id: record.id, data: { version: record.version, reason: reason.trim(), status: to } }, {
-      onSuccess: () => { invalidate(moduleKey); toast({ title: `Moved to ${humanize(to)}` }); setReason(''); onClose(); },
+      onSuccess: () => {
+        if (userId && isTaskTransition) removeFieldTaskTransitionDraft(userId, record.id);
+        setOfflineDraft(null); invalidate(moduleKey); toast({ title: `Moved to ${humanize(to)}` }); setReason(''); onClose();
+      },
     });
+  };
+  const refreshTask = async () => {
+    if (!onRefreshRecord) return;
+    setLocalError(null); setReviewedVersion(null);
+    try {
+      await onRefreshRecord();
+      setReviewedVersion(record.version);
+      setLocalMessage('Task refreshed. Review the current details before syncing.');
+    } catch (cause) { setLocalError(errorMessage(cause)); }
+  };
+  const rebaseDraft = () => {
+    if (!userId || !to || !targetAllowed || !offlineDraft) return;
+    try {
+      const draft = saveFieldTaskTransitionDraft(userId, record.id, record.version, to, offlineDraft.reason);
+      setOfflineDraft(draft); setReason(draft.reason); setReviewedVersion(record.version);
+      setLocalMessage('Saved change now matches the version you reviewed. Confirm to sync it.');
+      setLocalError(null);
+    } catch (cause) { setLocalError(errorMessage(cause)); }
+  };
+  const discardDraft = () => {
+    if (!userId) return;
+    try { removeFieldTaskTransitionDraft(userId, record.id); setOfflineDraft(null); setReason(''); setReviewedVersion(null); setLocalError(null); setLocalMessage('Saved offline status change discarded.'); }
+    catch { setLocalError('The saved offline status change could not be removed.'); }
   };
   return (
     <Dialog open={!!to} onOpenChange={(o) => !o && onClose()}>
@@ -227,13 +307,27 @@ export function TransitionDialog({ moduleKey, record, to, onClose }: { moduleKey
           <DialogTitle className="font-display text-2xl font-normal text-emerald">Move to {to ? humanize(to) : ''}</DialogTitle>
           <DialogDescription>{record.title} · currently <span className="font-mono">{record.status}</span> · version {record.version}</DialogDescription>
         </DialogHeader>
+        {offlineDraft && (
+          <div className="space-y-2 rounded-xl border border-harvest/30 bg-harvest/5 p-4" data-testid="panel-offline-task-transition">
+            <p className="text-sm font-semibold">Saved offline: {humanize(offlineDraft.targetStatus)} · version {offlineDraft.baseVersion}</p>
+            <p className="text-xs text-muted-foreground">This is only a local request; the server task status has not changed.</p>
+            {online && <>
+              <button type="button" onClick={() => void refreshTask()} disabled={update.isPending || !onRefreshRecord} className="rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald" data-testid="button-refresh-offline-task-transition">Refresh task</button>
+              {draftConflict && targetAllowed && offlineDraft.targetStatus === to && reviewedVersion === record.version &&
+                <button type="button" onClick={rebaseDraft} className="ml-2 rounded-full border border-harvest px-3 py-1.5 text-xs font-semibold text-harvest" data-testid="button-rebase-offline-task-transition">Keep request on this version</button>}
+            </>}
+            {userId && <button type="button" onClick={discardDraft} className="ml-2 text-xs underline" data-testid="button-discard-offline-task-transition">Discard</button>}
+          </div>
+        )}
+        {!online && isTaskTransition && <p className="rounded-xl bg-harvest/10 p-3 text-sm" role="status">Offline changes are saved on this device only. No task status is updated until you reconnect and confirm.</p>}
         <Label htmlFor="transition-reason">Reason (required, audited)</Label>
         <Textarea id="transition-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="input-transition-reason" />
-        {update.isError && <p className="text-sm text-destructive">{errorMessage(update.error)}</p>}
+        {localMessage && <p role="status" className="text-sm text-emerald">{localMessage}</p>}
+        {(localError || update.isError) && <p className="text-sm text-destructive">{localError ?? errorMessage(update.error)}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-full px-5 py-2.5 text-sm hover:bg-secondary" data-testid="button-cancel-transition">Cancel</button>
-          <button type="button" onClick={submit} disabled={reason.trim().length < 5 || update.isPending} className="inline-flex items-center gap-2 rounded-full bg-harvest px-6 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-confirm-transition">
-            {update.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Confirm
+          <button type="button" onClick={submit} disabled={reason.trim().length < 5 || update.isPending || (!targetAllowed && online) || (!!offlineDraft && online && (draftConflict || reviewedVersion !== record.version))} className="inline-flex items-center gap-2 rounded-full bg-harvest px-6 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-confirm-transition">
+            {update.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{!online && isTaskTransition ? 'Save offline' : offlineDraft ? 'Sync saved change' : 'Confirm'}
           </button>
         </div>
       </DialogContent>

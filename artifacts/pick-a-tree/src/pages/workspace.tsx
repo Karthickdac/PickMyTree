@@ -5,6 +5,9 @@ import { useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type M
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
 import { EmptyState, ErrorState, StatusPill } from '@/components/site/bits';
 import { RecordFields, RecordFormDialog, RecordRow, TransitionDialog } from '@/components/records';
+import { ObservationEvidencePanel } from '@/components/records/observation-evidence';
+import { ProductSafetyDocumentsPanel } from '@/components/records/product-safety-documents';
+import { TreeIdentityQrPanel } from '@/components/records/tree-identity-qr';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -52,7 +55,7 @@ function Overview({ modules }: { modules: Module[] }) {
   );
 }
 
-function ModuleView({ mod, userId }: { mod: Module; userId?: string }) {
+function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: string; canGenerateTreeQr: boolean }) {
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -103,7 +106,8 @@ function ModuleView({ mod, userId }: { mod: Module; userId?: string }) {
 
       {creating && <RecordFormDialog module={mod} open={creating} onOpenChange={setCreating} />}
       {editing && <RecordFormDialog key={editing.id + editing.version} module={mod} record={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />}
-      {selected && <TransitionDialog moduleKey={mod.key} record={selected} to={transition} onClose={() => setTransition(null)} />}
+      {selected && <TransitionDialog moduleKey={mod.key} record={selected} to={transition} userId={userId}
+        onRefreshRecord={async () => { await refetch(); }} onClose={() => setTransition(null)} />}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
@@ -111,6 +115,9 @@ function ModuleView({ mod, userId }: { mod: Module; userId?: string }) {
             <SheetHeader><SheetTitle className="pr-6 font-display text-2xl font-normal text-emerald">{selected.title}</SheetTitle></SheetHeader>
             <div className="mt-2 flex flex-wrap items-center gap-3"><StatusPill status={selected.status} /><span className="font-mono text-xs text-muted-foreground">v{selected.version} · {formatDate(selected.createdAt)}</span></div>
              <div className="mt-6 rounded-2xl border border-border bg-card p-5"><RecordFields record={selected} fields={mod.key === 'tasks' ? mod.fields.filter(field => field.key !== 'evidenceIds') : mod.fields} /></div>
+             {mod.key === 'updates' && <ObservationEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} record={selected} />}
+             {mod.key === 'products' && <ProductSafetyDocumentsPanel key={`${userId ?? 'unknown'}:${selected.id}`} record={selected} />}
+              {mod.key === 'trees' && canGenerateTreeQr && <TreeIdentityQrPanel key={`${selected.id}:${selected.version}`} record={selected} />}
               {mod.key === 'tasks' && <TaskEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} task={selected}
                 userId={userId} onRefreshTask={async () => { await refetch(); }} />}
             {(selected.farmId || selected.treeId) && <p className="mt-3 break-all font-mono text-[11px] text-muted-foreground">{selected.farmId && `Farm ${selected.farmId}`} {selected.treeId && `· Tree ${selected.treeId}`}</p>}
@@ -148,6 +155,7 @@ export default function WorkspacePage() {
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
   else if (key === 'harvest') body = <HarvestLedgerPage />;
   else if (key === 'batches') body = <InventoryLedgerPage />;
-  else body = <ModuleView key={mod.key} mod={mod} userId={me?.id} />;
+  else body = <ModuleView key={mod.key} mod={mod} userId={me?.id}
+    canGenerateTreeQr={me?.roles.some(role => ['administrator', 'super-administrator', 'farm-manager'].includes(role)) === true} />;
   return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>{body}</AppShell>;
 }

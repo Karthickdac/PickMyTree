@@ -31,6 +31,12 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
   if (m.key === "schemes" && (Number(data.version) < 1 || Number(data.durationMonths) < 1)) throw new PlatformError(400, "Scheme version and duration must be positive.");
   if (m.key === "harvest" && Number(data.rejectedQuantity) + Number(data.retainedQuantity) > Number(data.grossQuantity)) throw new PlatformError(400, "Rejected and retained quantities exceed the measured gross quantity.");
   if (m.key === "batches" && String(data.expiresAt) < String(data.purchasedAt)) throw new PlatformError(400, "Batch expiry cannot precede purchase.");
+  if (m.key === "assessments" && data.followUpDate && String(data.followUpDate) < String(data.observedAt)) {
+    throw new PlatformError(400, "Assessment follow-up cannot precede the observed date.");
+  }
+  if (m.key === "recommendations" && Number(data.quantityUnits) <= 0) {
+    throw new PlatformError(400, "Recommended quantity must be greater than zero.");
+  }
   return data;
 }
 
@@ -108,10 +114,9 @@ export async function transitionGuard(m: ModuleDefinition, r: WorkflowRecord, ta
     // Fail closed: draft evidence references are not genuine verified files.
     throw new PlatformError(409, "Tree activation is locked until registration files, physical inspection and approved media verification are connected. Drafts can be recorded but cannot be offered for adoption.");
   }
-  if (["schemes", "harvest", "recommendations"].includes(m.key) && target === "approved") {
+  if (["schemes", "harvest"].includes(m.key) && target === "approved") {
     throw new PlatformError(409, "Approval is gated until the dedicated versioned commercial, harvest or expert-consent ledger is implemented and verified.");
   }
-  if (m.key === "updates" && target === "approved") throw new PlatformError(409, "Publishing field evidence requires verified private media provenance; this capability is not enabled yet.");
   if (m.key === "tasks") {
     if (target === "assigned" && !data.assigneeId) throw new PlatformError(409, "Assign a worker before assigning the task.");
     if (["evidence-submitted", "reviewed", "completed"].includes(target)) throw new PlatformError(409, "Evidence submission and completion require the verified upload and review workflow, which is not enabled yet.");

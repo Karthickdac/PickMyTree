@@ -5,6 +5,8 @@ import { escalateOverdueCases } from "./lib/platform/support";
 import { cleanupExpiredTaskEvidenceUploads } from "./lib/platform/field-task-evidence-cleanup";
 import { cleanupExpiredHarvestEvidenceUploads } from "./lib/platform/harvest-evidence-cleanup";
 import { cleanupExpiredInventoryEvidenceUploads } from "./lib/platform/inventory-evidence-cleanup";
+import { cleanupExpiredObservationEvidenceUploads } from "./lib/platform/observation-evidence-cleanup";
+import { cleanupExpiredProductSafetyUploads } from "./lib/platform/product-safety-evidence-cleanup";
 
 const rawPort = process.env["PORT"];
 
@@ -37,11 +39,15 @@ app.listen(port, (err) => {
   supportEscalation.unref();
   const cleanEvidenceUploads = () => Promise.all([
     cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(), cleanupExpiredInventoryEvidenceUploads(),
-  ]).then(([tasks, harvest, inventory]) => {
+    cleanupExpiredObservationEvidenceUploads(),
+    cleanupExpiredProductSafetyUploads(),
+  ]).then(([tasks, harvest, inventory, observations, products]) => {
     const result = {
       taskUploadsExpired: tasks.expired, taskSourcesCleaned: tasks.cleaned,
       harvestUploadsExpired: harvest.expired, harvestSourcesCleaned: harvest.cleaned,
       inventoryUploadsExpired: inventory.expired, inventorySourcesCleaned: inventory.cleaned,
+      observationUploadsExpired: observations.expired, observationSourcesCleaned: observations.cleaned,
+      productUploadsExpired: products.expired, productSourcesCleaned: products.cleaned,
     };
     if (Object.values(result).some(value => value > 0)) logger.info(result, "Cleaned abandoned evidence uploads");
   });

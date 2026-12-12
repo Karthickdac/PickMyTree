@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
+import sharp from "sharp";
+import { PDFDocument } from "pdf-lib";
 import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals } from "@workspace/db";
 import service from "../src/routes/customer-service";
 import access from "../src/routes/access-management";
 import account from "../src/routes/platform-account";
 import workspace from "../src/routes/platform-workspace";
 import passports from "../src/routes/passport";
+import observationEvidenceRouter from "../src/routes/observation-evidence";
+import productSafetyEvidenceRouter from "../src/routes/product-safety-evidence";
 import reports from "../src/routes/operations-reports";
 import { PlatformError } from "../src/lib/platform/errors";
 import { escalateOverdueCases } from "../src/lib/platform/support";
@@ -29,6 +33,8 @@ const people = [
   { key: "customer", role: "customer", mfa: false },
   { key: "other", role: "customer", mfa: false },
   { key: "worker", role: "farm-worker", mfa: true },
+  { key: "reviewer", role: "content-manager", mfa: true },
+  { key: "agronomist", role: "agronomist", mfa: true },
 ].map((p, i) => ({ ...p, id: randomUUID(), subject: `sms|isolated-${schema}-${i}`, phone: `+91900000200${i}` }));
 const person = (key: string) => people.find(p => p.key === key)!;
 const app = express(); app.use(express.json());
@@ -42,7 +48,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", service, access, account, workspace, passports, reports);
+app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, reports);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500).json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
@@ -57,6 +63,10 @@ async function request(path: string, method = "GET", body?: unknown, expected = 
   const result = await response.json();
   assert.equal(response.status, expected, `${method} ${path}: expected ${expected}, received ${response.status}: ${JSON.stringify(result)}`);
   return result;
+}
+async function binary(path: string, who = "customer") {
+  const response = await fetch(base + path, { headers: { "x-isolated-persona": who } });
+  return { response, bytes: Buffer.from(await response.arrayBuffer()) };
 }
 try {
   for (const p of people) {
@@ -168,6 +178,18 @@ try {
       condition: "Recorded fixture", latitude: 10.987654, longitude: 78.123456, imageIds: [],
     } },
   ]);
+  const treeLabelPath = `/v1/workspace/trees/records/${treeId}/qr.svg`;
+  assert.equal((await binary(treeLabelPath, "no-mfa")).response.status, 403);
+  const treeLabel = await binary(treeLabelPath, "admin");
+  if (treeLabel.response.status === 200) {
+    const svg = treeLabel.bytes.toString("utf8");
+    assert.match(treeLabel.response.headers.get("content-type") ?? "", /image\/svg\+xml/);
+    assert(svg.includes("PRIVATE-001")); assert(svg.includes(`/adopt/${treeId}`));
+    assert(!svg.includes("10.987654")); assert(!svg.includes("78.123456"));
+  } else {
+    assert.equal(treeLabel.response.status, 503, "label generation only fails closed when a permanent website URL is not configured");
+  }
+  console.log("PASS permanent tree labels require MFA, use only the public tree route and omit restricted coordinates");
   await db.insert(adoptionApprovals).values({ id: offerId, recordId: treeId, kind: "trees", decision: "approve", sourceVersion: 1,
     reviewerId: person("admin").id, reason: "Isolated fixture, never a public inspection", evidenceReference: "Private evidence reference must not appear",
     validUntil: tomorrow, snapshot: { inspectedOn: today, qualification: "Not shared" } });
@@ -187,6 +209,129 @@ try {
   assert(!JSON.stringify(passport).includes("Private evidence reference")); assert(!JSON.stringify(passport).includes("Must not appear"));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 404, "other");
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 404, "owner");
+  const observation = await request("/v1/workspace/updates/records", "POST", {
+    title: "Verified irrigation visit",
+    data: { farmId, treeId, category: "irrigation", capturedAt: today, description: "Routine irrigation was checked." },
+  }, 201, "admin");
+  const photo = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#286342" } }).jpeg().toBuffer();
+  await request(`/v1/workspace/updates/records/${observation.id}/evidence/uploads`, "POST",
+    { name: "field.jpg", size: photo.length, contentType: "image/jpeg" }, 403, "no-mfa");
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Submit with no field proof" }, 409, "admin");
+  const uploadPhoto = async () => {
+    const upload = await request(`/v1/workspace/updates/records/${observation.id}/evidence/uploads`, "POST",
+      { name: "field.jpg", size: photo.length, contentType: "image/jpeg" }, 201, "admin");
+    const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo });
+    assert(put.ok, "private field-photo upload succeeds");
+    const completed = await request(`/v1/workspace/updates/records/${observation.id}/evidence/${upload.id}/complete`, "POST", undefined, 200, "admin");
+    assert.equal(completed.status, "ready"); assert.match(completed.sha256, /^[a-f0-9]{64}$/);
+    return completed;
+  };
+  const firstPhoto = await uploadPhoto();
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 1, reason: "Correct observation details", data: { description: "Irrigation was checked at the tree." } }, 200, "admin");
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 2, status: "submitted", reason: "Submit stale field proof" }, 409, "admin");
+  const currentPhoto = await uploadPhoto();
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 2, status: "submitted", reason: "Submit reviewed field evidence" }, 200, "admin");
+  const reviewerEvidence = await request(`/v1/workspace/updates/records/${observation.id}/evidence`, "GET", undefined, 200, "reviewer");
+  assert.equal(reviewerEvidence.canReview, true);
+  const staffPhoto = await binary(`/v1/workspace/updates/records/${observation.id}/evidence/${currentPhoto.id}/file`, "reviewer");
+  assert.equal(staffPhoto.response.status, 200); assert.equal(staffPhoto.response.headers.get("content-type"), "image/webp");
+  assert.equal(createHash("sha256").update(staffPhoto.bytes).digest("hex"), currentPhoto.sha256);
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Creator cannot approve own observation" }, 403, "admin");
+  await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Independent content review approved" }, 200, "reviewer");
+  const updatedPassport = await request(`/v1/me/adoptions/${orderId}/passport`);
+  const reviewed = updatedPassport.observations.find((item: any) => item.id === observation.id);
+  assert.equal(reviewed.photos.length, 1); assert.equal(reviewed.photos[0].id, currentPhoto.id);
+  assert.notEqual(reviewed.photos[0].id, firstPhoto.id);
+  assert(updatedPassport.timeline.some((item: any) => item.title === "irrigation update reviewed" && item.description.includes("Captured on")));
+  const ownerPhoto = await binary(`/v1/me/adoptions/${orderId}/passport/observations/${observation.id}/evidence/${currentPhoto.id}/file`);
+  assert.equal(ownerPhoto.response.status, 200); assert.equal(ownerPhoto.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(createHash("sha256").update(ownerPhoto.bytes).digest("hex"), currentPhoto.sha256);
+  const otherPhoto = await binary(`/v1/me/adoptions/${orderId}/passport/observations/${observation.id}/evidence/${currentPhoto.id}/file`, "other");
+  assert.equal(otherPhoto.response.status, 404);
+  console.log("PASS field photos require MFA, bind to the exact edited version, block unreviewed submissions, sanitize/hash private files, require independent moderation and appear only in the owning Passport");
+  const product = await request("/v1/workspace/products/records", "POST", {
+    title: "Approved orchard treatment",
+    data: { category: "Plant nutrition", manufacturer: "Verified supplier", composition: "Declared composition",
+      approvedUse: "Orchard application as labelled", approvedUseCodes: "ORCHARD-CARE",
+      packSize: "1 kg", storage: "Cool, dry place", safety: "Manufacturer source document" },
+  }, 201, "admin");
+  await request(`/v1/workspace/products/records/${product.id}/safety-documents/uploads`, "POST",
+    { name: "safety.pdf", size: 32, contentType: "application/pdf" }, 403, "no-mfa");
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Submit without safety PDF" }, 409, "admin");
+  const pdf = Buffer.from(await (async () => {
+    const document = await PDFDocument.create();
+    document.addPage([300, 200]).drawText("Private safety-document verification fixture");
+    return document.save();
+  })());
+  const uploadSafetyDocument = async () => {
+    const upload = await request(`/v1/workspace/products/records/${product.id}/safety-documents/uploads`, "POST",
+      { name: "supplier-safety.pdf", size: pdf.length, contentType: "application/pdf" }, 201, "admin");
+    const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf });
+    assert(put.ok, "private product safety PDF upload succeeds");
+    const completed = await request(`/v1/workspace/products/records/${product.id}/safety-documents/${upload.id}/complete`, "POST", undefined, 200, "admin");
+    assert.equal(completed.status, "ready"); assert.match(completed.sha256, /^[a-f0-9]{64}$/);
+    return completed;
+  };
+  const obsoleteDocument = await uploadSafetyDocument();
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 1, reason: "Correct product composition", data: { composition: "Updated declared composition" } }, 200, "admin");
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 2, status: "submitted", reason: "Submit stale safety PDF" }, 409, "admin");
+  const currentDocument = await uploadSafetyDocument();
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 2, status: "submitted", reason: "Submit private safety evidence" }, 200, "admin");
+  const reviewerDocuments = await request(`/v1/workspace/products/records/${product.id}/safety-documents`, "GET", undefined, 200, "agronomist");
+  assert.equal(reviewerDocuments.canReview, true);
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Creator cannot approve product" }, 403, "admin");
+  await request(`/v1/workspace/products/records/${product.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Independent agronomy document review" }, 200, "agronomist");
+  const productPdf = await binary(`/v1/workspace/products/records/${product.id}/safety-documents/${currentDocument.id}/file`, "agronomist");
+  assert.equal(productPdf.response.status, 200); assert.equal(productPdf.response.headers.get("content-type"), "application/pdf");
+  assert.equal(productPdf.response.headers.get("content-disposition"), 'attachment; filename="product-safety-document.pdf"');
+  assert.equal(createHash("sha256").update(productPdf.bytes).digest("hex"), currentDocument.sha256);
+  assert.notEqual(obsoleteDocument.id, currentDocument.id);
+  await request(`/v1/workspace/products/records/${product.id}/safety-documents`, "GET", undefined, 404, "customer");
+  const customerPdf = await binary(`/v1/workspace/products/records/${product.id}/safety-documents/${currentDocument.id}/file`, "customer");
+  assert.equal(customerPdf.response.status, 404);
+  console.log("PASS product safety PDFs require MFA, bind to the current version, block unsupported submissions, preserve exact private bytes, require independent agronomy approval and remain staff-only");
+  const assessment = await request("/v1/workspace/assessments/records", "POST", {
+    title: "Current leaf health assessment",
+    data: { farmId, treeId, observedAt: today, observations: "Documented leaf condition and reviewed soil moisture.", qualification: "Agronomist verification fixture" },
+  }, 201, "admin");
+  await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Submit observed conditions for expert review" }, 200, "admin");
+  await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
+    { version: 2, status: "approved", reason: "Non-expert cannot approve assessment" }, 403, "owner");
+  await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
+    { version: 2, status: "approved", reason: "Agronomist reviewed the assessment" }, 200, "agronomist");
+  const recommendation = await request("/v1/workspace/recommendations/records", "POST", {
+    title: "Orchard care review",
+    data: { farmId, treeId, assessmentId: assessment.id, purpose: "Address the observed nutrient deficiency.",
+      productId: product.id, approvedUseCode: "UNAPPROVED-CODE", product: "Approved orchard treatment",
+      dose: "As stated on approved product label", quantity: "100 g", quantityUnits: 100, unit: "g",
+      method: "Apply only as recorded by the qualified agronomist", timing: "During the next supervised care visit",
+      safety: "Follow current product-label protective measures." },
+  }, 201, "admin");
+  await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Unapproved product code must be blocked" }, 409, "admin");
+  await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
+    { version: 1, reason: "Use the product's actual approved code", data: { approvedUseCode: "ORCHARD-CARE" } }, 200, "admin");
+  await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
+    { version: 2, status: "submitted", reason: "Submit validated expert draft" }, 200, "admin");
+  await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Administrator is not the qualified expert" }, 403, "owner");
+  const approvedRecommendation = await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
+    { version: 3, status: "approved", reason: "Qualified expert approved exact plan and safety terms" }, 200, "agronomist");
+  assert.equal(approvedRecommendation.status, "approved");
+  console.log("PASS qualified agronomist approval requires a current exact-tree assessment, current independently reviewed product PDF and matching approved-use code");
   await db.update(workflowRecords).set({ status: "suspended", version: 2 }).where(eq(workflowRecords.id, treeId));
   const suspended = await request(`/v1/me/adoptions/${orderId}/passport`);
   assert.equal(suspended.tree.status, "suspended"); assert.equal(suspended.verified, false);
@@ -210,7 +355,7 @@ try {
   console.log("PASS permission-scoped reporting, live/non-live separation, paise totals, date validation, MFA and audited contact-free CSV export");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Eight customer-service and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Twelve customer-service, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);

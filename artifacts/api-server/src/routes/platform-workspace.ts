@@ -1,16 +1,100 @@
 import { Router, type IRouter } from "express";
 import { and, eq, ilike, desc, count, inArray, or, sql } from "drizzle-orm";
-import { db, workflowRecords, auditEvents, harvestLots, inventoryBatches, platformUsers, roleGrants } from "@workspace/db";
+import { db, workflowRecords, auditEvents, harvestLots, inventoryBatches, observationEvidence, productSafetyEvidence, platformUsers, roleGrants } from "@workspace/db";
 import {
   ListWorkspaceModulesResponse, ListRecordsParams, ListRecordsQueryParams, ListRecordsResponse,
   CreateRecordBody, CreateRecordResponse, UpdateRecordParams, UpdateRecordBody, UpdateRecordResponse, GetWorkspaceSummaryResponse,
   ListTaskAssigneesQueryParams, ListTaskAssigneesResponse,
 } from "@workspace/api-zod";
-import { identify, actor, can, isAdmin, visibleScope, PlatformError, requireMfa } from "../lib/platform/access";
+import { identify, actor, can, isAdmin, visibleScope, PlatformError, requireMfa, type Actor } from "../lib/platform/access";
 import { modules, moduleByKey } from "../lib/platform/modules";
 import { validateData, presentRecord, ensureReferences, allowedTransitions, transitionGuard, recordStateIsEditable, staffMutation } from "../lib/platform/records";
+import { businessDay, calendarDate } from "../lib/platform/adoption-eligibility";
+import { qrOrigin, treeIdentityLabelMarkup } from "../lib/platform/certificates/qr-codes";
 const router: IRouter = Router();
 router.use("/v1/workspace", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+type WorkspaceTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function hasCurrentIndependentApproval(tx: WorkspaceTx, record: typeof workflowRecords.$inferSelect, requiredRole?: string) {
+  const events = await tx.select().from(auditEvents).where(and(
+    eq(auditEvents.recordId, record.id), eq(auditEvents.module, record.module), eq(auditEvents.action, "transitioned"),
+  ));
+  for (const event of events) {
+    if (event.actorId === record.createdBy || event.after?.status !== "approved" || event.after?.version !== record.version) continue;
+    if (!requiredRole) return true;
+    if (!event.actorId) continue;
+    const grant = await tx.select({ id: roleGrants.id }).from(roleGrants).where(and(
+      eq(roleGrants.userId, event.actorId), eq(roleGrants.role, requiredRole),
+      or(eq(roleGrants.scope, "*"), record.farmId ? eq(roleGrants.scope, record.farmId) : undefined),
+    )).limit(1);
+    if (grant.length) return true;
+  }
+  return false;
+}
+
+async function validateRecommendationReferences(
+  tx: WorkspaceTx,
+  farmId: string | null,
+  treeId: string | null,
+  data: Record<string, unknown>,
+  reviewer: Actor,
+  requireAgronomist: boolean,
+) {
+  if (!farmId || !treeId) throw new PlatformError(409, "An approved recommendation must belong to a farm and tree.");
+  if (requireAgronomist && !can(reviewer, ["agronomist"], farmId)) {
+    throw new PlatformError(403, "Only a qualified agronomist can approve a care recommendation.");
+  }
+  const [assessment] = await tx.select().from(workflowRecords).where(and(
+    eq(workflowRecords.id, String(data.assessmentId ?? "")),
+    eq(workflowRecords.module, "assessments"), eq(workflowRecords.status, "approved"),
+    eq(workflowRecords.farmId, farmId), eq(workflowRecords.treeId, treeId),
+  ));
+  const observedAt = String(assessment?.data.observedAt ?? "");
+  if (!assessment || !calendarDate(observedAt) || observedAt > businessDay() ||
+      !await hasCurrentIndependentApproval(tx, assessment, "agronomist")) {
+    throw new PlatformError(409, "Link a current, independently reviewed assessment for this exact farm and tree.");
+  }
+  const [product] = await tx.select().from(workflowRecords).where(and(
+    eq(workflowRecords.id, String(data.productId ?? "")),
+    eq(workflowRecords.module, "products"), eq(workflowRecords.status, "approved"),
+  ));
+  const approvedCodes = typeof product?.data.approvedUseCodes === "string"
+    ? product.data.approvedUseCodes.split(/[\n,;]+/).map(code => code.trim().toUpperCase()).filter(Boolean)
+    : [];
+  const requestedCode = String(data.approvedUseCode ?? "").trim().toUpperCase();
+  if (!product || !requestedCode || !approvedCodes.includes(requestedCode) ||
+      !await hasCurrentIndependentApproval(tx, product)) {
+    throw new PlatformError(409, "Choose an independently approved product and an approved-use code from its current label.");
+  }
+  const safetyEvidence = await tx.select({ id: productSafetyEvidence.id }).from(productSafetyEvidence).where(and(
+    eq(productSafetyEvidence.productId, product.id), eq(productSafetyEvidence.status, "approved"),
+    eq(productSafetyEvidence.approvedVersion, product.version),
+  )).limit(1);
+  if (!safetyEvidence.length) throw new PlatformError(409, "The selected product has no current approved safety document.");
+}
+router.get("/v1/workspace/trees/records/:id/qr.svg", async (req, res): Promise<void> => {
+  const a = actor(req), { id } = UpdateRecordParams.parse({ module: "trees", id: req.params.id });
+  const [tree] = await db.select().from(workflowRecords).where(and(
+    eq(workflowRecords.id, id), eq(workflowRecords.module, "trees"),
+  ));
+  if (!tree?.farmId || !can(a, ["administrator", "super-administrator", "farm-manager"], tree.farmId)) {
+    throw new PlatformError(404, "Tree not found.");
+  }
+  requireMfa(a);
+  if (!["approved", "available", "listed", "temporarily-unavailable", "suspended", "retired"].includes(tree.status)) {
+    throw new PlatformError(409, "A permanent tree label is available after the tree identity has been approved.");
+  }
+  const treeCode = String(tree.data.treeCode ?? "").trim();
+  if (!treeCode) throw new PlatformError(409, "Add a permanent tree ID before generating its label.");
+  const url = `${qrOrigin(false)}/adopt/${encodeURIComponent(tree.id)}`;
+  const svg = treeIdentityLabelMarkup(url, treeCode);
+  await db.insert(auditEvents).values({
+    actorId: a.id, action: "tree-identity-label-generated", module: "trees", recordId: tree.id,
+    reason: "Generated permanent QR label linking to the public tree page.",
+    before: null, after: { treeCode, publicPath: `/adopt/${tree.id}` },
+  });
+  res.status(200).type("image/svg+xml").setHeader("X-Content-Type-Options", "nosniff").send(svg);
+});
 
 router.get("/v1/workspace/modules", (req, res) => {
   const a = actor(req);
@@ -133,6 +217,62 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (data.farmId !== before.data.farmId || data.treeId !== before.data.treeId || data.treeCode !== before.data.treeCode) throw new PlatformError(409, "Identity and farm assignment are permanent. A separately approved reassignment is required.");
     const taskRefs = m.key === "tasks" && body.data
       ? await ensureReferences(a, m, data, before.farmId, before.treeId) : null;
+    if (m.key === "updates" && body.status === "submitted") {
+      const evidence = await tx.select().from(observationEvidence).where(and(
+        eq(observationEvidence.observationId, before.id),
+        eq(observationEvidence.sourceVersion, before.version),
+        sql`${observationEvidence.status} IN ('pending','ready')`,
+      ));
+      if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
+        item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
+      )) {
+        throw new PlatformError(409, "Attach at least one verified private field photo and finish all uploads before submitting this observation.");
+      }
+    }
+    if (m.key === "updates" && body.status === "approved") {
+      const evidence = await tx.select().from(observationEvidence).where(and(
+        eq(observationEvidence.observationId, before.id),
+        eq(observationEvidence.sourceVersion, before.version - 1),
+        sql`${observationEvidence.status} IN ('pending','ready')`,
+      ));
+      if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
+        item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
+      )) {
+        throw new PlatformError(409, "Independent approval requires a complete private photo from the submitted observation version.");
+      }
+    }
+    if (m.key === "products" && body.status === "submitted") {
+      const evidence = await tx.select().from(productSafetyEvidence).where(and(
+        eq(productSafetyEvidence.productId, before.id),
+        eq(productSafetyEvidence.sourceVersion, before.version),
+        sql`${productSafetyEvidence.status} IN ('pending','ready')`,
+      ));
+      if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
+        item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
+      )) {
+        throw new PlatformError(409, "Attach at least one private safety-document PDF and finish all uploads before submitting this product.");
+      }
+    }
+    if (m.key === "products" && body.status === "approved") {
+      const evidence = await tx.select().from(productSafetyEvidence).where(and(
+        eq(productSafetyEvidence.productId, before.id),
+        eq(productSafetyEvidence.sourceVersion, before.version - 1),
+        sql`${productSafetyEvidence.status} IN ('pending','ready')`,
+      ));
+      if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
+        item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
+      )) {
+        throw new PlatformError(409, "Independent product approval requires a complete private safety document from the submitted version.");
+      }
+    }
+    if (m.key === "assessments" && body.status === "approved" && !can(a, ["agronomist"], before.farmId)) {
+      throw new PlatformError(403, "Only an agronomist can approve an assessment.");
+    }
+    if (m.key === "recommendations" && ["submitted", "approved"].includes(body.status ?? "")) {
+      await validateRecommendationReferences(
+        tx, before.farmId, before.treeId, data, a, body.status === "approved",
+      );
+    }
     if (body.status) await transitionGuard(m, before, body.status, data);
     const [after] = await tx.update(workflowRecords).set({
       data, title: body.title ?? before.title, status: body.status ?? before.status,
@@ -144,6 +284,42 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     await tx.insert(auditEvents).values({ actorId: a.id, action: body.status ? "transitioned" : "draft-updated", module: m.key, recordId: before.id, reason: body.reason,
       before: { title: before.title, status: before.status, version: before.version, data: before.data },
       after: { title: after.title, status: after.status, version: after.version, data: after.data } });
+    if (m.key === "updates" && body.status === "approved") {
+      await tx.update(observationEvidence).set({
+        status: "approved", approvedVersion: after!.version, reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
+      }).where(and(
+        eq(observationEvidence.observationId, before.id),
+        eq(observationEvidence.sourceVersion, before.version - 1),
+        eq(observationEvidence.status, "ready"),
+      ));
+    }
+    if (m.key === "updates" && body.status === "rejected") {
+      await tx.update(observationEvidence).set({
+        status: "rejected", reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
+      }).where(and(
+        eq(observationEvidence.observationId, before.id),
+        eq(observationEvidence.sourceVersion, before.version - 1),
+        eq(observationEvidence.status, "ready"),
+      ));
+    }
+    if (m.key === "products" && body.status === "approved") {
+      await tx.update(productSafetyEvidence).set({
+        status: "approved", approvedVersion: after!.version, reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
+      }).where(and(
+        eq(productSafetyEvidence.productId, before.id),
+        eq(productSafetyEvidence.sourceVersion, before.version - 1),
+        eq(productSafetyEvidence.status, "ready"),
+      ));
+    }
+    if (m.key === "products" && body.status === "rejected") {
+      await tx.update(productSafetyEvidence).set({
+        status: "rejected", reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
+      }).where(and(
+        eq(productSafetyEvidence.productId, before.id),
+        eq(productSafetyEvidence.sourceVersion, before.version - 1),
+        eq(productSafetyEvidence.status, "ready"),
+      ));
+    }
     return after;
   });
   res.json(UpdateRecordResponse.parse(presentRecord(a, m, changed)));

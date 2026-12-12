@@ -30,3 +30,5 @@ export * from "./inventory-ledger";
 export * from "./field-task-evidence";
 export * from "./harvest-lot-evidence";
 export * from "./inventory-batch-evidence";
+export * from "./observation-evidence";
+export * from "./product-safety-evidence";

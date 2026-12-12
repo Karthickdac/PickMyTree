@@ -15,6 +15,28 @@ The full remaining-work register is `docs/implementation-status.md`.
 - User roles and scope: `/manage/access`. Users must complete verified mobile
   sign-in before they can receive a grant. The screen never provisions passwords.
 - Operational metrics and aggregate CSV: `/manage/reports`.
+- In `/workspace/trees`, open an approved tree to generate its permanent QR label.
+  Generation requires recent MFA and farm scope and writes an audit event. The
+  QR opens only the public tree page; it contains no restricted coordinates.
+  Preview-generated labels may contain a development URL. Print physical labels
+  only from the deployed public website. Scans are not yet tied to field tasks.
+- Farm staff create field observations in `/workspace/updates`. Attach one to
+  eight JPEG, PNG or WebP photos to the exact draft version before submission.
+  The API validates the image, removes metadata, converts it to private WebP
+  storage and records a SHA-256 fingerprint. Editing the observation makes
+  earlier photos ineligible for that draft; attach new photos after editing.
+  An independent, MFA-verified reviewer must approve the observation before
+  its photos appear in the adopting customer’s Passport. Only the owner of the
+  active adoption for that tree can retrieve those customer-facing images.
+  Review is a software control; it does not prove the image depicts a real
+  inspection or replace physical QR and field acceptance.
+- The private Passport includes measured harvest allocations tied to the
+  customer's activated adoption. An allocation does not confirm packing,
+  dispatch, delivery or settlement; those records remain separate.
+- The Passport timeline includes only approved observations linked to the tree,
+  captured on or after that customer's activation and approved for the exact
+  current version. It records the review timestamp separately from the field
+  capture date.
 - Customers manage up to ten saved delivery addresses at `/portal/profile`.
   Exactly one saved address can be the default; checkout pre-fills from it and
   lets the customer choose another saved address or edit the delivery text.
@@ -75,10 +97,16 @@ it does not mean the crop was packed, dispatched, received or sold.
 
 Create product records in `/workspace/products` with accurate manufacturer,
 composition, approved-use text, explicit approved-use codes, pack/unit, storage
-and safety-document reference. An administrator must approve the product before
-the inventory ledger will offer it. A code such as `SOIL-CARE` is an identifier,
-not a safety claim or permission to prescribe. Do not enter a product or use
-code without its real approval source.
+and safety-document reference. Attach at least one PDF to the exact draft version
+before submitting. The API checks that the source is a readable, unencrypted PDF
+of at most 20 MB and 300 pages, preserves the original bytes, and records a
+SHA-256 fingerprint. A different administrator or agronomist must download and
+review the source before the product can be approved. The file remains staff-only;
+this workflow does not establish product authorization, label authenticity or
+suitability. Editing the product requires a new safety-document upload for the
+new version. A code such as `SOIL-CARE` is an identifier, not a safety claim or
+permission to prescribe. Do not enter a product or use code without its real
+approval source.
 
 At `/workspace/batches`, a farm-scoped manager can receive a supplier batch
 using its supplier number, source reference, date, expiry, unit and integer
@@ -97,12 +125,25 @@ Idempotency keys prevent a retry from deducting stock twice. The batch ledger
 requires a private sanitized supplier-batch photo before a different manager can
 release quarantined stock. The reviewer can inspect the photo, and the system
 records its SHA-256 fingerprint; this does not establish the supplier, invoice
-contents, product safety, product approval or batch quality. Product
-safety-document and application evidence fields remain references only.
-Application evidence is not uploaded here. This stock ledger does not create
+contents, product safety, product approval or batch quality. Product safety
+source PDFs have a separate private upload/review flow; application evidence is
+still a reference only and is not uploaded here. This stock ledger does not create
 customer-funded care or replace Nourish consent and payment controls. Temporary
 batch-photo uploads expire after 30 minutes and the cleanup job removes abandoned
 originals.
+
+## Agronomy review
+
+Record the observed date, symptoms and qualification reference in
+`/workspace/assessments`. An assessment becomes approved only after a different
+MFA-verified agronomist reviews it. A care recommendation must reference that
+current assessment for the same tree, an independently approved product with a
+current private safety PDF, and an exact approved-use code from the product
+record. The recommending agronomist must review and approve the dose, quantity,
+unit, method, timing and safety restrictions. These approvals create an internal
+recommendation only: they do not create a customer order, charge, or authorize
+application. Follow-up queues, assessment-photo uploads and real professional
+credential acceptance remain separate operational requirements.
 
 Field tasks should be assigned from the farm, tree and authorized-worker lists.
 The server requires a farm-worker role grant for that exact farm, and task access
@@ -114,16 +155,20 @@ Workers submit the photos with a reason. A different MFA-verified farm reviewer
 must approve or return the submission before completion. Do not manually add
 evidence references or mark a task complete through a draft editor. During a
 task session, the worker's note is saved in browser storage by user and task for
-up to seven days. Photos and status changes are never queued offline. After
-reconnecting, the worker must upload photos and explicitly submit the note. If
-the task version changed, review its current details and explicitly rebase the
-saved note before submitting. Avoid customer contact details or other sensitive
-information in these local notes. Temporary uploads expire after 30 minutes.
-The API cleanup job runs every five minutes, retries failed temporary-object
-deletions, and records an audit event when an upload expires. Sanitized photos
-kept with submitted task history do not yet have an archival/retention policy.
-Full offline task caching, physical QR flows and mobile-device acceptance are
-not enabled.
+up to seven days. Offline photos are converted to metadata-free WebP before
+entering user/task-scoped IndexedDB storage. A task keeps at most eight photos
+and 24 MB for up to seven days. The worker must refresh the task and explicitly
+sync while online; the server rechecks task access. If the task version changed, review its current
+details and explicitly rebase the saved note/photos before syncing. Upload
+success removes each local photo. Task status changes and evidence submissions
+remain online-only; do not tell workers that a task is complete until server
+review approves it. Avoid customer contact or other sensitive details in local
+notes. Temporary uploads expire after 30 minutes. The API cleanup job runs every
+five minutes, retries failed temporary-object deletions, and records an audit
+event when an upload expires. Sanitized photos kept with submitted task history
+do not yet have an archival/retention policy.
+Full offline task caching, task-status sync, QR-to-task scanning and
+mobile-device acceptance are not enabled.
 
 ## Listings, verification and purchases
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Camera, CheckCircle2, Loader2, UploadCloud, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, Trash2, UploadCloud, XCircle } from 'lucide-react';
 import {
   getListTaskEvidenceQueryKey, useCompleteTaskEvidenceUpload, useListTaskEvidence,
   useRequestTaskEvidenceUpload, useReviewTaskEvidence, useSubmitTaskEvidence,
@@ -10,6 +10,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, humanize } from '@/lib/brand';
 import { useInvalidateRecords } from '@/components/records';
 import { loadFieldTaskNoteDraft, removeFieldTaskNoteDraft, saveFieldTaskNoteDraft } from '@/lib/field-task-drafts';
+import {
+  listFieldTaskOfflinePhotos, removeFieldTaskOfflinePhoto, rebaseFieldTaskOfflinePhotos, saveFieldTaskOfflinePhoto,
+  type FieldTaskOfflinePhoto,
+} from '@/lib/field-task-offline-photos';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 8;
@@ -29,6 +33,9 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offlinePhotos, setOfflinePhotos] = useState<FieldTaskOfflinePhoto[]>([]);
+  const [offlinePhotoError, setOfflinePhotoError] = useState<string | null>(null);
+  const [reviewedTaskVersion, setReviewedTaskVersion] = useState<number | null>(null);
   const queryClient = useQueryClient();
   const invalidateRecords = useInvalidateRecords();
   const list = useListTaskEvidence(task.id);
@@ -42,8 +49,10 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
   const canUpload = list.data?.canUpload === true;
   const canReview = list.data?.canReview === true;
   const busy = working || requestUpload.isPending || completeUpload.isPending || submitEvidence.isPending || reviewEvidence.isPending;
-  const hasLocalDraft = draftSavedAt !== null || reason.trim().length > 0;
+  const hasLocalDraft = draftSavedAt !== null || reason.trim().length > 0 || offlinePhotos.length > 0;
   const versionConflict = hasLocalDraft && draftBaseVersion !== task.version;
+  const photoVersionConflict = offlinePhotos.some(photo => photo.baseVersion !== task.version);
+  const taskVersionConflict = versionConflict || photoVersionConflict;
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -54,6 +63,8 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
       window.removeEventListener('offline', update);
     };
   }, []);
+
+  useEffect(() => { setReviewedTaskVersion(null); }, [task.id, task.version]);
 
   useEffect(() => {
     setDraftLoaded(false);
@@ -93,23 +104,51 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
     return () => window.clearTimeout(timeout);
   }, [userId, task.id, draftBaseVersion, reason, draftLoaded]);
 
+  useEffect(() => {
+    let current = true;
+    setOfflinePhotoError(null);
+    if (!userId) { setOfflinePhotos([]); return () => { current = false; }; }
+    void listFieldTaskOfflinePhotos(userId, task.id).then(photos => {
+      if (current) setOfflinePhotos(photos);
+    }).catch(cause => {
+      if (current) {
+        setOfflinePhotos([]);
+        setOfflinePhotoError(errorMessage(cause));
+      }
+    });
+    return () => { current = false; };
+  }, [userId, task.id]);
+
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: getListTaskEvidenceQueryKey(task.id) });
     invalidateRecords('tasks');
   };
   const uploadFiles = async (files: FileList | null) => {
     if (!files?.length) return;
-    if (!online) { setError('Reconnect before uploading field photos. Your task note remains saved on this device.'); return; }
     setError(null); setMessage(null); setWorking(true);
     try {
       const selected = Array.from(files);
-      if (selected.length > MAX_FILES || items.filter(item => item.ownedByMe && ['ready', 'submitted', 'approved'].includes(item.status)).length + selected.length > MAX_FILES) {
+      if (selected.length > MAX_FILES || items.filter(item => item.ownedByMe && ['ready', 'submitted', 'approved'].includes(item.status)).length + offlinePhotos.length + selected.length > MAX_FILES) {
         throw new Error(`A task submission can include up to ${MAX_FILES} photos.`);
       }
       for (const file of selected) {
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > MAX_FILE_SIZE) {
           throw new Error('Choose a JPEG, PNG or WebP photo up to 10 MB.');
         }
+      }
+      if (!online) {
+        if (!userId || !canUpload) throw new Error('Reconnect before saving photos. This device has no current authorization for this task.');
+        const saved: FieldTaskOfflinePhoto[] = [];
+        for (const file of selected) {
+          const photo = await saveFieldTaskOfflinePhoto(userId, task.id, task.version, file);
+          saved.push(photo);
+          setOfflinePhotos(current => [...current, photo]);
+        }
+        setMessage(`${saved.length} photo${saved.length === 1 ? '' : 's'} were sanitized and saved on this device. Reconnect and sync them before submitting.`);
+        setOfflinePhotoError(null);
+        return;
+      }
+      for (const file of selected) {
         const upload = await requestUpload.mutateAsync({
           taskId: task.id, data: { name: file.name, size: file.size, contentType: file.type as TaskEvidenceUploadInputContentType },
         });
@@ -128,6 +167,47 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
       setWorking(false);
     }
   };
+  const syncOfflinePhotos = async () => {
+    if (!userId || !offlinePhotos.length || !online || photoVersionConflict || !canUpload || reviewedTaskVersion !== task.version) return;
+    setError(null); setMessage(null); setWorking(true);
+    try {
+      for (const photo of offlinePhotos) {
+        const upload = await requestUpload.mutateAsync({
+          taskId: task.id, data: { name: photo.file.name, size: photo.file.size, contentType: photo.file.type as TaskEvidenceUploadInputContentType },
+        });
+        const response = await fetch(upload.uploadUrl, { method: 'PUT', headers: { 'Content-Type': photo.file.type }, body: photo.file });
+        if (!response.ok) throw new Error('A saved photo did not upload. The remaining photos stay on this device.');
+        await completeUpload.mutateAsync({ taskId: task.id, evidenceId: upload.id });
+        await removeFieldTaskOfflinePhoto(photo.id, userId, task.id);
+        setOfflinePhotos(current => current.filter(item => item.id !== photo.id));
+      }
+      setMessage('Offline photos are now uploaded privately. Submit them when your task notes are ready.');
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause));
+      try { await refresh(); } catch { /* Keep unsynced local photos available for an explicit retry. */ }
+    } finally {
+      setWorking(false);
+    }
+  };
+  const refreshTaskBeforeSync = async () => {
+    if (!online || !onRefreshTask) return;
+    setError(null); setWorking(true); setReviewedTaskVersion(null);
+    try {
+      await onRefreshTask();
+      setReviewedTaskVersion(task.version);
+      setMessage('Task refreshed. Review its current instructions, then sync the saved photos.');
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setWorking(false); }
+  };
+  const discardOfflinePhoto = async (photo: FieldTaskOfflinePhoto) => {
+    if (!userId) return;
+    try {
+      await removeFieldTaskOfflinePhoto(photo.id, userId, task.id);
+      setOfflinePhotos(current => current.filter(item => item.id !== photo.id));
+      setOfflinePhotoError(null);
+    } catch (cause) { setOfflinePhotoError(errorMessage(cause)); }
+  };
   const finishPendingUpload = async (evidenceId: string) => {
     setError(null); setMessage(null); setWorking(true);
     try {
@@ -143,7 +223,8 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
   };
   const submit = async () => {
     if (!online) { setError('Reconnect before submitting. Your task note remains saved on this device.'); return; }
-    if (versionConflict) { setError('Refresh the task and review the latest details before syncing this draft.'); return; }
+    if (taskVersionConflict) { setError('Refresh the task and review the latest details before syncing this draft.'); return; }
+    if (offlinePhotos.length) { setError('Sync saved offline photos before submitting this task.'); return; }
     if (reason.trim().length < 5 || !readyMine.length) return;
     setError(null); setMessage(null); setWorking(true);
     try {
@@ -164,10 +245,16 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
       setWorking(false);
     }
   };
-  const rebaseDraft = () => {
+  const rebaseDraft = async () => {
     setDraftBaseVersion(task.version);
     setMessage('Your note is now aligned with the task version you reviewed. Upload photos before submitting.');
     setError(null);
+    if (userId && offlinePhotos.length) {
+      try {
+        setOfflinePhotos(await rebaseFieldTaskOfflinePhotos(userId, task.id, task.version));
+        setOfflinePhotoError(null);
+      } catch (cause) { setOfflinePhotoError(errorMessage(cause)); }
+    }
   };
   const discardDraft = () => {
     if (userId) {
@@ -178,6 +265,14 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
     setDraftBaseVersion(task.version);
     setDraftSavedAt(null);
     setDraftError(null);
+  };
+  const discardOfflinePhotos = async () => {
+    if (!userId) return;
+    try {
+      await Promise.all(offlinePhotos.map(photo => removeFieldTaskOfflinePhoto(photo.id, userId, task.id)));
+      setOfflinePhotos([]);
+      setOfflinePhotoError(null);
+    } catch (cause) { setOfflinePhotoError(errorMessage(cause)); }
   };
   const review = async (decision: 'approve' | 'reject') => {
     if (reviewReason.trim().length < 5 || !submitted?.submissionId) return;
@@ -206,18 +301,43 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
       </div>
       {canUpload && task.status === 'in-progress' && (
         <div className={`rounded-xl px-4 py-3 text-sm ${online ? 'bg-emerald/5 text-emerald' : 'bg-harvest/10 text-foreground'}`} data-testid="status-field-task-connectivity" role="status">
-          {online ? 'Online — upload photos and sync this task when ready.' : 'Offline — notes are saved on this device; photo upload and submission wait for connection.'}
+          {online ? 'Online — upload photos or sync saved photos before submitting.' : 'Offline — notes and sanitized photos stay on this device. Submission and task status changes wait for connection.'}
         </div>
       )}
       {hasLocalDraft && draftSavedAt && <p className="text-xs text-muted-foreground" data-testid="text-field-task-draft-saved">
         Draft saved on this device · {new Date(draftSavedAt).toLocaleString()}
       </p>}
       {draftError && <p role="alert" className="text-sm text-destructive" data-testid="error-field-task-draft">{draftError}</p>}
-      {versionConflict && (
+      {taskVersionConflict && (
         <div className="space-y-2 rounded-xl border border-harvest/30 bg-harvest/5 p-4" role="alert" data-testid="alert-field-task-conflict">
-          <p className="text-sm">This task changed after the note was saved (version {draftBaseVersion} → {task.version}). Review the latest task details before using this note.</p>
-          {online && task.status === 'in-progress' && <button type="button" onClick={rebaseDraft} className="rounded-full border border-emerald px-4 py-2 text-sm font-semibold text-emerald" data-testid="button-rebase-field-task-draft">Keep note and use this version</button>}
+          <p className="text-sm">This task changed after local work was saved (version {draftBaseVersion} → {task.version}). Review the latest task details before using the note or photos.</p>
+          {online && task.status === 'in-progress' && <button type="button" onClick={() => void rebaseDraft()} className="rounded-full border border-emerald px-4 py-2 text-sm font-semibold text-emerald" data-testid="button-rebase-field-task-draft">Keep note and photos on this version</button>}
           {userId && <button type="button" onClick={discardDraft} className="ml-2 text-sm underline" data-testid="button-discard-field-task-draft">Discard saved note</button>}
+          {userId && offlinePhotos.length > 0 && <button type="button" onClick={() => void discardOfflinePhotos()} className="ml-2 text-sm underline" data-testid="button-discard-offline-field-photos">Discard saved photos</button>}
+        </div>
+      )}
+      {offlinePhotoError && <p role="alert" className="text-sm text-destructive" data-testid="error-offline-field-photos">{offlinePhotoError}</p>}
+      {offlinePhotos.length > 0 && (
+        <div className="space-y-3 rounded-xl border border-leaf/20 bg-leaf/5 p-4" data-testid="panel-offline-field-photos">
+          <div>
+            <p className="text-sm font-semibold text-emerald">{offlinePhotos.length} photo{offlinePhotos.length === 1 ? '' : 's'} saved on this device</p>
+            <p className="mt-1 text-xs text-muted-foreground">Photos are converted to metadata-free WebP before local storage, kept for up to 7 days, and removed after upload or expiry.</p>
+          </div>
+          <ul className="space-y-2">{offlinePhotos.map(photo => <li key={photo.id} className="flex items-center justify-between gap-3 text-xs">
+            <span className="truncate">{photo.file.name} · task version {photo.baseVersion} · {(photo.file.size / 1024).toFixed(0)} KB</span>
+            <button type="button" onClick={() => void discardOfflinePhoto(photo)} disabled={busy} className="inline-flex shrink-0 items-center gap-1 text-muted-foreground underline disabled:opacity-50" aria-label={`Remove ${photo.file.name}`}>
+              <Trash2 className="h-3.5 w-3.5" />Remove
+            </button>
+          </li>)}</ul>
+          <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void refreshTaskBeforeSync()} disabled={busy || !online || !onRefreshTask} className="rounded-full border border-emerald px-4 py-2 text-sm font-semibold text-emerald disabled:opacity-50" data-testid="button-refresh-task-before-offline-sync">
+            Refresh task before sync
+          </button>
+          <button type="button" onClick={() => void syncOfflinePhotos()} disabled={busy || !online || !canUpload || photoVersionConflict || reviewedTaskVersion !== task.version} className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-sync-offline-field-photos">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}Sync saved photos
+          </button>
+          </div>
+          {photoVersionConflict && <p className="text-xs text-muted-foreground">Review the latest task and use the version button above before syncing.</p>}
         </div>
       )}
       {list.isError ? <p role="alert" className="text-sm text-destructive">{errorMessage(list.error)}</p> : list.isLoading ? (
@@ -248,12 +368,12 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
           <label aria-disabled={!online || busy} className={`inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory ${online && !busy ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
             {busy ? 'Working…' : 'Add field photos'}
-            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple disabled={busy || !online} data-testid="input-task-evidence-photos" onChange={event => {
+            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple disabled={busy} data-testid="input-task-evidence-photos" onChange={event => {
               const input = event.currentTarget;
               void uploadFiles(input.files).finally(() => { input.value = ''; });
             }} />
           </label>
-          <p className="text-xs text-muted-foreground">Take photos with the camera or choose existing photos. Up to 8 per submission; JPEG, PNG or WebP, 10 MB each.</p>
+          <p className="text-xs text-muted-foreground">Take photos with the camera or choose existing photos. Up to 8 per task; JPEG, PNG or WebP, 10 MB each. Offline images are sanitized before local storage.</p>
           <label htmlFor={`task-submit-reason-${task.id}`} className="block text-sm font-medium">Work completed or exception notes</label>
           <Textarea id={`task-submit-reason-${task.id}`} rows={3} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} onBlur={() => {
             if (!userId) return;
@@ -265,9 +385,9 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
               setDraftError('This browser could not save the task note offline. Keep a separate copy before leaving this page.');
             }
           }} placeholder="Describe what you completed or why the work needs review." data-testid="input-field-task-note" />
-          <p className="text-xs text-muted-foreground">Only this note is saved in this browser for up to 7 days. Photos stay online-only. Avoid customer contact or other sensitive details.</p>
+          <p className="text-xs text-muted-foreground">The note and unsynced photos are saved on this device for up to 7 days. Status changes and submission require a connection; avoid customer contact or other sensitive details.</p>
           {readyMine.length > 0 && (
-            <button type="button" onClick={() => void submit()} disabled={busy || !online || versionConflict || reason.trim().length < 5} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-submit-task-evidence">
+            <button type="button" onClick={() => void submit()} disabled={busy || !online || taskVersionConflict || offlinePhotos.length > 0 || reason.trim().length < 5} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-submit-task-evidence">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}{draftSavedAt ? 'Sync saved note for review' : 'Submit for review'}
             </button>
           )}

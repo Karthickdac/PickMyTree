@@ -71,3 +71,14 @@ export function qrMarkup(url: string) {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges"><rect width="${side}" height="${side}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }
+export function treeIdentityLabelMarkup(url: string, treeCode: string) {
+  const qr = QRCode.create(url, { errorCorrectionLevel: "M" }), n = qr.modules.size, side = n + 8;
+  let path = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (qr.modules.get(y, x)) path += `M${x + 4} ${y + 4}h1v1h-1z`;
+  }
+  const width = side + 8, height = side + 18;
+  const safeCode = treeCode.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+  const safeUrl = url.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="520" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges"><title>Scan to view this tree: ${safeUrl}</title><rect width="${width}" height="${height}" rx="2" fill="#fff"/><path d="${path}" transform="translate(4 4)" fill="#000"/><text x="${width / 2}" y="${side + 10}" text-anchor="middle" font-family="Arial,sans-serif" font-size="3.2" font-weight="700" fill="#123e2f">PICK MY TREE</text><text x="${width / 2}" y="${side + 15}" text-anchor="middle" textLength="${width - 8}" lengthAdjust="spacingAndGlyphs" font-family="Arial,sans-serif" font-size="2.8" fill="#123e2f">${safeCode}</text></svg>`;
+}

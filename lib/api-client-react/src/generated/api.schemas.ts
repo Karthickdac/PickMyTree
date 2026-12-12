@@ -94,6 +94,11 @@ export interface PassportTree {
   images: CatalogueImage[];
 }
 
+export interface PassportObservationPhoto {
+  id: string;
+  name: string;
+}
+
 export interface PassportObservation {
   id: string;
   title: string;
@@ -101,6 +106,28 @@ export interface PassportObservation {
   description: string;
   capturedAt: string;
   uploadedAt: string;
+  photos: PassportObservationPhoto[];
+}
+
+export type PassportHarvestAllocationFulfilment = typeof PassportHarvestAllocationFulfilment[keyof typeof PassportHarvestAllocationFulfilment];
+
+
+export const PassportHarvestAllocationFulfilment = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+} as const;
+
+export interface PassportHarvestAllocation {
+  id: string;
+  lotCode: string;
+  season: string;
+  harvestDate: string;
+  /** @nullable */
+  harvestTime: string | null;
+  /** @minimum 1 */
+  allocatedGrams: number;
+  fulfilment: PassportHarvestAllocationFulfilment;
+  recordedAt: string;
 }
 
 export interface PassportEvent {
@@ -121,6 +148,7 @@ export interface PrivatePassport {
   /** @nullable */
   inspectionValidUntil: string | null;
   observations: PassportObservation[];
+  harvests: PassportHarvestAllocation[];
   timeline: PassportEvent[];
 }
 
@@ -2234,6 +2262,144 @@ export interface InventoryBatchEvidenceUploadInput {
 export interface InventoryBatchEvidenceUploadUrl {
   id: string;
   uploadUrl: string;
+}
+
+export type ObservationEvidenceUploadInputContentType = typeof ObservationEvidenceUploadInputContentType[keyof typeof ObservationEvidenceUploadInputContentType];
+
+
+export const ObservationEvidenceUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface ObservationEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: ObservationEvidenceUploadInputContentType;
+}
+
+export interface ObservationEvidenceUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
+
+export type ObservationEvidenceStatus = typeof ObservationEvidenceStatus[keyof typeof ObservationEvidenceStatus];
+
+
+export const ObservationEvidenceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ObservationEvidence {
+  id: string;
+  name: string;
+  status: ObservationEvidenceStatus;
+  /** @minimum 1 */
+  sourceVersion: number;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  uploadedByName: string;
+  /** @nullable */
+  reviewerName: string | null;
+  ownedByMe: boolean;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  fileUrl: string | null;
+}
+
+export interface ObservationEvidenceList {
+  items: ObservationEvidence[];
+  canUpload: boolean;
+  canReview: boolean;
+}
+
+export type ProductSafetyDocumentUploadInputContentType = typeof ProductSafetyDocumentUploadInputContentType[keyof typeof ProductSafetyDocumentUploadInputContentType];
+
+
+export const ProductSafetyDocumentUploadInputContentType = {
+  'application/pdf': 'application/pdf',
+} as const;
+
+export interface ProductSafetyDocumentUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 20971520
+     */
+  size: number;
+  contentType: ProductSafetyDocumentUploadInputContentType;
+}
+
+export interface ProductSafetyDocumentUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
+
+export type ProductSafetyDocumentStatus = typeof ProductSafetyDocumentStatus[keyof typeof ProductSafetyDocumentStatus];
+
+
+export const ProductSafetyDocumentStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ProductSafetyDocument {
+  id: string;
+  name: string;
+  status: ProductSafetyDocumentStatus;
+  /** @minimum 1 */
+  sourceVersion: number;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  uploadedByName: string;
+  /** @nullable */
+  reviewerName: string | null;
+  ownedByMe: boolean;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  fileUrl: string | null;
+}
+
+export interface ProductSafetyDocumentList {
+  items: ProductSafetyDocument[];
+  canUpload: boolean;
+  canReview: boolean;
 }
 
 export interface InventoryBatchPage {

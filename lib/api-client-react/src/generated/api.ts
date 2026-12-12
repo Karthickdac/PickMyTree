@@ -104,12 +104,20 @@ import type {
   Module,
   NotificationPage,
   NotificationSelection,
+  ObservationEvidence,
+  ObservationEvidenceList,
+  ObservationEvidenceUploadInput,
+  ObservationEvidenceUploadUrl,
   OperationsExport,
   OperationsExportInput,
   OperationsReport,
   PhoneAuthConfig,
   PlatformRecord,
   PrivatePassport,
+  ProductSafetyDocument,
+  ProductSafetyDocumentList,
+  ProductSafetyDocumentUploadInput,
+  ProductSafetyDocumentUploadUrl,
   ProfileInput,
   PublishedPlan,
   PurchaseVerification,
@@ -5784,6 +5792,117 @@ export function useGetPrivatePassport<TData = Awaited<ReturnType<typeof getPriva
 
 
 
+export const getDownloadPassportObservationEvidenceUrl = (id: string,
+    observationId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/me/adoptions/${id}/passport/observations/${observationId}/evidence/${evidenceId}/file`
+}
+
+export const downloadPassportObservationEvidence = async (id: string,
+    observationId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadPassportObservationEvidenceUrl(id,observationId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadPassportObservationEvidenceQueryKey = (id: string,
+    observationId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/me/adoptions/${id}/passport/observations/${observationId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadPassportObservationEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError = ErrorType<FailureResponse>>(id: string,
+    observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadPassportObservationEvidenceQueryKey(id,observationId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>> = ({ signal }) => downloadPassportObservationEvidence(id,observationId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && observationId !== null && observationId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadPassportObservationEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>>
+export type DownloadPassportObservationEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadPassportObservationEvidence<TData = Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    observationId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadPassportObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadPassportObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadPassportObservationEvidence<TData = Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadPassportObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadPassportObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadPassportObservationEvidence<TData = Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadPassportObservationEvidence<TData = Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadPassportObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadPassportObservationEvidenceQueryOptions(id,observationId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetOperationsReportUrl = (params?: GetOperationsReportParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -9269,6 +9388,803 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateRecordMutationOptions(options), queryClient);
     }
+
+export const getGetPermanentTreeIdentityLabelUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/workspace/trees/records/${id}/qr.svg`
+}
+
+export const getPermanentTreeIdentityLabel = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPermanentTreeIdentityLabelUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPermanentTreeIdentityLabelQueryKey = (id: string,) => {
+    return [
+    `/api/v1/workspace/trees/records/${id}/qr.svg`
+    ] as const;
+    }
+
+
+export const getGetPermanentTreeIdentityLabelQueryOptions = <TData = Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError = ErrorType<FailureResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPermanentTreeIdentityLabelQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>> = ({ signal }) => getPermanentTreeIdentityLabel(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPermanentTreeIdentityLabelQueryResult = NonNullable<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>>
+export type GetPermanentTreeIdentityLabelQueryError = ErrorType<FailureResponse>
+
+
+export function useGetPermanentTreeIdentityLabel<TData = Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError = ErrorType<FailureResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>,
+          TError,
+          Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPermanentTreeIdentityLabel<TData = Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>,
+          TError,
+          Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPermanentTreeIdentityLabel<TData = Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPermanentTreeIdentityLabel<TData = Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPermanentTreeIdentityLabel>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPermanentTreeIdentityLabelQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListObservationEvidenceUrl = (observationId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/updates/records/${observationId}/evidence`
+}
+
+export const listObservationEvidence = async (observationId: string, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidenceList> => {
+
+  return customFetch<ObservationEvidenceList>(getListObservationEvidenceUrl(observationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListObservationEvidenceQueryKey = (observationId: string,) => {
+    return [
+    `/api/v1/workspace/updates/records/${observationId}/evidence`
+    ] as const;
+    }
+
+
+export const getListObservationEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof listObservationEvidence>>, TError = ErrorType<FailureResponse>>(observationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListObservationEvidenceQueryKey(observationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listObservationEvidence>>> = ({ signal }) => listObservationEvidence(observationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: observationId !== null && observationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListObservationEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof listObservationEvidence>>>
+export type ListObservationEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useListObservationEvidence<TData = Awaited<ReturnType<typeof listObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListObservationEvidence<TData = Awaited<ReturnType<typeof listObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListObservationEvidence<TData = Awaited<ReturnType<typeof listObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListObservationEvidence<TData = Awaited<ReturnType<typeof listObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListObservationEvidenceQueryOptions(observationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestObservationEvidenceUploadUrl = (observationId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/updates/records/${observationId}/evidence/uploads`
+}
+
+export const requestObservationEvidenceUpload = async (observationId: string,
+    observationEvidenceUploadInput: ObservationEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidenceUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ObservationEvidenceUploadUrl>(getRequestObservationEvidenceUploadUrl(observationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(observationEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestObservationEvidenceUploadMutationKey = () => ['requestObservationEvidenceUpload'] as const;
+
+export const getRequestObservationEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestObservationEvidenceUpload>>, TError,RequestObservationEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestObservationEvidenceUpload>>, TError,RequestObservationEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestObservationEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestObservationEvidenceUpload>>, RequestObservationEvidenceUploadMutationVariables> = (props) => {
+          const {observationId,data} = props ?? {};
+
+          return  requestObservationEvidenceUpload(observationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestObservationEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestObservationEvidenceUpload>>>
+    export type RequestObservationEvidenceUploadMutationBody = BodyType<ObservationEvidenceUploadInput>
+    export type RequestObservationEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestObservationEvidenceUploadMutationVariables = {observationId: string;data: BodyType<ObservationEvidenceUploadInput>}
+
+    export const useRequestObservationEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestObservationEvidenceUpload>>, TError,RequestObservationEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestObservationEvidenceUpload>>,
+        TError,
+        RequestObservationEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestObservationEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteObservationEvidenceUploadUrl = (observationId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/updates/records/${observationId}/evidence/${evidenceId}/complete`
+}
+
+export const completeObservationEvidenceUpload = async (observationId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidence> => {
+
+  return customFetch<ObservationEvidence>(getCompleteObservationEvidenceUploadUrl(observationId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteObservationEvidenceUploadMutationKey = () => ['completeObservationEvidenceUpload'] as const;
+
+export const getCompleteObservationEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeObservationEvidenceUpload>>, TError,CompleteObservationEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeObservationEvidenceUpload>>, TError,CompleteObservationEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteObservationEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeObservationEvidenceUpload>>, CompleteObservationEvidenceUploadMutationVariables> = (props) => {
+          const {observationId,evidenceId} = props ?? {};
+
+          return  completeObservationEvidenceUpload(observationId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteObservationEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeObservationEvidenceUpload>>>
+
+    export type CompleteObservationEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteObservationEvidenceUploadMutationVariables = {observationId: string;evidenceId: string}
+
+    export const useCompleteObservationEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeObservationEvidenceUpload>>, TError,CompleteObservationEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeObservationEvidenceUpload>>,
+        TError,
+        CompleteObservationEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteObservationEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadObservationEvidenceUrl = (observationId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/updates/records/${observationId}/evidence/${evidenceId}/file`
+}
+
+export const downloadObservationEvidence = async (observationId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadObservationEvidenceUrl(observationId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadObservationEvidenceQueryKey = (observationId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/workspace/updates/records/${observationId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadObservationEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadObservationEvidence>>, TError = ErrorType<FailureResponse>>(observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadObservationEvidenceQueryKey(observationId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadObservationEvidence>>> = ({ signal }) => downloadObservationEvidence(observationId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: observationId !== null && observationId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadObservationEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadObservationEvidence>>>
+export type DownloadObservationEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof downloadObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof downloadObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadObservationEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadObservationEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof downloadObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof downloadObservationEvidence>>, TError = ErrorType<FailureResponse>>(
+ observationId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadObservationEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadObservationEvidenceQueryOptions(observationId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListProductSafetyDocumentsUrl = (productId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/products/records/${productId}/safety-documents`
+}
+
+export const listProductSafetyDocuments = async (productId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProductSafetyDocumentList> => {
+
+  return customFetch<ProductSafetyDocumentList>(getListProductSafetyDocumentsUrl(productId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductSafetyDocumentsQueryKey = (productId: string,) => {
+    return [
+    `/api/v1/workspace/products/records/${productId}/safety-documents`
+    ] as const;
+    }
+
+
+export const getListProductSafetyDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError = ErrorType<FailureResponse>>(productId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductSafetyDocumentsQueryKey(productId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductSafetyDocuments>>> = ({ signal }) => listProductSafetyDocuments(productId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: productId !== null && productId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductSafetyDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductSafetyDocuments>>>
+export type ListProductSafetyDocumentsQueryError = ErrorType<FailureResponse>
+
+
+export function useListProductSafetyDocuments<TData = Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError = ErrorType<FailureResponse>>(
+ productId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductSafetyDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listProductSafetyDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductSafetyDocuments<TData = Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError = ErrorType<FailureResponse>>(
+ productId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductSafetyDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listProductSafetyDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductSafetyDocuments<TData = Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError = ErrorType<FailureResponse>>(
+ productId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListProductSafetyDocuments<TData = Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError = ErrorType<FailureResponse>>(
+ productId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductSafetyDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductSafetyDocumentsQueryOptions(productId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestProductSafetyDocumentUploadUrl = (productId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/products/records/${productId}/safety-documents/uploads`
+}
+
+export const requestProductSafetyDocumentUpload = async (productId: string,
+    productSafetyDocumentUploadInput: ProductSafetyDocumentUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<ProductSafetyDocumentUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProductSafetyDocumentUploadUrl>(getRequestProductSafetyDocumentUploadUrl(productId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(productSafetyDocumentUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestProductSafetyDocumentUploadMutationKey = () => ['requestProductSafetyDocumentUpload'] as const;
+
+export const getRequestProductSafetyDocumentUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>, TError,RequestProductSafetyDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>, TError,RequestProductSafetyDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestProductSafetyDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>, RequestProductSafetyDocumentUploadMutationVariables> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  requestProductSafetyDocumentUpload(productId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestProductSafetyDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>>
+    export type RequestProductSafetyDocumentUploadMutationBody = BodyType<ProductSafetyDocumentUploadInput>
+    export type RequestProductSafetyDocumentUploadMutationError = ErrorType<FailureResponse>
+    export type RequestProductSafetyDocumentUploadMutationVariables = {productId: string;data: BodyType<ProductSafetyDocumentUploadInput>}
+
+    export const useRequestProductSafetyDocumentUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>, TError,RequestProductSafetyDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestProductSafetyDocumentUpload>>,
+        TError,
+        RequestProductSafetyDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestProductSafetyDocumentUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteProductSafetyDocumentUploadUrl = (productId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/products/records/${productId}/safety-documents/${evidenceId}/complete`
+}
+
+export const completeProductSafetyDocumentUpload = async (productId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProductSafetyDocument> => {
+
+  return customFetch<ProductSafetyDocument>(getCompleteProductSafetyDocumentUploadUrl(productId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteProductSafetyDocumentUploadMutationKey = () => ['completeProductSafetyDocumentUpload'] as const;
+
+export const getCompleteProductSafetyDocumentUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>, TError,CompleteProductSafetyDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>, TError,CompleteProductSafetyDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteProductSafetyDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>, CompleteProductSafetyDocumentUploadMutationVariables> = (props) => {
+          const {productId,evidenceId} = props ?? {};
+
+          return  completeProductSafetyDocumentUpload(productId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteProductSafetyDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>>
+
+    export type CompleteProductSafetyDocumentUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteProductSafetyDocumentUploadMutationVariables = {productId: string;evidenceId: string}
+
+    export const useCompleteProductSafetyDocumentUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>, TError,CompleteProductSafetyDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeProductSafetyDocumentUpload>>,
+        TError,
+        CompleteProductSafetyDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteProductSafetyDocumentUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadProductSafetyDocumentUrl = (productId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/products/records/${productId}/safety-documents/${evidenceId}/file`
+}
+
+export const downloadProductSafetyDocument = async (productId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadProductSafetyDocumentUrl(productId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadProductSafetyDocumentQueryKey = (productId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/workspace/products/records/${productId}/safety-documents/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadProductSafetyDocumentQueryOptions = <TData = Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError = ErrorType<FailureResponse>>(productId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadProductSafetyDocumentQueryKey(productId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadProductSafetyDocument>>> = ({ signal }) => downloadProductSafetyDocument(productId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: productId !== null && productId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadProductSafetyDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof downloadProductSafetyDocument>>>
+export type DownloadProductSafetyDocumentQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadProductSafetyDocument<TData = Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError = ErrorType<FailureResponse>>(
+ productId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadProductSafetyDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadProductSafetyDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadProductSafetyDocument<TData = Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError = ErrorType<FailureResponse>>(
+ productId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadProductSafetyDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadProductSafetyDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadProductSafetyDocument<TData = Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError = ErrorType<FailureResponse>>(
+ productId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadProductSafetyDocument<TData = Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError = ErrorType<FailureResponse>>(
+ productId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductSafetyDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadProductSafetyDocumentQueryOptions(productId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListSupportCasesUrl = (params?: ListSupportCasesParams,) => {
   const normalizedParams = new URLSearchParams();

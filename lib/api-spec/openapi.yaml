@@ -764,6 +764,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PrivatePassport" }
+  /v1/me/adoptions/{id}/passport/observations/{observationId}/evidence/{evidenceId}/file:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: observationId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadPassportObservationEvidence
+      responses:
+        "200":
+          description: Private, reviewed field photo for the adoption owner
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Failure" }
   /v1/operations/report:
     get:
       operationId: getOperationsReport
@@ -1388,6 +1402,143 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformRecord" }
         "409":
           $ref: "#/components/responses/Failure"
+  /v1/workspace/trees/records/{id}/qr.svg:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPermanentTreeIdentityLabel
+      responses:
+        "200":
+          description: Private, farm-scoped permanent QR label for an approved tree
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/workspace/updates/records/{observationId}/evidence:
+    parameters:
+      - { in: path, name: observationId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listObservationEvidence
+      responses:
+        "200":
+          description: Scoped private photos attached to a field observation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ObservationEvidenceList" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/updates/records/{observationId}/evidence/uploads:
+    parameters:
+      - { in: path, name: observationId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestObservationEvidenceUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObservationEvidenceUploadInput" }
+      responses:
+        "201":
+          description: Private upload URL for a field observation photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ObservationEvidenceUploadUrl" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/updates/records/{observationId}/evidence/{evidenceId}/complete:
+    parameters:
+      - { in: path, name: observationId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeObservationEvidenceUpload
+      responses:
+        "200":
+          description: Sanitized private photo ready for independent review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ObservationEvidence" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/updates/records/{observationId}/evidence/{evidenceId}/file:
+    parameters:
+      - { in: path, name: observationId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadObservationEvidence
+      responses:
+        "200":
+          description: Farm-scoped private observation photo
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/products/records/{productId}/safety-documents:
+    parameters:
+      - { in: path, name: productId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listProductSafetyDocuments
+      responses:
+        "200":
+          description: Scoped private source documents for a product record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductSafetyDocumentList" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/products/records/{productId}/safety-documents/uploads:
+    parameters:
+      - { in: path, name: productId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestProductSafetyDocumentUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductSafetyDocumentUploadInput" }
+      responses:
+        "201":
+          description: Private upload URL for a product safety source PDF
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductSafetyDocumentUploadUrl" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/products/records/{productId}/safety-documents/{evidenceId}/complete:
+    parameters:
+      - { in: path, name: productId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeProductSafetyDocumentUpload
+      responses:
+        "200":
+          description: Private source PDF saved with verified size and SHA-256 fingerprint
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductSafetyDocument" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/products/records/{productId}/safety-documents/{evidenceId}/file:
+    parameters:
+      - { in: path, name: productId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadProductSafetyDocument
+      responses:
+        "200":
+          description: Private PDF source served only as an attachment to authorized staff
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Failure" }
   /v1/support/cases:
     get:
       operationId: listSupportCases
@@ -1536,7 +1687,7 @@ components:
   schemas:
     PrivatePassport:
       type: object
-      required: [adoption, tree, farmName, district, verified, inspectionDate, inspectionValidUntil, observations, timeline]
+      required: [adoption, tree, farmName, district, verified, inspectionDate, inspectionValidUntil, observations, harvests, timeline]
       properties:
         adoption: { $ref: "#/components/schemas/AdoptionOrder" }
         tree: { $ref: "#/components/schemas/PassportTree" }
@@ -1546,6 +1697,7 @@ components:
         inspectionDate: { type: ["string", "null"] }
         inspectionValidUntil: { type: ["string", "null"] }
         observations: { type: array, items: { $ref: "#/components/schemas/PassportObservation" } }
+        harvests: { type: array, items: { $ref: "#/components/schemas/PassportHarvestAllocation" } }
         timeline: { type: array, items: { $ref: "#/components/schemas/PassportEvent" } }
     PassportTree:
       type: object
@@ -1563,7 +1715,7 @@ components:
         images: { type: array, items: { $ref: "#/components/schemas/CatalogueImage" } }
     PassportObservation:
       type: object
-      required: [id, title, category, description, capturedAt, uploadedAt]
+      required: [id, title, category, description, capturedAt, uploadedAt, photos]
       properties:
         id: { type: string }
         title: { type: string }
@@ -1571,6 +1723,25 @@ components:
         description: { type: string }
         capturedAt: { type: string }
         uploadedAt: { type: string }
+        photos: { type: array, items: { $ref: "#/components/schemas/PassportObservationPhoto" } }
+    PassportObservationPhoto:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    PassportHarvestAllocation:
+      type: object
+      required: [id, lotCode, season, harvestDate, harvestTime, allocatedGrams, fulfilment, recordedAt]
+      properties:
+        id: { type: string, format: uuid }
+        lotCode: { type: string }
+        season: { type: string }
+        harvestDate: { type: string, format: date }
+        harvestTime: { type: ["string", "null"] }
+        allocatedGrams: { type: integer, minimum: 1 }
+        fulfilment: { type: string, enum: [pickup, delivery] }
+        recordedAt: { type: string, format: date-time }
     PassportEvent:
       type: object
       required: [id, title, date, description]
@@ -2865,6 +3036,80 @@ components:
         ownedByMe: { type: boolean }
         createdAt: { type: string, format: date-time }
         reviewedAt: { type: ["string", "null"], format: date-time }
+    ObservationEvidenceUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+    ObservationEvidenceUploadUrl:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    ObservationEvidence:
+      type: object
+      required: [id, name, status, sourceVersion, byteSize, sha256, reviewReason, uploadedByName, reviewerName, ownedByMe, createdAt, reviewedAt, fileUrl]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [pending, ready, approved, rejected] }
+        sourceVersion: { type: integer, minimum: 1 }
+        byteSize: { type: ["integer", "null"] }
+        sha256: { type: ["string", "null"], pattern: "^[a-f0-9]{64}$" }
+        reviewReason: { type: ["string", "null"] }
+        uploadedByName: { type: string }
+        reviewerName: { type: ["string", "null"] }
+        ownedByMe: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        fileUrl: { type: ["string", "null"] }
+    ObservationEvidenceList:
+      type: object
+      required: [items, canUpload, canReview]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ObservationEvidence" } }
+        canUpload: { type: boolean }
+        canReview: { type: boolean }
+    ProductSafetyDocumentUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        size: { type: integer, minimum: 1, maximum: 20971520 }
+        contentType: { type: string, enum: [application/pdf] }
+    ProductSafetyDocumentUploadUrl:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    ProductSafetyDocument:
+      type: object
+      required: [id, name, status, sourceVersion, byteSize, sha256, reviewReason, uploadedByName, reviewerName, ownedByMe, createdAt, reviewedAt, fileUrl]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [pending, ready, approved, rejected] }
+        sourceVersion: { type: integer, minimum: 1 }
+        byteSize: { type: ["integer", "null"] }
+        sha256: { type: ["string", "null"], pattern: "^[a-f0-9]{64}$" }
+        reviewReason: { type: ["string", "null"] }
+        uploadedByName: { type: string }
+        reviewerName: { type: ["string", "null"] }
+        ownedByMe: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        fileUrl: { type: ["string", "null"] }
+    ProductSafetyDocumentList:
+      type: object
+      required: [items, canUpload, canReview]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ProductSafetyDocument" } }
+        canUpload: { type: boolean }
+        canReview: { type: boolean }
     InventoryBatchPage:
       type: object
       required: [items, total, page, pageSize]

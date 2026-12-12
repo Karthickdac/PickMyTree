@@ -3171,6 +3171,9 @@ export const GetPrivatePassportParams = zod.object({
   "id": zod.coerce.string().uuid()
 })
 
+
+
+
 export const GetPrivatePassportResponse = zod.object({
   "adoption": zod.object({
   "id": zod.string().uuid(),
@@ -3243,7 +3246,21 @@ export const GetPrivatePassportResponse = zod.object({
   "category": zod.string(),
   "description": zod.string(),
   "capturedAt": zod.string(),
-  "uploadedAt": zod.string()
+  "uploadedAt": zod.string(),
+  "photos": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+}))
+})),
+  "harvests": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "lotCode": zod.string(),
+  "season": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().nullable(),
+  "allocatedGrams": zod.number().int().min(1),
+  "fulfilment": zod.enum(['pickup', 'delivery']),
+  "recordedAt": zod.coerce.date()
 })),
   "timeline": zod.array(zod.object({
   "id": zod.string(),
@@ -3252,6 +3269,15 @@ export const GetPrivatePassportResponse = zod.object({
   "description": zod.string()
 }))
 })
+
+
+export const DownloadPassportObservationEvidenceParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "observationId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadPassportObservationEvidenceResponse = zod.unknown()
 
 
 export const getOperationsReportQueryModeDefault = `live`;
@@ -5789,6 +5815,183 @@ export const UpdateRecordResponse = zod.object({
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })
+
+
+export const GetPermanentTreeIdentityLabelParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetPermanentTreeIdentityLabelResponse = zod.unknown()
+
+
+export const ListObservationEvidenceParams = zod.object({
+  "observationId": zod.coerce.string().uuid()
+})
+
+
+export const listObservationEvidenceResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ListObservationEvidenceResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(listObservationEvidenceResponseItemsItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})),
+  "canUpload": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+export const RequestObservationEvidenceUploadParams = zod.object({
+  "observationId": zod.coerce.string().uuid()
+})
+
+export const requestObservationEvidenceUploadBodyNameMax = 180;
+
+export const requestObservationEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestObservationEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestObservationEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestObservationEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestObservationEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteObservationEvidenceUploadParams = zod.object({
+  "observationId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+
+export const completeObservationEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteObservationEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeObservationEvidenceUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})
+
+
+export const DownloadObservationEvidenceParams = zod.object({
+  "observationId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadObservationEvidenceResponse = zod.unknown()
+
+
+export const ListProductSafetyDocumentsParams = zod.object({
+  "productId": zod.coerce.string().uuid()
+})
+
+
+export const listProductSafetyDocumentsResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ListProductSafetyDocumentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(listProductSafetyDocumentsResponseItemsItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})),
+  "canUpload": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+export const RequestProductSafetyDocumentUploadParams = zod.object({
+  "productId": zod.coerce.string().uuid()
+})
+
+export const requestProductSafetyDocumentUploadBodyNameMax = 180;
+
+export const requestProductSafetyDocumentUploadBodySizeMax = 20971520;
+
+
+
+export const RequestProductSafetyDocumentUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestProductSafetyDocumentUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestProductSafetyDocumentUploadBodySizeMax),
+  "contentType": zod.enum(['application/pdf'])
+})
+
+export const RequestProductSafetyDocumentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteProductSafetyDocumentUploadParams = zod.object({
+  "productId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+
+export const completeProductSafetyDocumentUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteProductSafetyDocumentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeProductSafetyDocumentUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})
+
+
+export const DownloadProductSafetyDocumentParams = zod.object({
+  "productId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadProductSafetyDocumentResponse = zod.unknown()
 
 
 export const listSupportCasesQueryViewDefault = `mine`;
