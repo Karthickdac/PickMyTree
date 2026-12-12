@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
+import rateLimit from "express-rate-limit";
+import sharp from "sharp";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
-  db, auditEvents, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, workflowRecords,
+  db, auditEvents, harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, workflowRecords,
   adoptionApprovals, adoptionOrders, giftAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
   type HarvestMeasurementData,
 } from "@workspace/db";
@@ -13,20 +16,29 @@ import {
   ListHarvestLookupsResponse, ListHarvestLotsQueryParams, ListHarvestLotsResponse,
   ReviewHarvestLotBody, ReviewHarvestLotParams, ReviewHarvestLotResponse, SubmitHarvestLotBody,
   SubmitHarvestLotParams, SubmitHarvestLotResponse, UpdateHarvestLotBody, UpdateHarvestLotParams,
-  UpdateHarvestLotResponse,
+  UpdateHarvestLotResponse, RequestHarvestLotEvidenceUploadParams, RequestHarvestLotEvidenceUploadBody,
+  RequestHarvestLotEvidenceUploadResponse, CompleteHarvestLotEvidenceUploadParams, CompleteHarvestLotEvidenceUploadResponse,
+  DownloadHarvestLotEvidenceParams,
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
+import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
+import { clearTemporaryHarvestEvidenceSource, expirePendingHarvestEvidenceUpload } from "../lib/platform/harvest-evidence-cleanup";
 
 const router: IRouter = Router();
+const storage = new ObjectStorageService();
 const CAPTURE_ROLES = ["administrator", "super-administrator", "farm-manager", "harvest-operator"];
 const REVIEW_ROLES = ["administrator", "super-administrator", "farm-manager", "agronomist"];
 const HARVEST_ROLES = [...new Set([...CAPTURE_ROLES, ...REVIEW_ROLES])];
 const uuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value);
+const photoUploadLimit = rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
+const photoCompleteLimit = rateLimit({ windowMs: 60 * 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
 
 router.use("/v1/harvest", identify, (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   next();
 });
+router.use("/v1/harvest/lots/:lotId/revisions/:revision/evidence/uploads", photoUploadLimit);
+router.use("/v1/harvest/lots/:lotId/revisions/:revision/evidence/:evidenceId/complete", photoCompleteLimit);
 
 function requireHarvestRole(a: ReturnType<typeof actor>) {
   if (!a.grants.some(grant => HARVEST_ROLES.includes(grant.role))) {
@@ -142,6 +154,30 @@ async function getScopedLot(id: string, a: ReturnType<typeof actor>) {
   return lot;
 }
 
+function harvestEvidenceDTO(
+  row: typeof harvestLotEvidence.$inferSelect,
+  revision: number,
+  nameById: Map<string, string>,
+) {
+  return {
+    id: row.id, revision, name: row.name, status: row.status,
+    byteSize: row.byteSize, sha256: row.sha256, reviewReason: row.reviewReason,
+    uploadedByName: nameById.get(row.uploaderId) ?? "Staff",
+    reviewedByName: row.reviewedBy ? nameById.get(row.reviewedBy) ?? null : null,
+    createdAt: row.createdAt, submittedAt: row.submittedAt, reviewedAt: row.reviewedAt,
+  };
+}
+
+function privateHarvestEvidenceDestination(lotId: string, revision: number, evidenceId: string) {
+  const root = (process.env.PRIVATE_OBJECT_DIR || "").replace(/^\/+|\/+$/g, "");
+  const [bucketName, ...directory] = root.split("/");
+  if (!bucketName || !directory.length) throw new PlatformError(503, "Private harvest-photo storage is not connected.");
+  const suffix = `harvest-lot-evidence/${lotId}/${revision}/${evidenceId}.webp`;
+  const objectPath = `/objects/${suffix}`;
+  const file = objectStorageClient.bucket(bucketName).file([...directory, suffix].join("/"));
+  return { objectPath, file };
+}
+
 async function getDetail(lotId: string) {
   const [lot] = await db.select().from(harvestLots).where(eq(harvestLots.id, lotId));
   if (!lot) throw new PlatformError(404, "Harvest lot not found.");
@@ -155,9 +191,14 @@ async function getDetail(lotId: string) {
       eq(harvestAllocationRuns.lotId, lot.id), eq(harvestAllocationRuns.lotRevision, lot.currentRevision),
     )).limit(1),
   ]);
+  const revisionIds = revisions.map(revision => revision.id);
+  const evidence = revisionIds.length ? await db.select().from(harvestLotEvidence)
+    .where(inArray(harvestLotEvidence.revisionId, revisionIds)).orderBy(asc(harvestLotEvidence.createdAt)) : [];
   const users = [...new Set([
     ...revisions.map(revision => revision.authorId),
     ...reviews.map(review => review.reviewerId),
+    ...evidence.map(item => item.uploaderId),
+    ...evidence.flatMap(item => item.reviewedBy ? [item.reviewedBy] : []),
   ])];
   const names = users.length
     ? await db.select({ id: platformUsers.id, displayName: platformUsers.displayName }).from(platformUsers).where(inArray(platformUsers.id, users))
@@ -179,6 +220,8 @@ async function getDetail(lotId: string) {
     revisions: revisions.map(revision => ({
       revision: revision.revision, measurement: revision.measurement, reason: revision.reason,
       authorName: nameById.get(revision.authorId) ?? "Staff", createdAt: revision.createdAt,
+      evidence: evidence.filter(item => item.revisionId === revision.id)
+        .map(item => harvestEvidenceDTO(item, revision.revision, nameById)),
     })),
     reviews: reviews.map(review => ({
       revision: review.revision, sequence: review.sequence, decision: review.decision,
@@ -321,6 +364,175 @@ router.get("/v1/harvest/lots/:lotId", async (req, res): Promise<void> => {
   res.json(GetHarvestLotResponse.parse({ item: await getDetail(lotId) }));
 });
 
+router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/uploads", async (req, res): Promise<void> => {
+  const params = RequestHarvestLotEvidenceUploadParams.parse(req.params);
+  const input = RequestHarvestLotEvidenceUploadBody.parse(req.body);
+  const a = actor(req);
+  const lot = await getScopedLot(params.lotId, a);
+  if (!canCapture(a, lot.farmId)) throw new PlatformError(403, "You cannot upload harvest evidence for this farm.");
+  requireMfa(a);
+  const [revision] = await db.select().from(harvestLotRevisions).where(and(
+    eq(harvestLotRevisions.lotId, lot.id), eq(harvestLotRevisions.revision, params.revision),
+  ));
+  if (!revision) throw new PlatformError(404, "Harvest revision not found.");
+  if (lot.state !== "draft" || lot.currentRevision !== params.revision) {
+    throw new PlatformError(409, "Attach evidence only to the current draft revision.");
+  }
+  let uploadUrl: string;
+  try { uploadUrl = await storage.getObjectEntityUploadURL(); }
+  catch { throw new PlatformError(503, "Private harvest-photo storage is temporarily unavailable."); }
+  const sourcePath = storage.normalizeObjectEntityPath(uploadUrl);
+  if (!/^\/objects\/uploads\/[a-f0-9-]+$/i.test(sourcePath)) {
+    throw new PlatformError(503, "Private harvest-photo storage returned an invalid upload location.");
+  }
+  const name = input.name.replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(0, 180) || "Harvest proof photo";
+  const row = await db.transaction(async tx => {
+    const [locked] = await tx.select().from(harvestLots).where(eq(harvestLots.id, lot.id)).for("update");
+    if (!locked || locked.state !== "draft" || locked.currentRevision !== params.revision) {
+      throw new PlatformError(409, "Attach evidence only to the current draft revision.");
+    }
+    const [active] = await tx.select({ total: count() }).from(harvestLotEvidence).where(and(
+      eq(harvestLotEvidence.revisionId, revision.id),
+      inArray(harvestLotEvidence.status, ["pending", "ready"]),
+    ));
+    if (Number(active?.total ?? 0) >= 8) throw new PlatformError(409, "A harvest revision allows up to 8 proof photos.");
+    const [created] = await tx.insert(harvestLotEvidence).values({
+      lotId: lot.id, revisionId: revision.id, uploaderId: a.id, name, sourcePath,
+      originalContentType: input.contentType, originalByteSize: input.size,
+    }).returning();
+    if (!created) throw new PlatformError(503, "Could not register the private harvest-photo upload.");
+    await audit(tx, a, lot.id, "harvest-evidence-upload-requested", "Requested a private harvest proof upload.", null, {
+      evidenceId: created.id, revision: revision.revision, size: input.size, contentType: input.contentType,
+    });
+    return created;
+  });
+  res.status(201).json(RequestHarvestLotEvidenceUploadResponse.parse({ id: row.id, uploadUrl }));
+});
+
+router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/:evidenceId/complete", async (req, res): Promise<void> => {
+  const params = CompleteHarvestLotEvidenceUploadParams.parse(req.params);
+  const a = actor(req);
+  const lot = await getScopedLot(params.lotId, a);
+  if (!canCapture(a, lot.farmId)) throw new PlatformError(403, "You cannot complete harvest evidence uploads for this farm.");
+  requireMfa(a);
+  const [revision] = await db.select().from(harvestLotRevisions).where(and(
+    eq(harvestLotRevisions.lotId, lot.id), eq(harvestLotRevisions.revision, params.revision),
+  ));
+  if (!revision) throw new PlatformError(404, "Harvest revision not found.");
+  if (lot.state !== "draft" || lot.currentRevision !== params.revision) {
+    throw new PlatformError(409, "This harvest revision no longer accepts uploads.");
+  }
+  const [row] = await db.select().from(harvestLotEvidence).where(and(
+    eq(harvestLotEvidence.id, params.evidenceId), eq(harvestLotEvidence.lotId, lot.id),
+    eq(harvestLotEvidence.revisionId, revision.id),
+  ));
+  if (!row || row.uploaderId !== a.id) throw new PlatformError(404, "Harvest photo upload not found.");
+  const [uploader] = await db.select({ id: platformUsers.id, displayName: platformUsers.displayName })
+    .from(platformUsers).where(eq(platformUsers.id, row.uploaderId));
+  const nameById = new Map(uploader ? [[uploader.id, uploader.displayName]] : []);
+  if (row.status === "ready") {
+    res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(row, revision.revision, nameById)));
+    return;
+  }
+  if (row.status !== "pending") throw new PlatformError(409, "This harvest photo upload is no longer editable.");
+  if (Date.now() - row.createdAt.getTime() > 30 * 60_000) {
+    await expirePendingHarvestEvidenceUpload(row);
+    throw new PlatformError(409, "This upload expired. Choose the photo again.");
+  }
+  let source;
+  try { source = await storage.getObjectEntityFile(row.sourcePath); }
+  catch (error) {
+    if (error instanceof ObjectNotFoundError) throw new PlatformError(409, "The photo has not finished uploading.");
+    throw new PlatformError(503, "Private harvest-photo storage is temporarily unavailable.");
+  }
+  let clean: Buffer;
+  try {
+    const [metadata] = await source.getMetadata();
+    if (Number(metadata.size) !== row.originalByteSize || Number(metadata.size) > 10_485_760 || metadata.contentType !== row.originalContentType) {
+      throw new Error("Upload metadata mismatch");
+    }
+    const [bytes] = await source.download();
+    const decoder = sharp(bytes, { limitInputPixels: 36_000_000, failOn: "error" });
+    const header = await decoder.metadata();
+    if (!header.format || !["jpeg", "png", "webp"].includes(header.format)) throw new Error("Unsupported image");
+    clean = await decoder.rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+    if (clean.length > 10_485_760) throw new Error("Sanitized image exceeds size limit");
+  } catch {
+    const reason = "This file could not be validated as a supported harvest photo. Choose the photo again.";
+    await db.transaction(async tx => {
+      const [rejected] = await tx.update(harvestLotEvidence).set({
+        status: "rejected", reviewReason: reason,
+      }).where(and(eq(harvestLotEvidence.id, row.id), eq(harvestLotEvidence.status, "pending"))).returning();
+      if (rejected) {
+        await audit(tx, a, lot.id, "harvest-evidence-upload-rejected", reason, { status: "pending" }, {
+          evidenceId: row.id, revision: revision.revision, status: "rejected",
+        });
+      }
+    });
+    await clearTemporaryHarvestEvidenceSource(row.id, row.sourcePath);
+    throw new PlatformError(400, "Use a valid JPEG, PNG or WebP photo up to 10 MB and 36 megapixels.");
+  }
+  const destination = privateHarvestEvidenceDestination(lot.id, revision.revision, row.id);
+  const sha256 = createHash("sha256").update(clean).digest("hex");
+  const [reserved] = await db.update(harvestLotEvidence).set({ objectPath: destination.objectPath })
+    .where(and(eq(harvestLotEvidence.id, row.id), eq(harvestLotEvidence.status, "pending"))).returning();
+  if (!reserved) throw new PlatformError(409, "This harvest photo upload changed while being processed.");
+  try {
+    await destination.file.save(clean, {
+      resumable: false,
+      metadata: { contentType: "image/webp", cacheControl: "private,no-store", metadata: { sha256 } },
+      preconditionOpts: { ifGenerationMatch: 0 },
+    });
+  } catch {
+    const [existing] = await destination.file.getMetadata().then(result => result).catch(() => [null]);
+    if (existing?.contentType !== "image/webp" || existing.metadata?.sha256 !== sha256) {
+      throw new PlatformError(503, "We could not store the sanitized harvest photo. Retry the upload.");
+    }
+  }
+  const [ready] = await db.update(harvestLotEvidence).set({
+    status: "ready", objectPath: destination.objectPath, byteSize: clean.length, sha256,
+  }).where(and(eq(harvestLotEvidence.id, row.id), eq(harvestLotEvidence.status, "pending"))).returning();
+  if (!ready) {
+    const [current] = await db.select().from(harvestLotEvidence).where(eq(harvestLotEvidence.id, row.id));
+    if (current?.status === "ready") {
+      res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(current, revision.revision, nameById)));
+      return;
+    }
+    throw new PlatformError(409, "This photo upload changed while being processed.");
+  }
+  await clearTemporaryHarvestEvidenceSource(row.id, row.sourcePath);
+  await db.insert(auditEvents).values({
+    actorId: a.id, module: "harvest-lots", recordId: lot.id,
+    action: "harvest-evidence-upload-completed", reason: "Saved sanitized private harvest proof.",
+    after: { evidenceId: row.id, revision: revision.revision, byteSize: clean.length, sha256 },
+  });
+  res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(ready, revision.revision, nameById)));
+});
+
+router.get("/v1/harvest/lots/:lotId/evidence/:evidenceId/file", async (req, res, next): Promise<void> => {
+  const params = DownloadHarvestLotEvidenceParams.parse(req.params);
+  const a = actor(req);
+  await getScopedLot(params.lotId, a);
+  const [row] = await db.select().from(harvestLotEvidence).where(and(
+    eq(harvestLotEvidence.id, params.evidenceId), eq(harvestLotEvidence.lotId, params.lotId),
+  ));
+  if (!row || !row.objectPath || row.status === "pending") throw new PlatformError(404, "Private harvest photo not found.");
+  let file;
+  try { file = await storage.getObjectEntityFile(row.objectPath); }
+  catch (error) {
+    if (error instanceof ObjectNotFoundError) throw new PlatformError(404, "Private harvest photo not found.");
+    throw new PlatformError(503, "Private harvest-photo storage is temporarily unavailable.");
+  }
+  res.set({
+    "Content-Type": "image/webp", "Content-Disposition": 'inline; filename="harvest-evidence.webp"',
+    "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+  });
+  const stream = file.createReadStream();
+  stream.on("error", error => { if (res.headersSent) res.destroy(error); else next(error); });
+  stream.pipe(res);
+});
+
 router.patch("/v1/harvest/lots/:lotId", async (req, res): Promise<void> => {
   const a = actor(req), { lotId } = UpdateHarvestLotParams.parse(req.params), input = UpdateHarvestLotBody.parse(req.body);
   const before = await getScopedLot(lotId, a);
@@ -352,6 +564,21 @@ router.post("/v1/harvest/lots/:lotId/submit", async (req, res): Promise<void> =>
     if (!locked || locked.state !== "draft" || locked.currentRevision !== input.revision) {
       throw new PlatformError(409, "Only the current draft revision can be submitted.");
     }
+    const [revision] = await tx.select().from(harvestLotRevisions).where(and(
+      eq(harvestLotRevisions.lotId, lotId), eq(harvestLotRevisions.revision, input.revision),
+    ));
+    if (!revision) throw new PlatformError(409, "The current harvest revision is missing.");
+    const evidence = await tx.select().from(harvestLotEvidence).where(and(
+      eq(harvestLotEvidence.lotId, lotId), eq(harvestLotEvidence.revisionId, revision.id),
+      inArray(harvestLotEvidence.status, ["pending", "ready"]),
+    )).for("update");
+    if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
+      item.status === "ready" && item.objectPath && item.sha256,
+    )) {
+      throw new PlatformError(409, "Attach at least one validated private proof photo to this exact revision before submitting.");
+    }
+    await tx.update(harvestLotEvidence).set({ status: "submitted", submittedAt: new Date() })
+      .where(and(eq(harvestLotEvidence.revisionId, revision.id), eq(harvestLotEvidence.status, "ready")));
     const [after] = await tx.update(harvestLots).set({
       state: "submitted", submittedRevision: locked.currentRevision, submittedBy: a.id, updatedAt: new Date(),
     }).where(and(eq(harvestLots.id, lotId), eq(harvestLots.currentRevision, input.revision))).returning();
@@ -376,10 +603,21 @@ router.post("/v1/harvest/lots/:lotId/review", async (req, res): Promise<void> =>
     if (!revision || revision.authorId === a.id || locked.submittedBy === a.id) {
       throw new PlatformError(403, "An independent reviewer must differ from both the recorder and the person who submitted this revision.");
     }
+    const evidence = await tx.select().from(harvestLotEvidence).where(and(
+      eq(harvestLotEvidence.lotId, lotId), eq(harvestLotEvidence.revisionId, revision.id),
+      eq(harvestLotEvidence.status, "submitted"),
+    )).for("update");
+    if (!evidence.length || evidence.some(item => !item.objectPath || !item.sha256)) {
+      throw new PlatformError(409, "This revision has no complete proof photos for independent review.");
+    }
     const sequence = locked.reviewSequence + 1;
     await tx.insert(harvestLotReviews).values({
       lotId, revision: input.revision, sequence, decision: input.decision, reviewerId: a.id, reason: input.reason.trim(),
     });
+    await tx.update(harvestLotEvidence).set({
+      status: input.decision,
+      reviewedBy: a.id, reviewedAt: new Date(), reviewReason: input.reason.trim(),
+    }).where(and(eq(harvestLotEvidence.revisionId, revision.id), eq(harvestLotEvidence.status, "submitted")));
     const [after] = await tx.update(harvestLots).set({
       state: input.decision, reviewSequence: sequence, updatedAt: new Date(),
     }).where(and(eq(harvestLots.id, lotId), eq(harvestLots.reviewSequence, locked.reviewSequence))).returning();

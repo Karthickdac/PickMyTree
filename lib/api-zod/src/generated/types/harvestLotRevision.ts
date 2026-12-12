@@ -5,6 +5,7 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { HarvestLotEvidence } from './harvestLotEvidence';
 import type { HarvestMeasurementInput } from './harvestMeasurementInput';
 
 export interface HarvestLotRevision {
@@ -13,4 +14,5 @@ export interface HarvestLotRevision {
   reason: string;
   authorName: string;
   createdAt: Date;
+  evidence: HarvestLotEvidence[];
 }

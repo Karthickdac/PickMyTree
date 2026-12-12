@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { reconcilePendingPayments } from "./lib/platform/adoption-orders";
 import { escalateOverdueCases } from "./lib/platform/support";
 import { cleanupExpiredTaskEvidenceUploads } from "./lib/platform/field-task-evidence-cleanup";
+import { cleanupExpiredHarvestEvidenceUploads } from "./lib/platform/harvest-evidence-cleanup";
 
 const rawPort = process.env["PORT"];
 
@@ -33,12 +34,18 @@ app.listen(port, (err) => {
     void escalateOverdueCases().catch(() => logger.warn({ event: "support-escalation-delayed" }, "Support escalation will retry"));
   }, 60_000);
   supportEscalation.unref();
-  const cleanTaskEvidence = () => cleanupExpiredTaskEvidenceUploads().then(result => {
-    if (result.expired || result.cleaned) logger.info(result, "Cleaned abandoned task-photo uploads");
+  const cleanEvidenceUploads = () => Promise.all([
+    cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(),
+  ]).then(([tasks, harvest]) => {
+    const result = {
+      taskUploadsExpired: tasks.expired, taskSourcesCleaned: tasks.cleaned,
+      harvestUploadsExpired: harvest.expired, harvestSourcesCleaned: harvest.cleaned,
+    };
+    if (Object.values(result).some(value => value > 0)) logger.info(result, "Cleaned abandoned evidence uploads");
   });
-  void cleanTaskEvidence().catch(() => logger.warn({ event: "task-photo-cleanup-delayed" }, "Task-photo cleanup will retry"));
+  void cleanEvidenceUploads().catch(() => logger.warn({ event: "evidence-upload-cleanup-delayed" }, "Evidence-upload cleanup will retry"));
   const taskEvidenceCleanup = setInterval(() => {
-    void cleanTaskEvidence().catch(() => logger.warn({ event: "task-photo-cleanup-delayed" }, "Task-photo cleanup will retry"));
+    void cleanEvidenceUploads().catch(() => logger.warn({ event: "evidence-upload-cleanup-delayed" }, "Evidence-upload cleanup will retry"));
   }, 5 * 60_000);
   taskEvidenceCleanup.unref();
 });

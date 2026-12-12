@@ -3761,6 +3761,7 @@ export const createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdow
 
 export const createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const createHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const CreateHarvestLotResponse = zod.object({
@@ -3824,7 +3825,21 @@ export const CreateHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(createHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),
@@ -3925,6 +3940,7 @@ export const getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownIt
 
 export const getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const getHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const GetHarvestLotResponse = zod.object({
@@ -3988,7 +4004,21 @@ export const GetHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(getHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),
@@ -4154,6 +4184,7 @@ export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdow
 
 export const updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const updateHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const UpdateHarvestLotResponse = zod.object({
@@ -4217,7 +4248,21 @@ export const UpdateHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(updateHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),
@@ -4329,6 +4374,7 @@ export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdow
 
 export const submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const submitHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const SubmitHarvestLotResponse = zod.object({
@@ -4392,7 +4438,21 @@ export const SubmitHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(submitHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),
@@ -4416,6 +4476,68 @@ export const SubmitHarvestLotResponse = zod.object({
 }),zod.null()])
 }))
 })
+
+
+
+
+
+export const RequestHarvestLotEvidenceUploadParams = zod.object({
+  "lotId": zod.coerce.string().uuid(),
+  "revision": zod.coerce.number().int().min(1)
+})
+
+export const requestHarvestLotEvidenceUploadBodyNameMax = 180;
+
+export const requestHarvestLotEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestHarvestLotEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestHarvestLotEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestHarvestLotEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestHarvestLotEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+
+
+
+export const CompleteHarvestLotEvidenceUploadParams = zod.object({
+  "lotId": zod.coerce.string().uuid(),
+  "revision": zod.coerce.number().int().min(1),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const completeHarvestLotEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteHarvestLotEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeHarvestLotEvidenceUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+
+
+export const DownloadHarvestLotEvidenceParams = zod.object({
+  "lotId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadHarvestLotEvidenceResponse = zod.unknown()
 
 
 export const ReviewHarvestLotParams = zod.object({
@@ -4505,6 +4627,7 @@ export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdow
 
 export const reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const reviewHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const ReviewHarvestLotResponse = zod.object({
@@ -4568,7 +4691,21 @@ export const ReviewHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(reviewHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),
@@ -4734,6 +4871,7 @@ export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdo
 
 export const correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax = 20;
 
+export const correctHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const CorrectHarvestLotResponse = zod.object({
@@ -4797,7 +4935,21 @@ export const CorrectHarvestLotResponse = zod.object({
 }),
   "reason": zod.string(),
   "authorName": zod.string(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "revision": zod.number().int(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(correctHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewedByName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "submittedAt": zod.coerce.date().nullable(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
 })),
   "reviews": zod.array(zod.object({
   "revision": zod.number().int(),

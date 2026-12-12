@@ -67,6 +67,9 @@ import type {
   HarvestLookups,
   HarvestLotCorrectionInput,
   HarvestLotDetailResponse,
+  HarvestLotEvidence,
+  HarvestLotEvidenceUploadInput,
+  HarvestLotEvidenceUploadUrl,
   HarvestLotInput,
   HarvestLotPage,
   HarvestLotReviewInput,
@@ -7310,6 +7313,266 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getSubmitHarvestLotMutationOptions(options), queryClient);
     }
+
+export const getRequestHarvestLotEvidenceUploadUrl = (lotId: string,
+    revision: number,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/revisions/${revision}/evidence/uploads`
+}
+
+export const requestHarvestLotEvidenceUpload = async (lotId: string,
+    revision: number,
+    harvestLotEvidenceUploadInput: HarvestLotEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotEvidenceUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestLotEvidenceUploadUrl>(getRequestHarvestLotEvidenceUploadUrl(lotId,revision),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestLotEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestHarvestLotEvidenceUploadMutationKey = () => ['requestHarvestLotEvidenceUpload'] as const;
+
+export const getRequestHarvestLotEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>, TError,RequestHarvestLotEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>, TError,RequestHarvestLotEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestHarvestLotEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>, RequestHarvestLotEvidenceUploadMutationVariables> = (props) => {
+          const {lotId,revision,data} = props ?? {};
+
+          return  requestHarvestLotEvidenceUpload(lotId,revision,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestHarvestLotEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>>
+    export type RequestHarvestLotEvidenceUploadMutationBody = BodyType<HarvestLotEvidenceUploadInput>
+    export type RequestHarvestLotEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestHarvestLotEvidenceUploadMutationVariables = {lotId: string;revision: number;data: BodyType<HarvestLotEvidenceUploadInput>}
+
+    export const useRequestHarvestLotEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>, TError,RequestHarvestLotEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestHarvestLotEvidenceUpload>>,
+        TError,
+        RequestHarvestLotEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestHarvestLotEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteHarvestLotEvidenceUploadUrl = (lotId: string,
+    revision: number,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/revisions/${revision}/evidence/${evidenceId}/complete`
+}
+
+export const completeHarvestLotEvidenceUpload = async (lotId: string,
+    revision: number,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<HarvestLotEvidence> => {
+
+  return customFetch<HarvestLotEvidence>(getCompleteHarvestLotEvidenceUploadUrl(lotId,revision,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteHarvestLotEvidenceUploadMutationKey = () => ['completeHarvestLotEvidenceUpload'] as const;
+
+export const getCompleteHarvestLotEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>, TError,CompleteHarvestLotEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>, TError,CompleteHarvestLotEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteHarvestLotEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>, CompleteHarvestLotEvidenceUploadMutationVariables> = (props) => {
+          const {lotId,revision,evidenceId} = props ?? {};
+
+          return  completeHarvestLotEvidenceUpload(lotId,revision,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteHarvestLotEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>>
+
+    export type CompleteHarvestLotEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteHarvestLotEvidenceUploadMutationVariables = {lotId: string;revision: number;evidenceId: string}
+
+    export const useCompleteHarvestLotEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>, TError,CompleteHarvestLotEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeHarvestLotEvidenceUpload>>,
+        TError,
+        CompleteHarvestLotEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteHarvestLotEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadHarvestLotEvidenceUrl = (lotId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/lots/${lotId}/evidence/${evidenceId}/file`
+}
+
+export const downloadHarvestLotEvidence = async (lotId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadHarvestLotEvidenceUrl(lotId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadHarvestLotEvidenceQueryKey = (lotId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/harvest/lots/${lotId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadHarvestLotEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError = ErrorType<FailureResponse>>(lotId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadHarvestLotEvidenceQueryKey(lotId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>> = ({ signal }) => downloadHarvestLotEvidence(lotId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: lotId !== null && lotId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadHarvestLotEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>>
+export type DownloadHarvestLotEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadHarvestLotEvidence<TData = Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError = ErrorType<FailureResponse>>(
+ lotId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHarvestLotEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHarvestLotEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHarvestLotEvidence<TData = Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError = ErrorType<FailureResponse>>(
+ lotId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHarvestLotEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHarvestLotEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHarvestLotEvidence<TData = Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError = ErrorType<FailureResponse>>(
+ lotId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadHarvestLotEvidence<TData = Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError = ErrorType<FailureResponse>>(
+ lotId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestLotEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadHarvestLotEvidenceQueryOptions(lotId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getReviewHarvestLotUrl = (lotId: string,) => {
 

@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { and, count, eq } from "drizzle-orm";
 import {
   db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, harvestAllocations, harvestAllocationRuns,
-  harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
+  harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
 import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
@@ -96,6 +96,14 @@ function lotInput(lotCode = "LOT-001", overrides: Record<string, unknown> = {}) 
     measurement: measurement(), ...overrides,
   };
 }
+async function uploadHarvestPhoto(lotId: string, revision: number, name = "Harvest proof.jpg", who = "operator") {
+  const photo = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#e07b22" } }).jpeg().toBuffer();
+  const path = `/v1/harvest/lots/${lotId}/revisions/${revision}/evidence/uploads`;
+  const upload = await request(path, "POST", { name, size: photo.length, contentType: "image/jpeg" }, 201, who);
+  const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo });
+  assert(put.ok, "The harvest proof signed URL must accept the photo.");
+  return request(`/v1/harvest/lots/${lotId}/revisions/${revision}/evidence/${upload.id}/complete`, "POST", undefined, 200, who);
+}
 
 try {
   for (const item of people) {
@@ -128,6 +136,28 @@ try {
   const created = await request("/v1/harvest/lots", "POST", lotInput(), 201);
   const id = created.item.id;
   assert.equal(created.item.state, "draft"); assert.equal(created.item.currentRevision, 1);
+  await request(`/v1/harvest/lots/${id}/submit`, "POST", { revision: 1, reason: "Try to submit without a proof photo." }, 409);
+  const proofPhoto = await uploadHarvestPhoto(id, 1);
+  assert.equal(proofPhoto.status, "ready");
+  assert.match(proofPhoto.sha256, /^[a-f0-9]{64}$/);
+  const lotWithProof = await request(`/v1/harvest/lots/${id}`);
+  assert.equal(lotWithProof.item.revisions[0].evidence[0].status, "ready");
+  const privateHarvestPhoto = await fetch(`${base}/v1/harvest/lots/${id}/evidence/${proofPhoto.id}/file`, {
+    headers: { "x-isolated-persona": "operator" },
+  });
+  assert.equal(privateHarvestPhoto.status, 200);
+  assert.equal(privateHarvestPhoto.headers.get("content-type"), "image/webp");
+  assert.equal(privateHarvestPhoto.headers.get("cache-control"), "private, no-store");
+  const deniedHarvestPhoto = await fetch(`${base}/v1/harvest/lots/${id}/evidence/${proofPhoto.id}/file`, {
+    headers: { "x-isolated-persona": "other-farm" },
+  });
+  assert.equal(deniedHarvestPhoto.status, 404);
+  const invalidPhoto = Buffer.from("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
+  const invalidUpload = await request(`/v1/harvest/lots/${id}/revisions/1/evidence/uploads`, "POST", {
+    name: "invalid.png", size: invalidPhoto.length, contentType: "image/png",
+  }, 201);
+  assert((await fetch(invalidUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png" }, body: invalidPhoto })).ok);
+  await request(`/v1/harvest/lots/${id}/revisions/1/evidence/${invalidUpload.id}/complete`, "POST", undefined, 400);
   await request("/v1/harvest/lots", "POST", lotInput(), 409);
   const page = await request("/v1/harvest/lots?farmId=" + farmId);
   assert.equal(page.total, 1); assert.equal(page.items[0].measurement.retainedGrams, 9000);
@@ -366,6 +396,7 @@ try {
     const createdLot = await request("/v1/harvest/lots", "POST", lotInput(code, {
       treeId: targetTree, measurement: measurement({ harvestTime: harvestTime ?? null }),
     }), 201);
+    await uploadHarvestPhoto(createdLot.item.id, 1, `${code}.jpg`);
     await request(`/v1/harvest/lots/${createdLot.item.id}/submit`, "POST", { revision: 1, reason: "Submit verified lot for review." }, 200, "operator");
     await request(`/v1/harvest/lots/${createdLot.item.id}/review`, "POST", { revision: 1, decision: "verified", reason: "Checked measured lot and grade reconciliation." }, 200, "manager");
     return createdLot.item.id as string;
@@ -444,8 +475,14 @@ try {
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   const uploaded = await db.select({ sourcePath: fieldTaskEvidence.sourcePath, objectPath: fieldTaskEvidence.objectPath }).from(fieldTaskEvidence).catch(() => []);
+  const harvestUploaded = await db.select({
+    sourcePath: harvestLotEvidence.sourcePath, objectPath: harvestLotEvidence.objectPath,
+  }).from(harvestLotEvidence).catch(() => []);
   const storage = new ObjectStorageService();
-  for (const path of new Set(uploaded.flatMap(item => [item.sourcePath, item.objectPath].filter((value): value is string => !!value)))) {
+  for (const path of new Set([
+    ...uploaded.flatMap(item => [item.sourcePath, item.objectPath]),
+    ...harvestUploaded.flatMap(item => [item.sourcePath, item.objectPath]),
+  ].filter((value): value is string => !!value))) {
     await storage.getObjectEntityFile(path).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
   }
   pool.options.options = priorOptions ?? "";

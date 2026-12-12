@@ -1010,6 +1010,62 @@ paths:
           $ref: "#/components/responses/Failure"
         "409":
           $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/revisions/{revision}/evidence/uploads:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: revision, required: true, schema: { type: integer, minimum: 1 } }
+    post:
+      operationId: requestHarvestLotEvidenceUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestLotEvidenceUploadInput" }
+      responses:
+        "201":
+          description: Private image upload URL for the current draft revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotEvidenceUploadUrl" }
+        "403":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/revisions/{revision}/evidence/{evidenceId}/complete:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: revision, required: true, schema: { type: integer, minimum: 1 } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeHarvestLotEvidenceUpload
+      responses:
+        "200":
+          description: Sanitized private image attached to the exact harvest revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestLotEvidence" }
+        "400":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+  /v1/harvest/lots/{lotId}/evidence/{evidenceId}/file:
+    parameters:
+      - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadHarvestLotEvidence
+      responses:
+        "200":
+          description: Private sanitized harvest proof photo
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "404":
+          $ref: "#/components/responses/Failure"
   /v1/harvest/lots/{lotId}/review:
     parameters:
       - { in: path, name: lotId, required: true, schema: { type: string, format: uuid } }
@@ -2472,6 +2528,35 @@ components:
       properties:
         revision: { type: integer, minimum: 1 }
         reason: { type: string, minLength: 5, maxLength: 500 }
+    HarvestLotEvidenceUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+    HarvestLotEvidenceUploadUrl:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    HarvestLotEvidence:
+      type: object
+      required: [id, revision, name, status, byteSize, sha256, reviewReason, uploadedByName, reviewedByName, createdAt, submittedAt, reviewedAt]
+      properties:
+        id: { type: string, format: uuid }
+        revision: { type: integer }
+        name: { type: string }
+        status: { type: string, enum: [pending, ready, submitted, verified, rejected] }
+        byteSize: { type: ["integer", "null"] }
+        sha256: { type: ["string", "null"], pattern: "^[a-f0-9]{64}$" }
+        reviewReason: { type: ["string", "null"] }
+        uploadedByName: { type: string }
+        reviewedByName: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        submittedAt: { type: ["string", "null"], format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
     HarvestLotReviewInput:
       type: object
       required: [revision, decision, reason]
@@ -2509,13 +2594,14 @@ components:
         updatedAt: { type: string, format: date-time }
     HarvestLotRevision:
       type: object
-      required: [revision, measurement, reason, authorName, createdAt]
+      required: [revision, measurement, reason, authorName, createdAt, evidence]
       properties:
         revision: { type: integer }
         measurement: { $ref: "#/components/schemas/HarvestMeasurementInput" }
         reason: { type: string }
         authorName: { type: string }
         createdAt: { type: string, format: date-time }
+        evidence: { type: array, items: { $ref: "#/components/schemas/HarvestLotEvidence" } }
     HarvestLotReview:
       type: object
       required: [revision, sequence, decision, reason, reviewerName, createdAt]

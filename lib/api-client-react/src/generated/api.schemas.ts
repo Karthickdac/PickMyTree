@@ -1811,6 +1811,69 @@ export interface HarvestLotTransitionInput {
   reason: string;
 }
 
+export type HarvestLotEvidenceUploadInputContentType = typeof HarvestLotEvidenceUploadInputContentType[keyof typeof HarvestLotEvidenceUploadInputContentType];
+
+
+export const HarvestLotEvidenceUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface HarvestLotEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: HarvestLotEvidenceUploadInputContentType;
+}
+
+export interface HarvestLotEvidenceUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
+
+export type HarvestLotEvidenceStatus = typeof HarvestLotEvidenceStatus[keyof typeof HarvestLotEvidenceStatus];
+
+
+export const HarvestLotEvidenceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  submitted: 'submitted',
+  verified: 'verified',
+  rejected: 'rejected',
+} as const;
+
+export interface HarvestLotEvidence {
+  id: string;
+  revision: number;
+  name: string;
+  status: HarvestLotEvidenceStatus;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  uploadedByName: string;
+  /** @nullable */
+  reviewedByName: string | null;
+  createdAt: string;
+  /** @nullable */
+  submittedAt: string | null;
+  /** @nullable */
+  reviewedAt: string | null;
+}
+
 export type HarvestLotReviewInputDecision = typeof HarvestLotReviewInputDecision[keyof typeof HarvestLotReviewInputDecision];
 
 
@@ -1879,6 +1942,7 @@ export interface HarvestLotRevision {
   reason: string;
   authorName: string;
   createdAt: string;
+  evidence: HarvestLotEvidence[];
 }
 
 export type HarvestLotReviewDecision = typeof HarvestLotReviewDecision[keyof typeof HarvestLotReviewDecision];
