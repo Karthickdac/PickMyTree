@@ -8,7 +8,6 @@ const TAMIL: Record<string, string> = {
   'Home': 'முகப்பு',
   'Trees': 'மரங்கள்',
   'Farms': 'பண்ணைகள்',
-  'How it works': 'செயல்முறை',
   'Gifts': 'பரிசுகள்',
   'More': 'மேலும்',
   'Menu': 'பட்டியல்',
@@ -38,7 +37,6 @@ const TAMIL: Record<string, string> = {
   'Harvest gifts': 'அறுவடைப் பரிசுகள்',
   'My gift orders': 'என் பரிசு ஆர்டர்கள்',
   'Redeem a gift': 'பரிசைப் பெறுங்கள்',
-  'Verify a certificate': 'சான்றிதழைச் சரிபார்க்கவும்',
   'Farm owner sign-in': 'பண்ணை உரிமையாளர் உள்நுழைவு',
   'Talk to our team': 'எங்கள் குழுவுடன் பேசுங்கள்',
   'Farm management': 'பண்ணை நிர்வாகம்',
@@ -64,6 +62,7 @@ const TAMIL: Record<string, string> = {
   'The idea, in one breath': 'ஒரே வரியில் எங்கள் நோக்கம்',
   'You don’t subscribe to': 'நீங்கள் சந்தா பெறுவது',
   'You get to know': 'நீங்கள் அறிந்துகொள்வது',
+  '. You get to know': '. நீங்கள் அறிந்துகொள்வது',
   'a share of the harvest': 'அறுவடையில் ஒரு பங்கு',
   'a tree': 'ஒரு மரம்',
   'Mango · Guava · Coconut': 'மா · கொய்யா · தென்னை',
@@ -238,18 +237,55 @@ const TAMIL: Record<string, string> = {
   '404 · Off the orchard path': '404 · தோட்டப் பாதைக்கு வெளியே',
   'The page may have moved, or the link was mistyped.': 'இந்தப் பக்கம் மாற்றப்பட்டிருக்கலாம் அல்லது இணைப்பு தவறாக இருக்கலாம்.',
   'Plain answers,': 'நேரடியான பதில்கள்,',
-  'Ask us anything': 'எங்களிடம் கேளுங்கள்',
-  'No plan is assigned to': 'இதற்குத் திட்டம் ஒதுக்கப்படவில்லை:',
   'Choose a plan to try the full checkout. No real money is collected and no adoption or tree reservation is created.': 'முழு கட்டண முறையை முயற்சிக்க ஒரு திட்டத்தைத் தேர்ந்தெடுங்கள். உண்மையான பணம் வசூலிக்கப்படாது; தத்தெடுப்போ மர முன்பதிவோ உருவாகாது.',
   'Razorpay Test Mode. No real money is collected. Use Razorpay’s test payment methods only.': 'Razorpay சோதனை முறை. உண்மையான பணம் வசூலிக்கப்படாது. Razorpay சோதனை கட்டண முறைகளை மட்டும் பயன்படுத்துங்கள்.',
   'If you already paid, it will be confirmed here automatically. Refresh status before paying again.': 'ஏற்கெனவே கட்டணம் செலுத்தியிருந்தால் இங்கே தானாக உறுதிப்படுத்தப்படும். மீண்டும் செலுத்தும் முன் நிலையைப் புதுப்பிக்கவும்.',
   'If you already completed payment, it will be confirmed here automatically. Check status before paying again.': 'கட்டணம் செலுத்தி முடித்திருந்தால் இங்கே தானாக உறுதிப்படுத்தப்படும். மீண்டும் செலுத்தும் முன் நிலையைச் சரிபார்க்கவும்.',
-  'The server confirms the final total before payment. Recipients never pay anything.': 'கட்டணத்திற்கு முன் இறுதித் தொகையைச் சரிபார்க்கிறோம். பெறுபவர்கள் எதுவும் செலுத்துவதில்லை.',
   'Money may have reached us. Do not pay again: we are reconciling it with the payment provider. Quote': 'பணம் எங்களை வந்தடைந்திருக்கலாம். மீண்டும் செலுத்த வேண்டாம்; கட்டண வழங்குநருடன் சரிபார்க்கிறோம். குறிப்பு',
   'This hold ended without a confirmed payment. Nothing was charged for it.': 'உறுதிப்படுத்தப்பட்ட கட்டணம் இல்லாமல் இந்த முன்பதிவு முடிந்தது. இதற்காகப் பணம் வசூலிக்கப்படவில்லை.',
   'Some plan details could not be loaded.': 'சில திட்ட விவரங்களை ஏற்ற முடியவில்லை.',
-  'Somewhere in the orchard, one tree is waiting for your name.': 'தோட்டத்தில் எங்கோ ஒரு மரம் உங்கள் பெயருக்காகக் காத்திருக்கிறது.',
 };
+
+Object.assign(TAMIL, {
+  'You don’t subscribe to': 'நீங்கள் சந்தா செலுத்துவது',
+  "You don't subscribe to": 'நீங்கள் சந்தா செலுத்துவது',
+  'You get to know': 'நீங்கள் அறிந்துகொள்வது',
+  ': its code, its farm, its season, and the harvest it gives.': ': அதன் குறியீடு, பண்ணை, பருவம் மற்றும் அது தரும் அறுவடை.',
+  'trees listed': 'மரங்கள் பட்டியலிடப்பட்டுள்ளன',
+  'Explore our growing region.': 'எங்கள் வளரும் பகுதியைப் பாருங்கள்.',
+  'Harvest choices': 'அறுவடை விருப்பங்கள்',
+  'A listed tree': 'பட்டியலிடப்பட்ட மரம்',
+  'Find your tree.': 'உங்கள் மரத்தைக் கண்டறியுங்கள்.',
+  'Harvest plans': 'அறுவடைத் திட்டங்கள்',
+  'yet. Each plan below shows the tree it belongs to.': 'இன்னும் இல்லை. கீழே உள்ள ஒவ்வொரு திட்டமும் அதற்குரிய மரத்தைக் காட்டும்.',
+  'Tree facts': 'மர விவரங்கள்',
+  'Browse trees': 'மரங்களைப் பாருங்கள்',
+  'A tree’s life,': 'ஒரு மரத்தின் வாழ்க்கை,',
+  'you say yes': 'நீங்கள் ஒப்புக்கொண்டால்',
+  'A gift that': 'ஒரு பரிசு',
+  'fruits next summer': 'அடுத்த கோடையில் பழம் தரும்',
+  'Wedding favours with proof approval before dispatch.': 'அனுப்புவதற்கு முன் ஆதாரப் படங்களை அனுமதியுடன் வழங்கும் திருமணப் பரிசுகள்.',
+  'Madurai–Dindigul, Tamil Nadu': 'மதுரை–திண்டுக்கல், தமிழ்நாடு',
+  'Payments': 'கட்டணங்கள்',
+  'Browsing the catalogue or sending an enquiry does not create an adoption or an obligation to pay. A reservation has a displayed expiry; an adoption is confirmed only after payment has been verified for the selected order.': 'பட்டியலைப் பார்ப்பதோ விசாரணை அனுப்புவதோ தத்தெடுப்பை உருவாக்காது; கட்டணம் செலுத்த வேண்டிய கட்டாயமும் இல்லை. முன்பதிவின் காலாவதி நேரம் காட்டப்படும். தேர்ந்தெடுத்த ஆர்டருக்கான கட்டணம் சரிபார்க்கப்பட்ட பிறகே தத்தெடுப்பு உறுதியாகும்.',
+  'or open a case in your customer portal. A support request does not itself execute a refund.': 'அல்லது உங்கள் கணக்கில் ஆதரவு கோரிக்கையைத் தொடங்குங்கள். ஆதரவு கோரிக்கை மட்டும் பணத்திருப்பியைச் செயல்படுத்தாது.',
+  'Corporate enquiry': 'நிறுவன விசாரணை',
+  '. One certificate per recipient, each claimable once. A single personal gift is fine where the campaign allows it.': '. ஒவ்வொரு பெறுநருக்கும் ஒரு சான்றிதழ்; ஒருமுறை மட்டுமே பெறலாம். பிரசாரம் அனுமதித்தால் தனிப்பட்ட ஒரு பரிசும் வழங்கலாம்.',
+  'to': 'க்கு',
+  'the gift term begins when your payment is confirmed, not when recipients redeem. Anyone who claims late still finish on the same end date. Sale settlement is not available for gifts.': 'பெறுநர்கள் பரிசைப் பெறும் நாளில் அல்ல, உங்கள் கட்டணம் உறுதிசெய்யப்பட்ட நாளில் திட்டக் காலம் தொடங்கும். தாமதமாகப் பெற்றாலும் முடிவு தேதி மாறாது. பரிசுகளுக்கு விற்பனைத் தொகை வழங்கப்படாது.',
+  'Gift orders': 'பரிசு ஆர்டர்கள்',
+  'Your harvest gifts': 'உங்கள் அறுவடைப் பரிசுகள்',
+  ': terms, risks, exclusions': ': விதிகள், அபாயங்கள், விலக்குகள்',
+  'if you contact support.': 'ஆதரவைத் தொடர்புகொண்டால்.',
+  'Contact support': 'ஆதரவைத் தொடர்புகொள்ளுங்கள்',
+  'Held for': 'முன்பதிவு காலம்:',
+  'Certificates': 'சான்றிதழ்கள்',
+  'The term started when the giver paid, so it ends on the same date however soon you claim.': 'பரிசளிப்பவர் கட்டணம் செலுத்தியபோது காலம் தொடங்கியது; நீங்கள் எப்போது பெற்றாலும் அதே தேதியில் முடியும்.',
+  'View tree': 'மரத்தைப் பாருங்கள்',
+  'when contacting support.': 'ஆதரவைத் தொடர்புகொள்ளும்போது.',
+  'Continue with mobile': 'மொபைல் மூலம் தொடரவும்',
+  'There is no tree planted here.': 'இங்கே மரம் நடப்படவில்லை.',
+} as Record<string, string>);
 
 Object.assign(TAMIL, {
   'About harvest gifts': 'அறுவடைப் பரிசுகள் பற்றி',
@@ -436,9 +472,232 @@ Object.assign(TAMIL, {
   'within the scheme term': 'திட்டக் காலத்திற்குள்',
   'your harvest': 'உங்கள் அறுவடை',
   'Pick My Tree — Your Tree. Your Harvest. Your Nature.': 'Pick My Tree — உங்கள் மரம். உங்கள் அறுவடை. உங்கள் இயற்கை.',
-  'Choose a named mango, guava or coconut tree on a Tamil Nadu farm, follow its season, and receive its harvest the way your plan describes.': 'தமிழ்நாட்டுப் பண்ணையில் பெயரிடப்பட்ட மா, கொய்யா அல்லது தென்னை மரத்தைத் தேர்ந்தெடுத்து, அதன் பருவத்தைப் பின்தொடர்ந்து, திட்டத்தில் கூறியபடி அறுவடையைப் பெறுங்கள்.',
-  'Your mobile number. One OTP. You’re in.': 'உங்கள் மொபைல் எண். ஒரு OTP. உள்நுழையலாம்.',
 } as Record<string, string>);
+
+Object.assign(TAMIL, Object.fromEntries([
+  ['Illustrative orchard landscape at golden hour', 'மாலை நேரத் தோட்டக் காட்சி (விளக்கப் படம்)'],
+  ['Harvest basket imagery', 'அறுவடை கூடையின் காட்சிப் படம்'],
+  ['See all trees', 'அனைத்து மரங்களையும் பாருங்கள்'],
+  ['A fixed quantity', 'நிலையான அளவு'],
+  ['Your plan names a set amount of fruit, in kilograms or nuts, from your tree’s season.', 'உங்கள் மரத்தின் பருவத்தில் கிடைக்கும் பழங்கள் அல்லது காய்களின் குறிப்பிட்ட அளவைத் திட்டம் குறிப்பிடும்.'],
+  ['The full actual harvest', 'உண்மையான முழு அறுவடை'],
+  ['Whatever your tree truly yields that season, weighed or counted. Good years and lean years alike.', 'அந்தப் பருவத்தில் மரம் உண்மையாக அளிக்கும் விளைச்சல் முழுவதும் எடைபோட்டு அல்லது எண்ணி பதிவு செய்யப்படும். அதிகமோ குறைவோ, இரண்டும் பதிவு செய்யப்படும்.'],
+  ['Illustrative harvest basket imagery', 'அறுவடை கூடையின் விளக்கக் காட்சிப் படம்'],
+  ['Listed tree', 'பட்டியலிடப்பட்ட மரம்'],
+  ['its farm', 'அதன் பண்ணை'],
+  ['Brand-story image depicting a family receiving a Pick My Tree gift box.', 'Pick My Tree பரிசுப் பெட்டியைப் பெறும் குடும்பத்தைக் காட்டும் பிராண்ட் காட்சிப் படம்.'],
+  ['Brand-story image depicting a family sharing a Pick My Tree gift box.', 'Pick My Tree பரிசுப் பெட்டியைப் பகிரும் குடும்பத்தைக் காட்டும் பிராண்ட் காட்சிப் படம்.'],
+  ['Play Pick My Tree promotional orchard footage.', 'Pick My Tree விளம்பரத் தோட்டக் காணொளியை இயக்குங்கள்.'],
+  ['Orchard landscape imagery', 'தோட்ட நிலப்பரப்பின் விளக்கப் படம்'],
+  ['Tree catalogue', 'மரப் பட்டியல்'],
+  ['Search by tree code, variety or farm', 'மரக் குறியீடு, வகை அல்லது பண்ணை மூலம் தேடுங்கள்'],
+  ['All species', 'அனைத்து இனங்களும்'],
+  ['No trees match your search.', 'உங்கள் தேடலுக்குப் பொருந்தும் மரங்கள் இல்லை.'],
+  ['Try another variety, species or tree code, or clear your filters.', 'வேறு வகை, இனம் அல்லது மரக் குறியீட்டை முயற்சிக்கவும்; அல்லது வடிகட்டிகளை அழிக்கவும்.'],
+  ['Tell us your preferred fruit and growing region, and we will help you explore the options.', 'உங்களுக்குப் பிடித்த பழத்தையும் வளரும் பகுதியையும் கூறுங்கள்; பொருத்தமான விருப்பங்களைப் பார்க்க உதவுகிறோம்.'],
+  ['Tree detail', 'மர விவரம்'],
+  ['Tree listing on Pick My Tree.', 'Pick My Tree-இல் பட்டியலிடப்பட்ட மரம்.'],
+  ['This tree is not currently listed.', 'இந்த மரம் தற்போது பட்டியலிடப்படவில்லை.'],
+  ['Explore the catalogue to find another tree, or contact us with its tree code.', 'வேறு மரத்தைக் கண்டறிய பட்டியலைப் பாருங்கள் அல்லது மரக் குறியீட்டுடன் எங்களைத் தொடர்புகொள்ளுங்கள்.'],
+  ['Payments currently run in a non-live environment; no real money is collected.', 'கட்டணங்கள் தற்போது சோதனைச் சூழலில் மட்டுமே இயங்குகின்றன; உண்மையான பணம் வசூலிக்கப்படுவதில்லை.'],
+  ['No harvest plan is published yet.', 'அறுவடைத் திட்டம் இன்னும் வெளியிடப்படவில்லை.'],
+  ['Tell us what you are looking for and our team will help, or explore other trees.', 'உங்களுக்கு என்ன தேவை என்று கூறுங்கள்; எங்கள் குழு உதவும். அல்லது மற்ற மரங்களைப் பாருங்கள்.'],
+  ['For this tree', 'இந்த மரத்திற்காக'],
+  ['Assigned to', 'ஒதுக்கப்பட்டது'],
+  ['Choose this plan', 'இந்தத் திட்டத்தைத் தேர்ந்தெடுங்கள்'],
+  ['Explore this plan', 'இந்தத் திட்டத்தைப் பாருங்கள்'],
+  ['Not recorded', 'பதிவு செய்யப்படவில்லை'],
+  ['Estimated age', 'மதிப்பிடப்பட்ட வயது'],
+  ['Last inspected', 'கடைசியாக ஆய்வு செய்த தேதி'],
+  ['From choosing a verified tree to a measured, reconciled harvest share — the full Pick My Tree journey.', 'சரிபார்க்கப்பட்ட மரத்தைத் தேர்ந்தெடுப்பதிலிருந்து அளவிடப்பட்ட அறுவடைப் பங்கைப் பெறுவது வரை — Pick My Tree-இன் முழுப் பயணம்.'],
+  ['Mango species imagery', 'மா இனத்தைக் காட்டும் விளக்கப் படம்'],
+  ['Assessment', 'மதிப்பீடு'],
+  ['Expert recommendation', 'நிபுணர் பரிந்துரை'],
+  ['Choose a scheme for a fixed harvest quantity or the full actual yield of a tree. Delivery, collection or sale of the harvest and settlement of proceeds depend on the selected scheme. Review its costs, terms and risks before paying. Adoption does not transfer land or tree ownership.', 'நிலையான அறுவடை அளவுக்கான திட்டத்தையோ அல்லது மரத்தின் உண்மையான முழு மகசூலுக்கான திட்டத்தையோ தேர்ந்தெடுக்கவும். அறுவடையை விநியோகிப்பது, பெற்றுக்கொள்வது அல்லது விற்று வருவாயை வழங்குவது தேர்ந்தெடுத்த திட்டத்தைப் பொறுத்தது. செலவு, விதிகள், அபாயங்களைப் பார்த்த பிறகே கட்டணம் செலுத்துங்கள். தத்தெடுப்பால் நிலம் அல்லது மர உரிமை மாறாது.'],
+  ['Your profile, delivery address and communication preferences in English or Tamil.', 'உங்கள் சுயவிவரம், விநியோக முகவரி மற்றும் தகவல் தொடர்பு விருப்பங்களை ஆங்கிலம் அல்லது தமிழில் அமைக்கலாம்.'],
+  ['Reserve with a short hold', 'குறுகிய கால முன்பதிவு'],
+  ['A time-limited hold prevents two families adopting the same exclusive tree.', 'ஒரே தனிப்பட்ட மரத்தை இரு குடும்பங்கள் தத்தெடுப்பதைத் தடுக்க, குறிப்பிட்ட காலத்திற்கு முன்பதிவு செய்யப்படும்.'],
+  ['Review and pay securely', 'சரிபார்த்துப் பாதுகாப்பாகச் செலுத்துங்கள்'],
+  ['Where online adoption is available, review the itemised total and agreement, then pay through Razorpay. Your order confirms the payment status.', 'ஆன்லைன் தத்தெடுப்பு கிடைக்கும் இடங்களில், தொகை விவரங்களையும் ஒப்பந்தத்தையும் பார்த்து Razorpay மூலம் செலுத்துங்கள். கட்டண நிலை ஆர்டரில் உறுதிப்படுத்தப்படும்.'],
+  ['Open your Tree Passport', 'உங்கள் மரப் பயணப் பதிவைத் திறக்கவும்'],
+  ['A private record of identity, inspections, care and moderated field updates.', 'மர அடையாளம், ஆய்வுகள், பராமரிப்பு, சரிபார்க்கப்பட்ட களப் புதுப்பிப்புகள் அடங்கிய தனிப்பட்ட பதிவு.'],
+  ['Follow the season', 'பருவத்தைப் பின்தொடருங்கள்'],
+  ['Flowering, fruit set, care tasks and any weather events, logged by people on the farm.', 'பூப்பது, காய் பிடிப்பது, பராமரிப்புப் பணிகள், வானிலை நிகழ்வுகள் ஆகியவற்றை பண்ணையில் உள்ளவர்கள் பதிவு செய்வார்கள்.'],
+  ['Harvest, weighed and reconciled', 'அறுவடை அளவிடப்பட்டு கணக்கிடப்படும்'],
+  ['Pickup or delivery', 'பெற்றுக்கொள்ளுதல் அல்லது விநியோகம்'],
+  ['Our farms', 'எங்கள் பண்ணைகள்'],
+  ['Orchard landscape', 'தோட்ட நிலப்பரப்பு'],
+  ['No farm is listed right now.', 'தற்போது பண்ணை எதுவும் பட்டியலிடப்படவில்லை.'],
+  ['Owner or operator documentation, agreement validity and expiry alerts.', 'உரிமையாளர் அல்லது நிர்வாகியின் ஆவணங்கள், ஒப்பந்தச் செல்லுபடி, காலாவதி அறிவிப்புகள்.'],
+  ['Named farm manager, emergency contacts and a scoped field team.', 'பெயரிடப்பட்ட பண்ணை நிர்வாகி, அவசரத் தொடர்புகள், வரையறுக்கப்பட்ட களக் குழு.'],
+  ['What the private Tree Passport records for every adopted Pick My Tree tree.', 'Pick My Tree-இல் தத்தெடுக்கப்பட்ட ஒவ்வொரு மரத்திற்கும் தனிப்பட்ட பயணப் பதிவு எதைச் சேமிக்கிறது.'],
+  ['Permanent tree code, species, variety, estimated age and registration photo set.', 'நிரந்தர மரக் குறியீடு, இனம், வகை, மதிப்பிடப்பட்ட வயது, பதிவு நேரப் படங்கள்.'],
+  ['Dated condition and productive-stage assessments with the inspector role.', 'தேதியுடன் கூடிய மரநிலை மற்றும் உற்பத்தி நிலை மதிப்பீடுகள்; ஆய்வாளர் பொறுப்புடன் பதிவு செய்வார்.'],
+  ['Care log', 'பராமரிப்புப் பதிவு'],
+  ['Tasks and evidence with capture versus upload times, moderated before you see them.', 'பணிகள் மற்றும் ஆதாரங்கள் எடுக்கப்பட்ட, பதிவேற்றப்பட்ட நேரங்களுடன் சேர்க்கப்படும்; நீங்கள் பார்ப்பதற்கு முன் சரிபார்க்கப்படும்.'],
+  ['Flowering, fruit set and readiness milestones, as they actually happen.', 'பூப்பது, காய் பிடிப்பது, அறுவடைக்குத் தயாராவது ஆகியவை நிகழும்போது பதிவு செய்யப்படும்.'],
+  ['Measured quantities, grades, losses, and your reconciled allocation.', 'அளவிடப்பட்ட அளவுகள், தரம், இழப்புகள், உங்களுக்கான கணக்கிட்ட பங்கு.'],
+  ['Coconut palm imagery', 'தென்னை மரத்தின் விளக்கப் படம்'],
+  ['What Pick My Tree will and will not claim, and the gates that must be closed before launch.', 'Pick My Tree எதை உறுதியளிக்கும், எதை உறுதியளிக்காது; தொடங்குவதற்கு முன் நிறைவேற்ற வேண்டிய நிபந்தனைகள்.'],
+  ['Show estimates and actual measured quantities separately', 'மதிப்பீடுகளையும் உண்மையாக அளவிடப்பட்ட அளவுகளையும் தனித்தனியாகக் காட்டுங்கள்'],
+  ['Record crop losses, rejects and retentions with reasons', 'பயிர் இழப்புகள், நிராகரிப்புகள், தக்கவைத்த அளவுகளை காரணங்களுடன் பதிவு செய்யுங்கள்'],
+  ['Keep immutable versions of every scheme you accept', 'நீங்கள் ஏற்ற ஒவ்வொரு திட்டத்தின் மாற்றமுடியாத பதிப்பையும் வைத்திருங்கள்'],
+  ['Correct mistakes with visible, dated correction entries', 'தவறுகளைத் தேதியுடன் தெளிவாகக் காட்டப்படும் திருத்தப் பதிவுகளால் சரிசெய்யுங்கள்'],
+  ['Distinguish species imagery from verified tree photographs', 'இன விளக்கப் படங்களையும் சரிபார்க்கப்பட்ட மரப் படங்களையும் வேறுபடுத்திக் காட்டுங்கள்'],
+  ['Promise a yield, a return or a resale value', 'மகசூல், வருமானம் அல்லது மறுவிற்பனை மதிப்பை உத்தரவாதம் செய்யுங்கள்'],
+  ['Transfer land or tree title', 'நிலம் அல்லது மர உரிமையை மாற்றுங்கள்'],
+  ['Publish generated photos as field evidence', 'உருவாக்கப்பட்ட படங்களை கள ஆதாரமாக வெளியிடுங்கள்'],
+  ['List a farm or tree before it is verified', 'சரிபார்க்கும் முன் பண்ணையையோ மரத்தையோ பட்டியலிடுங்கள்'],
+  ['Make Nourish a condition of core care', 'அடிப்படைப் பராமரிப்புக்கு Nourish-ஐ கட்டாயமாக்குங்கள்'],
+  ['Plain-language notes on mango, guava and coconut cultivation in Tamil Nadu.', 'தமிழ்நாட்டில் மா, கொய்யா, தென்னை சாகுபடி பற்றிய எளிய குறிப்புகள்.'],
+  ['Seasons, care and harvest explained in plain language, reviewed before publication.', 'பருவங்கள், பராமரிப்பு, அறுவடை ஆகியவை எளிய மொழியில் விளக்கப்பட்டு வெளியீட்டுக்கு முன் சரிபார்க்கப்படும்.'],
+  ['Article not found.', 'கட்டுரை கிடைக்கவில்லை.'],
+  ['It may have been unpublished for revision.', 'திருத்தத்திற்காக அது தற்காலிகமாக நீக்கப்பட்டிருக்கலாம்.'],
+  ['Nourish — optional extra care', 'Nourish — விருப்பமான கூடுதல் பராமரிப்பு'],
+  ['Optional, expert-approved additional nutrition for your adopted tree. Never a condition of core care.', 'தத்தெடுத்த மரத்திற்கான விருப்பமான, நிபுணர் அனுமதித்த கூடுதல் ஊட்டச்சத்து. அடிப்படைப் பராமரிப்புக்கு இது கட்டாயமல்ல.'],
+  ['Nourish · optional', 'Nourish · விருப்பம்'],
+  ['Core care is always funded by your adoption. Nourish is a separate, optional recommendation from a qualified agronomist — itemised, explained, and entirely yours to decline.', 'தத்தெடுப்புக் கட்டணம் அடிப்படைப் பராமரிப்பை எப்போதும் உள்ளடக்கும். Nourish என்பது தகுதியான வேளாண் நிபுணரின் தனி விருப்பப் பரிந்துரை; செலவுகள் விளக்கப்படும், நீங்கள் மறுக்கலாம்.'],
+  ['Guava species imagery', 'கொய்யா இனத்தைக் காட்டும் விளக்கப் படம்'],
+  ['A field observation or inspection notes a specific need.', 'களக் கண்காணிப்பு அல்லது ஆய்வு ஒரு குறிப்பிட்ட தேவையைப் பதிவு செய்கிறது.'],
+  ['Purpose, product, dose, timing, safety restrictions and itemised cost — approved by a qualified agronomist.', 'நோக்கம், தயாரிப்பு, அளவு, நேரம், பாதுகாப்புக் கட்டுப்பாடுகள், செலவுகள் ஆகியவற்றைத் தகுதியான வேளாண் நிபுணர் அனுமதிப்பார்.'],
+  ['Your decision', 'உங்கள் முடிவு'],
+  ['Approve and pay, or decline. Declining never reduces core care or affects your harvest share.', 'ஏற்று கட்டணம் செலுத்துங்கள் அல்லது மறுக்குங்கள். மறுப்பதால் அடிப்படைப் பராமரிப்போ அறுவடைப் பங்கோ பாதிக்கப்படாது.'],
+  ['Verified application', 'சரிபார்க்கப்பட்ட பயன்பாடு'],
+  ['Batch checks, application evidence and manager verification before you are notified.', 'தொகுதி சரிபார்ப்பு, பயன்பாட்டு ஆதாரம், நிர்வாகி உறுதிப்படுத்தல் முடிந்த பிறகு உங்களுக்கு அறிவிக்கப்படும்.'],
+  ['Recommended, purchased and applied quantities are shown separately.', 'பரிந்துரைக்கப்பட்ட, வாங்கப்பட்ட, பயன்படுத்தப்பட்ட அளவுகள் தனித்தனியாகக் காட்டப்படும்.'],
+  ['Recommendations are never autonomous prescriptions.', 'பரிந்துரைகள் தானாகவே வழங்கப்படும் மருந்துச் சீட்டுகள் அல்ல.'],
+  ['Weddings, naming ceremonies, anniversaries, remembrance. Tell us the occasion and we will come back with what is genuinely possible — no instant checkout until gifting operations are approved.', 'திருமணம், பெயர்சூட்டு விழா, ஆண்டு விழா, நினைவுநாள் ஆகியவற்றுக்கு பரிசளிக்கலாம். நிகழ்வைச் சொல்லுங்கள்; உண்மையில் சாத்தியமான விருப்பங்களைத் தெரிவிப்போம். பரிசளிப்பு அனுமதிக்கப்படும் வரை உடனடி கட்டணம் இல்லை.'],
+  ['Send gift enquiry', 'பரிசு விசாரணையை அனுப்புங்கள்'],
+  ['Bulk adoptions with recipient pages, co-branded certificates and corporate invoicing. Quoted individually against real verified inventory.', 'பெறுநர் பக்கங்கள், இணை-பிராண்ட் சான்றிதழ்கள், நிறுவன விலைப்பட்டியலுடன் மொத்தத் தத்தெடுப்பு. சரிபார்க்கப்பட்ட உண்மையான இருப்பின் அடிப்படையில் தனி விலை வழங்கப்படும்.'],
+  ['Tiered by quantity and inventory.', 'அளவு மற்றும் இருப்பைப் பொறுத்து நிலை விலை.'],
+  ['Artwork and certificate approval with change deadlines.', 'கலைப்படைப்பு மற்றும் சான்றிதழ் அனுமதி; மாற்றங்களுக்கான கடைசி தேதியுடன்.'],
+  ['Bulk upload, scheduled dispatch and redemption.', 'மொத்தப் பதிவேற்றம், திட்டமிட்ட அனுப்புதல், பரிசு பெறுதல்.'],
+  ['Recipient engagement, never their private data.', 'பெறுநருடன் தொடர்பு; அவர்களின் தனிப்பட்ட தரவு அல்ல.'],
+  ['Request a corporate quote', 'நிறுவன விலை மதிப்பீட்டைக் கோருங்கள்'],
+  ['How do harvest schemes work?', 'அறுவடைத் திட்டங்கள் எவ்வாறு செயல்படுகின்றன?'],
+  ['How do I adopt a tree?', 'மரத்தை எவ்வாறு தத்தெடுப்பது?'],
+  ['What if my tree has a poor season?', 'என் மரத்தில் குறைவான அறுவடை இருந்தால் என்ன நடக்கும்?'],
+  ['Where are the farms?', 'பண்ணைகள் எங்கே உள்ளன?'],
+  ['Images labelled Species image or Orchard image show a species or setting, not evidence of an individual tree. Verified tree photos belong on the tree profile and in its private Passport. Farm managers can upload and replace catalogue images.', 'Species image அல்லது Orchard image என்று குறிக்கப்பட்ட படங்கள் இனத்தையோ சூழலையோ மட்டுமே காட்டும்; குறிப்பிட்ட மரத்திற்கான ஆதாரம் அல்ல. சரிபார்க்கப்பட்ட மரப் படங்கள் அதன் விவரப் பக்கத்திலும் தனிப்பட்ட பயணப் பதிவிலும் இடம்பெறும். பண்ணை நிர்வாகிகள் பட்டியல் படங்களைப் பதிவேற்றி மாற்றலாம்.'],
+  ['Is Nourish required?', 'Nourish கட்டாயமா?'],
+  ['Never. It is optional extra care, and declining has no effect on core care or your harvest share.', 'இல்லை. இது விருப்பமான கூடுதல் பராமரிப்பு. மறுப்பதால் அடிப்படைப் பராமரிப்போ அறுவடைப் பங்கோ பாதிக்கப்படாது.'],
+  ['Can I visit my tree?', 'என் மரத்தைப் பார்க்கலாமா?'],
+  ['Plain answers about adopting a tree with Pick My Tree.', 'Pick My Tree மரத் தத்தெடுப்பு பற்றிய நேரடியான பதில்கள்.'],
+  ['If yours is not here, ask us directly.', 'உங்கள் கேள்வி இங்கே இல்லையெனில் நேரடியாக எங்களிடம் கேளுங்கள்.'],
+  ['How Pick My Tree uses account and enquiry information, and how to contact us about your data.', 'கணக்கு மற்றும் விசாரணைத் தகவல்களை Pick My Tree எவ்வாறு பயன்படுத்துகிறது, உங்கள் தரவு பற்றி எங்களை எவ்வாறு தொடர்புகொள்வது.'],
+  ['Using Pick My Tree and reviewing the terms of your selected harvest scheme.', 'Pick My Tree-ஐப் பயன்படுத்துதல் மற்றும் தேர்ந்தெடுத்த அறுவடைத் திட்ட விதிகளைப் பார்ப்பது.'],
+  ['Your information', 'உங்கள் தகவல்'],
+  ['Using Pick My Tree', 'Pick My Tree-ஐப் பயன்படுத்துதல்'],
+  ['Terms of service', 'சேவை விதிமுறைகள்'],
+  ['How we use the information you share, and how to raise a question about your data.', 'நீங்கள் பகிரும் தகவல்களை எவ்வாறு பயன்படுத்துகிறோம், உங்கள் தரவு பற்றி எவ்வாறு கேள்வி எழுப்புவது.'],
+  ['Understand your selected scheme, harvest choices and order before making a payment.', 'கட்டணம் செலுத்தும் முன் தேர்ந்தெடுத்த திட்டம், அறுவடை விருப்பங்கள், ஆர்டர் ஆகியவற்றைப் புரிந்துகொள்ளுங்கள்.'],
+  ['Orchard imagery', 'தோட்டக் காட்சிப் படம்'],
+  ['Online payment is not available right now.', 'ஆன்லைன் கட்டணம் தற்போது கிடைக்கவில்லை.'],
+  ['Certificate printing is not ready yet.', 'சான்றிதழ் அச்சிடுதல் இன்னும் தயாராகவில்லை.'],
+  ['Scheme terms are not published for this gift.', 'இந்தப் பரிசுக்கான திட்ட விதிகள் வெளியிடப்படவில்லை.'],
+  ['Not enough harvest allocation remains for the minimum order.', 'குறைந்தபட்ச ஆர்டருக்குப் போதுமான அறுவடைப் பங்கு இல்லை.'],
+  ['A published gift built on a real scheme, with its benefit, price and terms.', 'உண்மையான திட்டத்தின் பலன், விலை, விதிகளுடன் வெளியிடப்பட்ட பரிசு.'],
+  ['Pay once', 'ஒருமுறை செலுத்துங்கள்'],
+  ['One order covers every recipient, from 1 to 500. The gift term starts when payment is confirmed.', '1 முதல் 500 பெறுநர்கள் வரை ஒரே ஆர்டர் போதும். கட்டணம் உறுதிசெய்யப்பட்டதும் பரிசுத் திட்டக் காலம் தொடங்கும்.'],
+  ['Recipients claim', 'பெறுநர்கள் பெற்றுக்கொள்வார்கள்'],
+  ['Scan, verify mobile by OTP, claim before the redemption deadline.', 'ஸ்கேன் செய்து, OTP மூலம் மொபைலைச் சரிபார்த்து, கடைசி தேதிக்கு முன் பெற்றுக்கொள்ளுங்கள்.'],
+  ['No gifts are open for ordering yet.', 'ஆர்டர் செய்யக்கூடிய பரிசுகள் இன்னும் இல்லை.'],
+  ['Per gift', 'ஒவ்வொரு பரிசுக்கும்'],
+  ['Hands holding freshly picked fruit', 'பறித்த பழங்களை ஏந்திய கைகள்'],
+  ['This gift or its scheme terms changed while you were reviewing. Refresh the page to see the current terms.', 'நீங்கள் பார்க்கும்போது இந்தப் பரிசு அல்லது திட்ட விதிகள் மாறிவிட்டன. தற்போதைய விதிகளைப் பார்க்கப் பக்கத்தைப் புதுப்பிக்கவும்.'],
+  ['Your details', 'உங்கள் விவரங்கள்'],
+  ['Terms & pay', 'விதிகள் மற்றும் கட்டணம்'],
+  ['Order steps', 'ஆர்டர் படிகள்'],
+  ['A person, a couple, or your company', 'ஒருவர், தம்பதியர் அல்லது உங்கள் நிறுவனம்'],
+  ['Occasion presets', 'நிகழ்வு விருப்பங்கள்'],
+  ['Redeem within', 'இதற்குள் பெற்றுக்கொள்ளுங்கள்'],
+  ['Harvest options for recipients', 'பெறுநர்களுக்கான அறுவடை விருப்பங்கள்'],
+  ['Farm pickup', 'பண்ணையில் பெற்றுக்கொள்ளுதல்'],
+  ['None configured', 'எதுவும் அமைக்கப்படவில்லை'],
+  ['Your harvest gift orders, payments and printed certificates.', 'உங்கள் அறுவடைப் பரிசு ஆர்டர்கள், கட்டணங்கள், அச்சிட்ட சான்றிதழ்கள்.'],
+  ['No gift orders yet.', 'பரிசு ஆர்டர்கள் இன்னும் இல்லை.'],
+  ['It may belong to a different account.', 'இது வேறு கணக்கைச் சேர்ந்ததாக இருக்கலாம்.'],
+  ['Live payment keys cannot be used for a test gift order.', 'நேரடி கட்டண விசைகளைச் சோதனைப் பரிசு ஆர்டருக்குப் பயன்படுத்த முடியாது.'],
+  ['Test payment ·', 'சோதனைக் கட்டணம் ·'],
+  ['Test ·', 'சோதனை ·'],
+  ['Confirming your payment with our server. Do not pay again.', 'உங்கள் கட்டணத்தை எங்கள் சேவையகம் உறுதிப்படுத்துகிறது. மீண்டும் செலுத்த வேண்டாம்.'],
+  ['Payment received. Waiting for final confirmation; this page refreshes automatically.', 'கட்டணம் பெறப்பட்டது. இறுதி உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறது; இந்தப் பக்கம் தானாகப் புதுப்பிக்கப்படும்.'],
+  ['We could not confirm the payment with our server. Check status instead of paying again.', 'எங்கள் சேவையகத்தால் கட்டணத்தை உறுதிப்படுத்த முடியவில்லை. மீண்டும் செலுத்தாமல் நிலையைச் சரிபார்க்கவும்.'],
+  ['Payment window closed. Your order is still held; you can pay before it expires.', 'கட்டணச் சாளரம் மூடப்பட்டது. ஆர்டர் இன்னும் முன்பதிவில் உள்ளது; காலாவதியாகும் முன் செலுத்தலாம்.'],
+  ['Not yet', 'இன்னும் இல்லை'],
+  ['Term ends', 'திட்டக் காலம் முடியும் நாள்'],
+  ['Recipients redeem by', 'பெறுநர்கள் பெற வேண்டிய கடைசி நாள்'],
+  ['Set when payment is confirmed', 'கட்டணம் உறுதிசெய்யும்போது அமைக்கப்படும்'],
+  ['Test payment confirmed.', 'சோதனைக் கட்டணம் உறுதிசெய்யப்பட்டது.'],
+  ['Payment confirmed by our server.', 'எங்கள் சேவையகம் கட்டணத்தை உறுதிப்படுத்தியது.'],
+  ['Confirming payment', 'கட்டணத்தை உறுதிப்படுத்துகிறது'],
+  ['Retry payment', 'மீண்டும் கட்டணம் செலுத்துங்கள்'],
+  ['Saved · download again', 'சேமிக்கப்பட்டது · மீண்டும் பதிவிறக்குங்கள்'],
+  ['Type the redemption code under the QR', 'QR குறியீட்டின் கீழுள்ள பெறுதல் குறியீட்டை உள்ளிடுங்கள்'],
+  ['Redeem your harvest gift', 'உங்கள் அறுவடைப் பரிசைப் பெற்றுக்கொள்ளுங்கள்'],
+  ['We could not find a gift for this code. Check it and try again.', 'இந்தக் குறியீட்டுடன் பரிசைக் கண்டறிய முடியவில்லை. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'],
+  ['Gift claimed', 'பரிசு பெறப்பட்டது'],
+  ['It’s yours to enjoy.', 'இப்போது இது உங்கள் மகிழ்ச்சிக்காக.'],
+  ['Test claim recorded', 'சோதனைப் பெறுதல் பதிவு செய்யப்பட்டது'],
+  ['Redeem a harvest gift', 'அறுவடைப் பரிசைப் பெற்றுக்கொள்ளுங்கள்'],
+  ['This code has already been claimed by another account.', 'இந்தக் குறியீட்டை வேறொரு கணக்கு ஏற்கெனவே பெற்றுவிட்டது.'],
+  ['This gift has already been claimed. If it was you, find it in your portal.', 'இந்தப் பரிசு ஏற்கெனவே பெறப்பட்டது. நீங்கள்தான் பெற்றிருந்தால் உங்கள் கணக்கில் பாருங்கள்.'],
+  ['The redemption window for this gift has closed.', 'இந்தப் பரிசைப் பெறுவதற்கான காலம் முடிந்துவிட்டது.'],
+  ['The giver’s payment has not been confirmed yet. Please try again later.', 'வழங்குபவரின் கட்டணம் இன்னும் உறுதிப்படுத்தப்படவில்லை. பிறகு மீண்டும் முயற்சிக்கவும்.'],
+  ['This gift is not available to claim.', 'இந்தப் பரிசைப் பெற முடியாது.'],
+  ['Your benefit', 'உங்கள் பயன்'],
+  ['This gift cannot be claimed.', 'இந்தப் பரிசைப் பெற முடியாது.'],
+  ['Tree adoption', 'மரத் தத்தெடுப்பு'],
+  ['Harvest gift', 'அறுவடைப் பரிசு'],
+  ['Shared harvest gift', 'பகிரப்பட்ட அறுவடைப் பரிசு'],
+  ['Is this certificate genuine?', 'இந்தச் சான்றிதழ் உண்மையானதா?'],
+  ['Verified certificate', 'சரிபார்க்கப்பட்ட சான்றிதழ்'],
+  ['Test certificate, not a real purchase', 'சோதனைச் சான்றிதழ்; உண்மையான வாங்குதல் அல்ல'],
+  ['Not verifiable', 'சரிபார்க்க முடியவில்லை'],
+  ['Tree code', 'மரக் குறியீடு'],
+  ['This tree is not currently available.', 'இந்த மரம் தற்போது கிடைக்கவில்லை.'],
+  ['The payment window took too long to load. Check your connection and try again.', 'கட்டணச் சாளரத்தை ஏற்ற அதிக நேரம் எடுத்தது. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'],
+  ['Payment window did not initialise. Please try again.', 'கட்டணச் சாளரத்தைத் தொடங்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'],
+  ['Your test payment', 'உங்கள் சோதனைக் கட்டணம்'],
+  ['Your adoption', 'உங்கள் தத்தெடுப்பு'],
+  ['Razorpay Test Mode checkout and confirmation. No real money is collected.', 'Razorpay சோதனை முறை கட்டணமும் உறுதிப்படுத்தலும். உண்மையான பணம் வசூலிக்கப்படாது.'],
+  ['Reservation, payment and agreement.', 'முன்பதிவு, கட்டணம் மற்றும் ஒப்பந்தம்.'],
+  ['Test payment not found.', 'சோதனைக் கட்டணம் கிடைக்கவில்லை.'],
+  ['Reservation not found.', 'முன்பதிவு கிடைக்கவில்லை.'],
+  ['My adoptions', 'என் தத்தெடுப்புகள்'],
+  ['Live payment keys cannot be used for this test checkout.', 'நேரடி கட்டண விசைகளை இந்தச் சோதனை கட்டணத்திற்கு பயன்படுத்த முடியாது.'],
+  ['We could not reach our server to confirm the payment. Check status instead of paying again.', 'கட்டணத்தை உறுதிப்படுத்த எங்கள் சேவையகத்தை அணுக முடியவில்லை. மீண்டும் செலுத்தாமல் நிலையைச் சரிபார்க்கவும்.'],
+  ['Test payment window closed. You can reopen this checkout before it expires.', 'சோதனைக் கட்டணச் சாளரம் மூடப்பட்டது. காலாவதியாகும் முன் மீண்டும் திறக்கலாம்.'],
+  ['Payment window closed. Your reservation is still held; you can try again before it expires.', 'கட்டணச் சாளரம் மூடப்பட்டது. முன்பதிவு இன்னும் உள்ளது; காலாவதியாகும் முன் மீண்டும் முயற்சிக்கலாம்.'],
+  ['You can retry this test checkout.', 'இந்தச் சோதனைக் கட்டணத்தை மீண்டும் முயற்சிக்கலாம்.'],
+  ['Your reservation is still held.', 'உங்கள் முன்பதிவு இன்னும் உள்ளது.'],
+  ['Payment ID', 'கட்டண எண்'],
+  ['Test payment successful', 'சோதனைக் கட்டணம் வெற்றியடைந்தது'],
+  ['Test payment confirmation', 'சோதனைக் கட்டண உறுதிப்படுத்தல்'],
+  ['Test checkout details', 'சோதனை கட்டண விவரங்கள்'],
+  ['Print confirmation', 'உறுதிப்படுத்தலை அச்சிடுங்கள்'],
+  ['Print receipt', 'ரசீதை அச்சிடுங்கள்'],
+  ['Test checkout', 'சோதனை கட்டணம்'],
+  ['This test payment needs a status check. No real money was collected and no adoption was created.', 'இந்தச் சோதனைக் கட்டணத்தின் நிலையைச் சரிபார்க்க வேண்டும். உண்மையான பணம் வசூலிக்கப்படவில்லை; தத்தெடுப்பும் உருவாக்கப்படவில்லை.'],
+  ['Money may have reached us, but this adoption needs a manual check before it activates. It is not marked failed or unpaid.', 'பணம் எங்களை வந்தடைந்திருக்கலாம். தத்தெடுப்பு செயல்படுவதற்கு முன் கைமுறைச் சரிபார்ப்பு தேவை. இது தோல்வி அல்லது செலுத்தப்படாதது என்று குறிக்கப்படவில்லை.'],
+  ['Test checkout expired', 'சோதனை கட்டணம் காலாவதியானது'],
+  ['Reservation expired', 'முன்பதிவு காலாவதியானது'],
+  ['Start a new test checkout from the tree. No tree allocation was held.', 'மரப் பக்கத்திலிருந்து புதிய சோதனைக் கட்டணத்தைத் தொடங்குங்கள். எந்த மரமும் முன்பதிவு செய்யப்படவில்லை.'],
+  ['This hold has ended and can no longer be paid. Start again from the tree if it is still available.', 'இந்த முன்பதிவு முடிந்துவிட்டது; இனி கட்டணம் செலுத்த முடியாது. மரம் இன்னும் கிடைத்தால் அதன் பக்கத்திலிருந்து மீண்டும் தொடங்குங்கள்.'],
+  ['Checkout expires in', 'கட்டணம் செலுத்தும் நேரம் முடிவதற்கு'],
+  ['Sign in', 'உள்நுழைக'],
+  ['Sign in to Pick My Tree with your mobile number and a one-time code.', 'மொபைல் எண் மற்றும் ஒருமுறை கடவுக்குறியீட்டைப் பயன்படுத்தி Pick My Tree-இல் உள்நுழையுங்கள்.'],
+  ['Please verify your mobile number to continue.', 'தொடர உங்கள் மொபைல் எண்ணைச் சரிபார்க்கவும்.'],
+  ['Sign-in did not complete. Please try again or contact support.', 'உள்நுழைவு முடியவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது ஆதரவைத் தொடர்புகொள்ளவும்.'],
+  ['Open my portal', 'என் கணக்கைத் திறக்கவும்'],
+  ['Your gift code stays safe in this tab while you verify.', 'சரிபார்க்கும் வரை உங்கள் பரிசுக் குறியீடு இந்தத் தாவலில் பாதுகாப்பாக இருக்கும்.'],
+  ['Secure verification opens in a new tab.', 'பாதுகாப்பான சரிபார்ப்பு புதிய தாவலில் திறக்கும்.'],
+  ['Checking secure sign-in…', 'பாதுகாப்பான உள்நுழைவைச் சரிபார்க்கிறது…'],
+  ['We could not check sign-in availability. Please reload this page.', 'உள்நுழைவு வசதியைச் சரிபார்க்க முடியவில்லை. இந்தப் பக்கத்தை மீண்டும் ஏற்றவும்.'],
+  ['Mobile sign-in needs provider configuration. Please contact support.', 'மொபைல் உள்நுழைவுக்கு சேவை அமைப்பு தேவை. ஆதரவைத் தொடர்புகொள்ளுங்கள்.'],
+  ['Page not found', 'பக்கம் கிடைக்கவில்லை'],
+  ['This path does not lead to a Pick My Tree page.', 'இந்த இணைப்பு Pick My Tree பக்கத்திற்குச் செல்லவில்லை.'],
+] as [string, string][]));
 
 const ENGLISH: Record<string, string> = Object.fromEntries(
   Object.entries(TAMIL).map(([english, tamil]) => [tamil, english]),
@@ -451,6 +710,10 @@ function normalized(text: string) {
     .replace(/&apos;/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function hasTamilCopy(value: string) {
+  return Object.hasOwn(TAMIL, normalized(value));
 }
 
 export function translatePublicCopy(value: string, locale: SiteLocale): string {
@@ -484,40 +747,54 @@ function readSavedLocale(): SiteLocale {
   }
 }
 
+const skipSelector = 'script,style,textarea,code,pre,[contenteditable="true"],[data-site-language-skip]';
+const translatableAttributes = ['placeholder', 'aria-label', 'title', 'alt'];
+const metadataSelector = 'meta[name="description"],meta[property="og:title"],meta[property="og:description"]';
+
+function updateTextNode(node: Text, locale: SiteLocale) {
+  if (!node.parentElement || node.parentElement.closest(skipSelector)) return;
+  const translated = translatePublicCopy(node.data, locale);
+  if (translated !== node.data) node.data = translated;
+}
+
+function updateElement(element: Element, locale: SiteLocale, onlyAttribute?: string | null) {
+  if (element.closest(skipSelector)) return;
+  const attributes = element instanceof HTMLMetaElement
+    ? ['content']
+    : onlyAttribute ? [onlyAttribute] : translatableAttributes;
+  for (const attribute of attributes) {
+    const value = element.getAttribute(attribute);
+    if (!value) continue;
+    const translated = translatePublicCopy(value, locale);
+    if (translated !== value) element.setAttribute(attribute, translated);
+  }
+}
+
 function updateText(root: ParentNode, locale: SiteLocale) {
   const ownerDocument = root instanceof Document ? root : root.ownerDocument;
   if (!ownerDocument) return;
-  const skipSelector = 'script,style,textarea,code,pre,[contenteditable="true"],[data-site-language-skip]';
   const walker = ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const textNodes: Text[] = [];
   let current = walker.nextNode();
   while (current) {
-    const text = current as Text;
-    if (text.parentElement && !text.parentElement.closest(skipSelector)) textNodes.push(text);
+    updateTextNode(current as Text, locale);
     current = walker.nextNode();
-  }
-  for (const text of textNodes) {
-    const translated = translatePublicCopy(text.data, locale);
-    if (translated !== text.data) text.data = translated;
   }
 
   if (root instanceof Element || root instanceof Document) {
-    const selector = 'input[placeholder],textarea[placeholder],[aria-label],[title],img[alt],meta[name="description"],meta[property="og:title"],meta[property="og:description"]';
+    const selector = `input[placeholder],textarea[placeholder],[aria-label],[title],img[alt],${metadataSelector}`;
     const elements = [
       ...(root instanceof Element && root.matches(selector) ? [root] : []),
       ...Array.from(root.querySelectorAll(selector)),
     ];
-    for (const element of elements) {
-      if (element.closest(skipSelector)) continue;
-      const attributes = element instanceof HTMLMetaElement ? ['content'] : ['placeholder', 'aria-label', 'title', 'alt'];
-      for (const attribute of attributes) {
-        const value = element.getAttribute(attribute);
-        if (value) {
-          const translated = translatePublicCopy(value, locale);
-          if (translated !== value) element.setAttribute(attribute, translated);
-        }
-      }
-    }
+    for (const element of elements) updateElement(element, locale);
+  }
+}
+
+function updateAddedNode(node: Node, locale: SiteLocale) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    updateTextNode(node as Text, locale);
+  } else if (node instanceof Element || node instanceof DocumentFragment) {
+    updateText(node, locale);
   }
 }
 
@@ -545,12 +822,19 @@ export function SiteLanguageProvider({ children }: { children: ReactNode }) {
 export function PublicLanguageArea({ children }: { children: ReactNode }) {
   const { locale } = useSiteLanguage();
   useLayoutEffect(() => {
-    const apply = () => {
-      updateText(document.body, locale);
-      updateText(document.head, locale);
-    };
-    apply();
-    const observer = new MutationObserver(apply);
+    updateText(document.body, locale);
+    updateText(document.head, locale);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'characterData' && record.target instanceof Text) {
+          updateTextNode(record.target, locale);
+        } else if (record.type === 'attributes' && record.target instanceof Element) {
+          updateElement(record.target, locale, record.attributeName);
+        } else if (record.type === 'childList') {
+          for (const node of record.addedNodes) updateAddedNode(node, locale);
+        }
+      }
+    });
     observer.observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'] });
     observer.observe(document.head, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['content'] });
     return () => observer.disconnect();
