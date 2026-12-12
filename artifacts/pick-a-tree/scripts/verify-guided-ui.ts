@@ -109,6 +109,7 @@ try {
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
   const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
+  const taskDrafts = await vite.ssrLoadModule('/src/lib/field-task-drafts.ts');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
   const { HarvestAllocationList } = await vite.ssrLoadModule('/src/pages/portal.tsx');
   const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
@@ -131,16 +132,48 @@ try {
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
   const evidenceTaskId = '00000000-0000-4000-8000-000000000201';
+  const evidenceUserId = '00000000-0000-4000-8000-000000000205';
+  const persistedDraft = taskDrafts.saveFieldTaskNoteDraft(evidenceUserId, evidenceTaskId, 1, 'Record the irrigation inspection.');
+  assert.equal(taskDrafts.loadFieldTaskNoteDraft(evidenceUserId, evidenceTaskId)?.reason, 'Record the irrigation inspection.');
+  assert.equal(persistedDraft?.baseVersion, 1);
+  taskDrafts.removeFieldTaskNoteDraft(evidenceUserId, evidenceTaskId);
+  Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
   const evidenceQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
   evidenceQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(evidenceTaskId), { items: [], canUpload: true, canReview: false });
   const evidenceHost = document.createElement('div'); document.body.append(evidenceHost);
   const evidenceRoot = createRoot(evidenceHost);
   await act(async () => { evidenceRoot.render(h(QueryClientProvider, { client: evidenceQueryClient }, h(TaskEvidencePanel, {
     task: { id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 1, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
+    userId: evidenceUserId,
   } as never))); });
   await settle();
   assert.ok(evidenceHost.textContent?.includes('Add field photos'));
+  assert.ok(evidenceHost.textContent?.includes('Offline'));
+  assert.ok((evidenceHost.querySelector('[data-testid="input-task-evidence-photos"]') as HTMLInputElement).disabled);
+  assert.ok(evidenceHost.querySelector('[data-testid="input-field-task-note"]'));
+  await setValue(evidenceHost, '[data-testid="input-field-task-note"]', 'Irrigation complete; valve check passed.');
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+  assert.equal(taskDrafts.loadFieldTaskNoteDraft(evidenceUserId, evidenceTaskId)?.reason, 'Irrigation complete; valve check passed.');
   await act(() => evidenceRoot.unmount()); evidenceQueryClient.clear(); evidenceHost.remove();
+  taskDrafts.removeFieldTaskNoteDraft(evidenceUserId, evidenceTaskId);
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  const conflictTaskId = '00000000-0000-4000-8000-000000000206';
+  taskDrafts.saveFieldTaskNoteDraft(evidenceUserId, conflictTaskId, 1, 'Review the irrigation task.');
+  const conflictQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  conflictQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(conflictTaskId), { items: [], canUpload: true, canReview: false });
+  const conflictHost = document.createElement('div'); document.body.append(conflictHost);
+  const conflictRoot = createRoot(conflictHost);
+  await act(async () => { conflictRoot.render(h(QueryClientProvider, { client: conflictQueryClient }, h(TaskEvidencePanel, {
+    task: { id: conflictTaskId, title: 'Irrigation check', status: 'in-progress', version: 2, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
+    userId: evidenceUserId,
+  } as never))); });
+  await settle();
+  assert.ok(conflictHost.querySelector('[data-testid="alert-field-task-conflict"]'));
+  await act(async () => { (conflictHost.querySelector('[data-testid="button-rebase-field-task-draft"]') as HTMLButtonElement).click(); });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+  assert.equal(taskDrafts.loadFieldTaskNoteDraft(evidenceUserId, conflictTaskId)?.baseVersion, 2);
+  await act(() => conflictRoot.unmount()); conflictQueryClient.clear(); conflictHost.remove();
+  taskDrafts.removeFieldTaskNoteDraft(evidenceUserId, conflictTaskId);
   const reviewTaskId = '00000000-0000-4000-8000-000000000202';
   const reviewQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
   reviewQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(reviewTaskId), {
@@ -158,7 +191,7 @@ try {
   assert.ok(reviewHost.textContent?.includes('Approve and complete'));
   assert.ok(reviewHost.textContent?.includes('Return to worker'));
   await act(() => reviewRoot.unmount()); reviewQueryClient.clear(); reviewHost.remove();
-  console.log('PASS field-task UI shows worker upload and independent reviewer controls only when server permits');
+  console.log('PASS offline task notes persist locally; photo upload waits for connection; independent review controls follow server permissions');
   const props = { data: checkout, plans, schemes: [plan], preferred: offer.schemeId, plansFailed: false, retryPlans() {} };
   let harvested: Record<string, unknown> | null = null;
   const harvestForm = await mount(HarvestLotForm, {

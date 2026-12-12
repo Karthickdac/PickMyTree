@@ -100,8 +100,14 @@ through the task panel; the server validates image bytes, removes metadata and
 serves the sanitized photo only to assigned workers and scoped farm reviewers.
 Workers submit the photos with a reason. A different MFA-verified farm reviewer
 must approve or return the submission before completion. Do not manually add
-evidence references or mark a task complete through a draft editor. Offline sync,
-physical QR flows and automated cleanup of abandoned uploads are not enabled.
+evidence references or mark a task complete through a draft editor. During a
+task session, the worker's note is saved in browser storage by user and task for
+up to seven days. Photos and status changes are never queued offline. After
+reconnecting, the worker must upload photos and explicitly submit the note. If
+the task version changed, review its current details and explicitly rebase the
+saved note before submitting. Avoid customer contact details or other sensitive
+information in these local notes. Full offline task caching, physical QR flows
+and automated cleanup of abandoned uploads are not enabled.
 
 ## Listings, verification and purchases
 

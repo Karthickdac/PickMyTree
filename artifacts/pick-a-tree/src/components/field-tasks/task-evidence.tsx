@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, CheckCircle2, Loader2, UploadCloud, XCircle } from 'lucide-react';
 import {
@@ -9,12 +9,22 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, humanize } from '@/lib/brand';
 import { useInvalidateRecords } from '@/components/records';
+import { loadFieldTaskNoteDraft, removeFieldTaskNoteDraft, saveFieldTaskNoteDraft } from '@/lib/field-task-drafts';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 8;
 
-export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
+export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
+  task: PlatformRecord;
+  userId?: string;
+  onRefreshTask?: () => Promise<unknown>;
+}) {
   const [reason, setReason] = useState('');
+  const [draftBaseVersion, setDraftBaseVersion] = useState(task.version);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
   const [reviewReason, setReviewReason] = useState('');
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -32,6 +42,56 @@ export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
   const canUpload = list.data?.canUpload === true;
   const canReview = list.data?.canReview === true;
   const busy = working || requestUpload.isPending || completeUpload.isPending || submitEvidence.isPending || reviewEvidence.isPending;
+  const hasLocalDraft = draftSavedAt !== null || reason.trim().length > 0;
+  const versionConflict = hasLocalDraft && draftBaseVersion !== task.version;
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    setDraftLoaded(false);
+    if (!userId) {
+      setReason('');
+      setDraftBaseVersion(task.version);
+      setDraftSavedAt(null);
+      setDraftLoaded(true);
+      return;
+    }
+    try {
+      const draft = loadFieldTaskNoteDraft(userId, task.id);
+      setReason(draft?.reason ?? '');
+      setDraftBaseVersion(draft?.baseVersion ?? task.version);
+      setDraftSavedAt(draft?.savedAt ?? null);
+      setDraftError(null);
+    } catch {
+      setReason('');
+      setDraftBaseVersion(task.version);
+      setDraftSavedAt(null);
+      setDraftError('This browser could not read the saved task note. Check its storage settings before continuing.');
+    }
+    setDraftLoaded(true);
+  }, [task.id, userId]);
+
+  useEffect(() => {
+    if (!userId || !draftLoaded) return;
+    const timeout = window.setTimeout(() => {
+      try {
+        const saved = saveFieldTaskNoteDraft(userId, task.id, draftBaseVersion, reason);
+        setDraftSavedAt(saved?.savedAt ?? null);
+        setDraftError(null);
+      } catch {
+        setDraftError('This browser could not save the task note offline. Keep a separate copy before leaving this page.');
+      }
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [userId, task.id, draftBaseVersion, reason, draftLoaded]);
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: getListTaskEvidenceQueryKey(task.id) });
@@ -39,6 +99,7 @@ export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
   };
   const uploadFiles = async (files: FileList | null) => {
     if (!files?.length) return;
+    if (!online) { setError('Reconnect before uploading field photos. Your task note remains saved on this device.'); return; }
     setError(null); setMessage(null); setWorking(true);
     try {
       const selected = Array.from(files);
@@ -80,21 +141,42 @@ export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
     }
   };
   const submit = async () => {
+    if (!online) { setError('Reconnect before submitting. Your task note remains saved on this device.'); return; }
+    if (versionConflict) { setError('Refresh the task and review the latest details before syncing this draft.'); return; }
     if (reason.trim().length < 5 || !readyMine.length) return;
     setError(null); setMessage(null); setWorking(true);
     try {
-      await submitEvidence.mutateAsync({
+      const result = await submitEvidence.mutateAsync({
         taskId: task.id,
-        data: { version: task.version, reason: reason.trim(), evidenceIds: readyMine.map(item => item.id) },
+        data: { version: draftBaseVersion, reason: reason.trim(), evidenceIds: readyMine.map(item => item.id) },
       });
+      if (userId) removeFieldTaskNoteDraft(userId, task.id);
       setReason('');
+      setDraftBaseVersion(result.task.version);
+      setDraftSavedAt(null);
       setMessage('Submitted to a farm reviewer. This task is not complete until it is approved.');
       await refresh();
     } catch (cause) {
       setError(errorMessage(cause));
+      try { await onRefreshTask?.(); } catch { /* Keep the local note if the network is still unavailable. */ }
     } finally {
       setWorking(false);
     }
+  };
+  const rebaseDraft = () => {
+    setDraftBaseVersion(task.version);
+    setMessage('Your note is now aligned with the task version you reviewed. Upload photos before submitting.');
+    setError(null);
+  };
+  const discardDraft = () => {
+    if (userId) {
+      try { removeFieldTaskNoteDraft(userId, task.id); }
+      catch { setDraftError('This browser could not clear the saved task note.'); return; }
+    }
+    setReason('');
+    setDraftBaseVersion(task.version);
+    setDraftSavedAt(null);
+    setDraftError(null);
   };
   const review = async (decision: 'approve' | 'reject') => {
     if (reviewReason.trim().length < 5 || !submitted?.submissionId) return;
@@ -121,6 +203,22 @@ export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
         <h3 id="task-evidence-title" className="mt-1 font-display text-xl text-emerald">Task photos and review</h3>
         <p className="mt-1 text-sm text-muted-foreground">Photos stay private, lose location metadata, and are visible only to this task’s assigned worker and farm reviewers.</p>
       </div>
+      {canUpload && task.status === 'in-progress' && (
+        <div className={`rounded-xl px-4 py-3 text-sm ${online ? 'bg-emerald/5 text-emerald' : 'bg-harvest/10 text-foreground'}`} data-testid="status-field-task-connectivity" role="status">
+          {online ? 'Online — upload photos and sync this task when ready.' : 'Offline — notes are saved on this device; photo upload and submission wait for connection.'}
+        </div>
+      )}
+      {hasLocalDraft && draftSavedAt && <p className="text-xs text-muted-foreground" data-testid="text-field-task-draft-saved">
+        Draft saved on this device · {new Date(draftSavedAt).toLocaleString()}
+      </p>}
+      {draftError && <p role="alert" className="text-sm text-destructive" data-testid="error-field-task-draft">{draftError}</p>}
+      {versionConflict && (
+        <div className="space-y-2 rounded-xl border border-harvest/30 bg-harvest/5 p-4" role="alert" data-testid="alert-field-task-conflict">
+          <p className="text-sm">This task changed after the note was saved (version {draftBaseVersion} → {task.version}). Review the latest task details before using this note.</p>
+          {online && task.status === 'in-progress' && <button type="button" onClick={rebaseDraft} className="rounded-full border border-emerald px-4 py-2 text-sm font-semibold text-emerald" data-testid="button-rebase-field-task-draft">Keep note and use this version</button>}
+          {userId && <button type="button" onClick={discardDraft} className="ml-2 text-sm underline" data-testid="button-discard-field-task-draft">Discard saved note</button>}
+        </div>
+      )}
       {list.isError ? <p role="alert" className="text-sm text-destructive">{errorMessage(list.error)}</p> : list.isLoading ? (
         <p className="text-sm text-muted-foreground">Loading task photos…</p>
       ) : items.length ? (
@@ -146,23 +244,31 @@ export function TaskEvidencePanel({ task }: { task: PlatformRecord }) {
 
       {canUpload && task.status === 'in-progress' && (
         <div className="space-y-3 rounded-xl border border-dashed border-border p-4">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory">
+          <label aria-disabled={!online || busy} className={`inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory ${online && !busy ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
             {busy ? 'Working…' : 'Add field photos'}
-            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple disabled={busy} onChange={event => {
+            <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple disabled={busy || !online} data-testid="input-task-evidence-photos" onChange={event => {
               const input = event.currentTarget;
               void uploadFiles(input.files).finally(() => { input.value = ''; });
             }} />
           </label>
           <p className="text-xs text-muted-foreground">Take photos with the camera or choose existing photos. Up to 8 per submission; JPEG, PNG or WebP, 10 MB each.</p>
+          <label htmlFor={`task-submit-reason-${task.id}`} className="block text-sm font-medium">Work completed or exception notes</label>
+          <Textarea id={`task-submit-reason-${task.id}`} rows={3} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} onBlur={() => {
+            if (!userId) return;
+            try {
+              const saved = saveFieldTaskNoteDraft(userId, task.id, draftBaseVersion, reason);
+              setDraftSavedAt(saved?.savedAt ?? null);
+              setDraftError(null);
+            } catch {
+              setDraftError('This browser could not save the task note offline. Keep a separate copy before leaving this page.');
+            }
+          }} placeholder="Describe what you completed or why the work needs review." data-testid="input-field-task-note" />
+          <p className="text-xs text-muted-foreground">Only this note is saved in this browser for up to 7 days. Photos stay online-only. Avoid customer contact or other sensitive details.</p>
           {readyMine.length > 0 && (
-            <>
-              <label htmlFor={`task-submit-reason-${task.id}`} className="block text-sm font-medium">Work completed or exception notes</label>
-              <Textarea id={`task-submit-reason-${task.id}`} rows={3} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} placeholder="Describe what you completed or why the work needs review." />
-              <button type="button" onClick={() => void submit()} disabled={busy || reason.trim().length < 5} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-submit-task-evidence">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}Submit for review
-              </button>
-            </>
+            <button type="button" onClick={() => void submit()} disabled={busy || !online || versionConflict || reason.trim().length < 5} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-submit-task-evidence">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}{draftSavedAt ? 'Sync saved note for review' : 'Submit for review'}
+            </button>
           )}
         </div>
       )}

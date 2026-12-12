@@ -52,7 +52,7 @@ function Overview({ modules }: { modules: Module[] }) {
   );
 }
 
-function ModuleView({ mod }: { mod: Module }) {
+function ModuleView({ mod, userId }: { mod: Module; userId?: string }) {
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -111,7 +111,8 @@ function ModuleView({ mod }: { mod: Module }) {
             <SheetHeader><SheetTitle className="pr-6 font-display text-2xl font-normal text-emerald">{selected.title}</SheetTitle></SheetHeader>
             <div className="mt-2 flex flex-wrap items-center gap-3"><StatusPill status={selected.status} /><span className="font-mono text-xs text-muted-foreground">v{selected.version} · {formatDate(selected.createdAt)}</span></div>
              <div className="mt-6 rounded-2xl border border-border bg-card p-5"><RecordFields record={selected} fields={mod.key === 'tasks' ? mod.fields.filter(field => field.key !== 'evidenceIds') : mod.fields} /></div>
-             {mod.key === 'tasks' && <TaskEvidencePanel task={selected} />}
+              {mod.key === 'tasks' && <TaskEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} task={selected}
+                userId={userId} onRefreshTask={async () => { await refetch(); }} />}
             {(selected.farmId || selected.treeId) && <p className="mt-3 break-all font-mono text-[11px] text-muted-foreground">{selected.farmId && `Farm ${selected.farmId}`} {selected.treeId && `· Tree ${selected.treeId}`}</p>}
             <div className="mt-6">
               <p className="eyebrow mb-3 text-muted-foreground">Next steps allowed</p>
@@ -147,6 +148,6 @@ export default function WorkspacePage() {
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
   else if (key === 'harvest') body = <HarvestLedgerPage />;
   else if (key === 'batches') body = <InventoryLedgerPage />;
-  else body = <ModuleView key={mod.key} mod={mod} />;
+  else body = <ModuleView key={mod.key} mod={mod} userId={me?.id} />;
   return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>{body}</AppShell>;
 }
