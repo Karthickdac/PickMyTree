@@ -18,6 +18,7 @@ import { identify, actor, can, PlatformError, requireMfa } from "../lib/platform
 import { moduleByKey } from "../lib/platform/modules";
 import { presentRecord } from "../lib/platform/records";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
+import { clearTemporaryTaskEvidenceSource, expirePendingTaskEvidenceUpload } from "../lib/platform/field-task-evidence-cleanup";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
@@ -113,10 +114,14 @@ router.post("/v1/workspace/tasks/:taskId/evidence/:evidenceId/complete", async (
   }
   if (row.status !== "pending") throw new PlatformError(409, "This upload is no longer editable.");
   if (Date.now() - row.createdAt.getTime() > 30 * 60_000) {
-    try { await (await storage.getObjectEntityFile(row.sourcePath)).delete({ ignoreNotFound: true }); }
-    catch { /* The signed upload may never have been used. */ }
-    await db.update(fieldTaskEvidence).set({ status: "rejected" })
-      .where(and(eq(fieldTaskEvidence.id, row.id), eq(fieldTaskEvidence.status, "pending")));
+    const expired = await expirePendingTaskEvidenceUpload({ id: row.id, taskId: row.taskId, sourcePath: row.sourcePath });
+    if (!expired) {
+      const [current] = await db.select().from(fieldTaskEvidence).where(eq(fieldTaskEvidence.id, row.id));
+      if (current && ["ready", "submitted", "approved"].includes(current.status)) {
+        res.json(CompleteTaskEvidenceUploadResponse.parse(taskEvidenceDTO(current, user.id)));
+        return;
+      }
+    }
     throw new PlatformError(409, "This upload expired. Choose the photo again.");
   }
   let source;
@@ -138,10 +143,22 @@ router.post("/v1/workspace/tasks/:taskId/evidence/:evidenceId/complete", async (
     clean = await decoder.rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
     if (clean.length > 10_485_760) throw new Error("Processed photo exceeds size limit");
   } catch {
-    await db.update(fieldTaskEvidence).set({ status: "rejected" }).where(and(
-      eq(fieldTaskEvidence.id, row.id), eq(fieldTaskEvidence.status, "pending"),
-    ));
-    await source.delete({ ignoreNotFound: true }).catch(() => undefined);
+    const reason = "This file could not be validated as a supported image. Choose the photo again.";
+    await db.transaction(async tx => {
+      const [rejected] = await tx.update(fieldTaskEvidence).set({
+        status: "rejected", reviewReason: reason,
+      }).where(and(
+        eq(fieldTaskEvidence.id, row.id), eq(fieldTaskEvidence.status, "pending"),
+      )).returning();
+      if (rejected) {
+        await tx.insert(auditEvents).values({
+          actorId: user.id, module: "tasks", recordId: taskId,
+          action: "field-evidence-upload-rejected", reason,
+          before: { status: "pending" }, after: { evidenceId, status: "rejected" },
+        });
+      }
+    });
+    await clearTemporaryTaskEvidenceSource(row.id, row.sourcePath);
     throw new PlatformError(400, "Use a valid JPEG, PNG or WebP photo up to 10 MB and 36 megapixels.");
   }
   const destination = privateDestination(taskId, evidenceId);
@@ -166,7 +183,7 @@ router.post("/v1/workspace/tasks/:taskId/evidence/:evidenceId/complete", async (
     }
     throw new PlatformError(409, "This photo upload changed while being processed.");
   }
-  await source.delete({ ignoreNotFound: true }).catch(() => undefined);
+  await clearTemporaryTaskEvidenceSource(row.id, row.sourcePath);
   res.json(CompleteTaskEvidenceUploadResponse.parse(taskEvidenceDTO(ready, user.id)));
 });
 

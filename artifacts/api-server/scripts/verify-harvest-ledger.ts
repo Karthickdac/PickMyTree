@@ -13,7 +13,8 @@ import workspace from "../src/routes/platform-workspace";
 import account from "../src/routes/platform-account";
 import { PlatformError } from "../src/lib/platform/errors";
 import { operationsReport } from "../src/lib/platform/reports";
-import { ObjectStorageService } from "../src/lib/objectStorage";
+import { ObjectNotFoundError, ObjectStorageService } from "../src/lib/objectStorage";
+import { cleanupExpiredTaskEvidenceUploads, EXPIRED_TASK_UPLOAD_REASON } from "../src/lib/platform/field-task-evidence-cleanup";
 
 // Isolated-schema ledger checks. Nothing is written to the public catalogue,
 // live payment ledger or customer harvest entitlements.
@@ -170,6 +171,25 @@ try {
   await request(`/v1/workspace/tasks/records/${task.id}`, "PATCH", {
     version: started.version, reason: "Evidence references cannot be entered as text.", data: { evidenceIds: "FAKE-REF" },
   }, 409, "manager");
+  const stalePhoto = Buffer.from(await sharp({ create: { width: 24, height: 24, channels: 3, background: "#12764b" } }).jpeg().toBuffer());
+  const abandonedUpload = await request(`/v1/workspace/tasks/${task.id}/evidence/uploads`, "POST", {
+    name: "Abandoned task photo.jpg", size: stalePhoto.length, contentType: "image/jpeg",
+  }, 201, "worker-b");
+  assert((await fetch(abandonedUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: stalePhoto })).ok);
+  const [abandonedRow] = await db.select().from(fieldTaskEvidence).where(eq(fieldTaskEvidence.id, abandonedUpload.id));
+  const abandonedSourcePath = abandonedRow.sourcePath;
+  await db.update(fieldTaskEvidence).set({ createdAt: new Date(Date.now() - 31 * 60_000) }).where(eq(fieldTaskEvidence.id, abandonedRow.id));
+  const cleanupResult = await cleanupExpiredTaskEvidenceUploads();
+  assert(cleanupResult.expired >= 1);
+  const [cleanedAbandoned] = await db.select().from(fieldTaskEvidence).where(eq(fieldTaskEvidence.id, abandonedRow.id));
+  assert.equal(cleanedAbandoned.status, "rejected");
+  assert.equal(cleanedAbandoned.reviewReason, EXPIRED_TASK_UPLOAD_REASON);
+  assert.equal(cleanedAbandoned.sourcePath, "");
+  await assert.rejects(new ObjectStorageService().getObjectEntityFile(abandonedSourcePath), error => error instanceof ObjectNotFoundError);
+  assert.equal((await db.select().from(auditEvents).where(and(
+    eq(auditEvents.recordId, task.id), eq(auditEvents.action, "field-evidence-upload-expired"),
+  ))).length, 1);
+  console.log("PASS expired temporary photo is audited, deleted from object storage, and retained only as a rejected record");
   const uploadTaskPhoto = async (name: string) => {
     const photo = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#12764b" } }).jpeg().toBuffer();
     const upload = await request(`/v1/workspace/tasks/${task.id}/evidence/uploads`, "POST", {
@@ -235,7 +255,7 @@ try {
   assert.equal(completedTask.task.status, "completed");
   assert.equal(completedTask.evidence[0].status, "approved");
   const visibleEvidence = await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 200, "worker-b");
-  assert.equal(visibleEvidence.items.length, 3);
+  assert.equal(visibleEvidence.items.length, 4);
   assert.equal(visibleEvidence.canUpload, false);
   assert.equal(visibleEvidence.canReview, false);
   assert.equal((await request(`/v1/workspace/tasks/${task.id}/evidence`, "GET", undefined, 404, "worker-other-farm")).error, "Field task not found.");

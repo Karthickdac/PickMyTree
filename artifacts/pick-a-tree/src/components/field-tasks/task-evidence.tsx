@@ -136,6 +136,7 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
       await refresh();
     } catch (cause) {
       setError(errorMessage(cause));
+      await refresh();
     } finally {
       setWorking(false);
     }

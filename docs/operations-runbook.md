@@ -106,8 +106,12 @@ up to seven days. Photos and status changes are never queued offline. After
 reconnecting, the worker must upload photos and explicitly submit the note. If
 the task version changed, review its current details and explicitly rebase the
 saved note before submitting. Avoid customer contact details or other sensitive
-information in these local notes. Full offline task caching, physical QR flows
-and automated cleanup of abandoned uploads are not enabled.
+information in these local notes. Temporary uploads expire after 30 minutes.
+The API cleanup job runs every five minutes, retries failed temporary-object
+deletions, and records an audit event when an upload expires. Sanitized photos
+kept with submitted task history do not yet have an archival/retention policy.
+Full offline task caching, physical QR flows and mobile-device acceptance are
+not enabled.
 
 ## Listings, verification and purchases
 
