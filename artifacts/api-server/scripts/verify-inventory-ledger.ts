@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
+import sharp from "sharp";
 import { and, count, eq } from "drizzle-orm";
 import {
-  db, pool, auditEvents, inventoryBatches, inventoryMovements, platformUsers, roleGrants, workflowRecords,
+  db, pool, auditEvents, inventoryBatchEvidence, inventoryBatches, inventoryMovements, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import inventory from "../src/routes/inventory-ledger";
 import workspace from "../src/routes/platform-workspace";
 import { PlatformError } from "../src/lib/platform/errors";
 import { operationsReport } from "../src/lib/platform/reports";
+import { ObjectStorageService } from "../src/lib/objectStorage";
+import { cleanupExpiredInventoryEvidenceUploads, EXPIRED_INVENTORY_UPLOAD_REASON } from "../src/lib/platform/inventory-evidence-cleanup";
 
 // All fixtures live in a disposable PostgreSQL schema. This does not create a
 // real farm purchase, recommend a treatment, change public product data or apply stock.
@@ -67,6 +70,15 @@ async function request(path: string, method = "GET", body?: unknown, expected = 
   assert.equal(response.status, expected, `${method} ${path}: expected ${expected}, got ${response.status}: ${JSON.stringify(result)}`);
   return result;
 }
+async function uploadBatchPhoto(batchId: string, name = "Supplier batch label.jpg", who = "receiver") {
+  const photo = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#286342" } }).jpeg().toBuffer();
+  const path = `/v1/inventory/batches/${batchId}/evidence/uploads`;
+  const upload = await request(path, "POST", { name, size: photo.length, contentType: "image/jpeg" }, 201, who);
+  assert((await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo })).ok);
+  const result = await request(`/v1/inventory/batches/${batchId}/evidence/${upload.id}/complete`, "POST", undefined, 200, who);
+  assert.match(result.sha256, /^[a-f0-9]{64}$/);
+  return result;
+}
 const body = (batchNumber: string, overrides: Record<string, unknown> = {}) => ({
   farmId, productId, batchNumber, supplier: "Orchard Inputs Co.", receivedDate: today,
   expiresDate: "2030-01-01", unit: "g", receivedUnits: 1000, sourceReference: "INVOICE-INV-21", ...overrides,
@@ -120,8 +132,36 @@ try {
   await request("/v1/inventory/batches", "POST", body("SUPPLIER-LOT-1"), 409);
   await request(`/v1/inventory/batches/${batchId}`, "GET", undefined, 404, "other-farm");
   await request(`/v1/inventory/batches/${batchId}/release`, "POST", action("Check supplier invoice and product label."), 403, "receiver");
+  await request(`/v1/inventory/batches/${batchId}/release`, "POST", action("No evidence attached yet."), 409, "reviewer");
+  const batchProof = await uploadBatchPhoto(batchId);
+  const privateBatchPhoto = await fetch(`${base}/v1/inventory/batches/${batchId}/evidence/${batchProof.id}/file`, {
+    headers: { "x-isolated-persona": "receiver" },
+  });
+  assert.equal(privateBatchPhoto.status, 200);
+  assert.equal(privateBatchPhoto.headers.get("content-type"), "image/webp");
+  assert.equal(createHash("sha256").update(Buffer.from(await privateBatchPhoto.arrayBuffer())).digest("hex"), batchProof.sha256);
+  const deniedBatchPhoto = await fetch(`${base}/v1/inventory/batches/${batchId}/evidence/${batchProof.id}/file`, {
+    headers: { "x-isolated-persona": "other-farm" },
+  });
+  assert.equal(deniedBatchPhoto.status, 404);
+  const expiredPhotoBytes = await sharp({ create: { width: 16, height: 16, channels: 3, background: "#e07b22" } }).jpeg().toBuffer();
+  const expiredUpload = await request(`/v1/inventory/batches/${batchId}/evidence/uploads`, "POST", {
+    name: "Expired supplier photo.jpg", size: expiredPhotoBytes.length, contentType: "image/jpeg",
+  }, 201);
+  assert((await fetch(expiredUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: expiredPhotoBytes })).ok);
+  const [expiredRow] = await db.select({ sourcePath: inventoryBatchEvidence.sourcePath })
+    .from(inventoryBatchEvidence).where(eq(inventoryBatchEvidence.id, expiredUpload.id));
+  await db.update(inventoryBatchEvidence).set({ createdAt: new Date(Date.now() - 31 * 60_000) })
+    .where(eq(inventoryBatchEvidence.id, expiredUpload.id));
+  assert.equal((await cleanupExpiredInventoryEvidenceUploads()).expired, 1);
+  const [expiredEvidence] = await db.select().from(inventoryBatchEvidence).where(eq(inventoryBatchEvidence.id, expiredUpload.id));
+  assert.equal(expiredEvidence?.status, "rejected");
+  assert.equal(expiredEvidence?.reviewReason, EXPIRED_INVENTORY_UPLOAD_REASON);
+  assert.equal(expiredEvidence?.sourcePath, "");
+  await assert.rejects(new ObjectStorageService().getObjectEntityFile(expiredRow!.sourcePath).then(file => file.download()));
   const released = await request(`/v1/inventory/batches/${batchId}/release`, "POST", action("Check supplier invoice and product label."), 200, "reviewer");
   assert.equal(released.item.state, "available"); assert.equal(released.item.movements[1].sequence, 2);
+  assert.equal(released.item.evidence.find((item: any) => item.id === batchProof.id)?.status, "released");
   console.log("PASS farm scope, MFA, approved-product checks, supplier receipt quarantine and independent release");
 
   const key = randomUUID();
@@ -142,6 +182,7 @@ try {
   console.log("PASS approved-use/task/recommendation matching, exact stock deduction, idempotent retries and over-application blocks");
 
   const adjustmentBatch = await request("/v1/inventory/batches", "POST", body("SUPPLIER-LOT-2"), 201);
+  await uploadBatchPhoto(adjustmentBatch.item.id, "Supplier receipt 2.jpg");
   await request(`/v1/inventory/batches/${adjustmentBatch.item.id}/adjustments`, "POST", { ...action("Verified spillage during storage."), deltaUnits: 100 }, 400, "receiver");
   const adjusted = await request(`/v1/inventory/batches/${adjustmentBatch.item.id}/adjustments`, "POST", { ...action("Verified spillage during storage."), deltaUnits: -100 }, 200, "receiver");
   assert.equal(adjusted.item.remainingUnits, 900);
@@ -155,6 +196,7 @@ try {
   console.log("PASS append-only loss adjustment, recall lockout and immutable movement sequence");
 
   const expiryBatch = await request("/v1/inventory/batches", "POST", body("SUPPLIER-LOT-3"), 201);
+  await uploadBatchPhoto(expiryBatch.item.id, "Supplier receipt 3.jpg");
   await request(`/v1/inventory/batches/${expiryBatch.item.id}/release`, "POST", action("Review third supplier invoice."), 200, "reviewer");
   await db.update(inventoryBatches).set({ receivedDate: yesterday, expiresDate: yesterday }).where(eq(inventoryBatches.id, expiryBatch.item.id));
   await request(`/v1/inventory/batches/${expiryBatch.item.id}/applications`, "POST", {
@@ -164,7 +206,7 @@ try {
   await request("/v1/workspace/batches/records", "POST", { title: "Bypass ledger", data: {} }, 409);
   await request("/v1/inventory/batches?farmId=" + otherFarmId, "GET", undefined, 403, "receiver");
   assert.equal((await db.select({ n: count() }).from(inventoryMovements).where(eq(inventoryMovements.batchId, batchId)))[0]!.n, 4);
-  assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(eq(auditEvents.recordId, batchId), eq(auditEvents.module, "inventory-batches"))))[0]!.n, 4);
+  assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(eq(auditEvents.recordId, batchId), eq(auditEvents.module, "inventory-batches"))))[0]!.n, 9);
   const inventoryReport = await operationsReport({
     id: person("receiver").id, authId: "verification", displayName: "Receiver", profile: {},
     grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
@@ -172,10 +214,18 @@ try {
   assert.equal(inventoryReport.metrics.find(metric => metric.key === "inventory-application-g")?.value, 1000);
   assert.equal(inventoryReport.metrics.find(metric => metric.key === "inventory-recalls")?.value, 1);
   console.log("PASS expired-stock block, generic-editor bypass prevention, audit trail and no overdrawn inventory");
+  console.log("PASS supplier-batch photos are private, fingerprinted, farm-scoped, required for release and cleaned on expiry");
   console.log("PASS date-filtered farm-scoped inventory usage and recall report metrics");
   console.log("Inventory ledger verification passed in an isolated private schema; no real stock was received or applied.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  const paths = await db.select({
+    sourcePath: inventoryBatchEvidence.sourcePath, objectPath: inventoryBatchEvidence.objectPath,
+  }).from(inventoryBatchEvidence).catch(() => []);
+  const storage = new ObjectStorageService();
+  for (const path of new Set(paths.flatMap(item => [item.sourcePath, item.objectPath].filter((value): value is string => !!value)))) {
+    await storage.getObjectEntityFile(path).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
+  }
   pool.options.options = priorOptions ?? "";
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
   admin.release();

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import sharp from "sharp";
 import { and, count, eq } from "drizzle-orm";
@@ -15,6 +15,7 @@ import { PlatformError } from "../src/lib/platform/errors";
 import { operationsReport } from "../src/lib/platform/reports";
 import { ObjectNotFoundError, ObjectStorageService } from "../src/lib/objectStorage";
 import { cleanupExpiredTaskEvidenceUploads, EXPIRED_TASK_UPLOAD_REASON } from "../src/lib/platform/field-task-evidence-cleanup";
+import { cleanupExpiredHarvestEvidenceUploads, EXPIRED_HARVEST_UPLOAD_REASON } from "../src/lib/platform/harvest-evidence-cleanup";
 
 // Isolated-schema ledger checks. Nothing is written to the public catalogue,
 // live payment ledger or customer harvest entitlements.
@@ -148,6 +149,8 @@ try {
   assert.equal(privateHarvestPhoto.status, 200);
   assert.equal(privateHarvestPhoto.headers.get("content-type"), "image/webp");
   assert.equal(privateHarvestPhoto.headers.get("cache-control"), "private, no-store");
+  const servedPhoto = Buffer.from(await privateHarvestPhoto.arrayBuffer());
+  assert.equal(createHash("sha256").update(servedPhoto).digest("hex"), proofPhoto.sha256);
   const deniedHarvestPhoto = await fetch(`${base}/v1/harvest/lots/${id}/evidence/${proofPhoto.id}/file`, {
     headers: { "x-isolated-persona": "other-farm" },
   });
@@ -158,6 +161,28 @@ try {
   }, 201);
   assert((await fetch(invalidUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png" }, body: invalidPhoto })).ok);
   await request(`/v1/harvest/lots/${id}/revisions/1/evidence/${invalidUpload.id}/complete`, "POST", undefined, 400);
+  const expiredHarvestBytes = await sharp({ create: { width: 16, height: 16, channels: 3, background: "#286342" } }).jpeg().toBuffer();
+  const staleUpload = await request(`/v1/harvest/lots/${id}/revisions/1/evidence/uploads`, "POST", {
+    name: "expired-proof.jpg", size: expiredHarvestBytes.length, contentType: "image/jpeg",
+  }, 201);
+  assert((await fetch(staleUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: expiredHarvestBytes })).ok);
+  const [staleEvidenceRow] = await db.select({ sourcePath: harvestLotEvidence.sourcePath })
+    .from(harvestLotEvidence).where(eq(harvestLotEvidence.id, staleUpload.id));
+  await db.update(harvestLotEvidence).set({ createdAt: new Date(Date.now() - 31 * 60_000) })
+    .where(eq(harvestLotEvidence.id, staleUpload.id));
+  const harvestCleanup = await cleanupExpiredHarvestEvidenceUploads();
+  assert.equal(harvestCleanup.expired, 1);
+  const [expiredHarvestPhoto] = await db.select().from(harvestLotEvidence).where(eq(harvestLotEvidence.id, staleUpload.id));
+  assert.equal(expiredHarvestPhoto?.status, "rejected");
+  assert.equal(expiredHarvestPhoto?.reviewReason, EXPIRED_HARVEST_UPLOAD_REASON);
+  assert.equal(expiredHarvestPhoto?.sourcePath, "");
+  await assert.rejects(
+    new ObjectStorageService().getObjectEntityFile(staleEvidenceRow!.sourcePath).then(file => file.download()),
+  );
+  assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(
+    eq(auditEvents.recordId, id), eq(auditEvents.action, "harvest-evidence-upload-expired"),
+  )))[0]!.n, 1);
+  console.log("PASS harvest proof photos are required, privately sanitized, farm-scoped, fingerprinted, and stale uploads are cleaned");
   await request("/v1/harvest/lots", "POST", lotInput(), 409);
   const page = await request("/v1/harvest/lots?farmId=" + farmId);
   assert.equal(page.total, 1); assert.equal(page.items[0].measurement.retainedGrams, 9000);
@@ -314,6 +339,7 @@ try {
   summary = await request(`/v1/harvest/summary?treeId=${treeId}&season=2026-main`);
   assert.equal(summary.verifiedLotCount, 0); assert.equal(summary.grossGrams, 0);
   await request(`/v1/harvest/lots/${id}/submit`, "POST", { revision: 1, reason: "Stale revision must fail." }, 409);
+  await uploadHarvestPhoto(id, 2, "Corrected weigh ticket photo.jpg");
   await request(`/v1/harvest/lots/${id}/submit`, "POST", { revision: 2, reason: "Corrected measurement ready for review." });
   await request(`/v1/harvest/lots/${id}/review`, "POST", { revision: 2, decision: "verified", reason: "Rechecked the corrected ticket and grade sums." }, 200, "manager");
   summary = await request(`/v1/harvest/summary?treeId=${treeId}&season=2026-main`);
@@ -327,7 +353,7 @@ try {
   assert.equal(report.metrics.find(metric => metric.key === "harvest-retained-grams")?.value, 11000);
   const detail = await request(`/v1/harvest/lots/${id}`);
   assert.equal(detail.item.reviews[1].sequence, 2); assert.equal(detail.item.reviews[1].revision, 2);
-  assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(eq(auditEvents.recordId, id), eq(auditEvents.module, "harvest-lots"))))[0]!.n, 6);
+  assert.equal((await db.select({ n: count() }).from(auditEvents).where(and(eq(auditEvents.recordId, id), eq(auditEvents.module, "harvest-lots"))))[0]!.n, 14);
   assert.equal((await db.select({ n: count() }).from(harvestLotRevisions).where(eq(harvestLotRevisions.lotId, id)))[0]!.n, 2);
   assert.equal((await db.select({ n: count() }).from(harvestLotReviews).where(eq(harvestLotReviews.lotId, id)))[0]!.n, 2);
   assert.equal((await db.select({ n: count() }).from(harvestLots).where(eq(harvestLots.id, id)))[0]!.n, 1);
@@ -335,6 +361,7 @@ try {
   console.log("PASS date-filtered farm-scoped harvest report uses the current verified revision only");
 
   const rejected = await request("/v1/harvest/lots", "POST", lotInput("LOT-002"), 201);
+  await uploadHarvestPhoto(rejected.item.id, 1, "Rejected lot proof.jpg");
   await request(`/v1/harvest/lots/${rejected.item.id}/submit`, "POST", { revision: 1, reason: "Submit separate lot for review." }, 200, "manager");
   await request(`/v1/harvest/lots/${rejected.item.id}/review`, "POST", { revision: 1, decision: "rejected", reason: "The source reference does not match the lot." }, 403, "manager");
   await request(`/v1/harvest/lots/${rejected.item.id}/review`, "POST", { revision: 1, decision: "rejected", reason: "The source reference does not match the lot." }, 403, "operator");

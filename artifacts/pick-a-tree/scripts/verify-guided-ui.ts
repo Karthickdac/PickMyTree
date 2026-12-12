@@ -111,8 +111,10 @@ try {
   const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
   const taskDrafts = await vite.ssrLoadModule('/src/lib/field-task-drafts.ts');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
+  const { HarvestEvidencePanel } = await vite.ssrLoadModule('/src/components/harvest/harvest-evidence.tsx');
   const { HarvestAllocationList } = await vite.ssrLoadModule('/src/pages/portal.tsx');
   const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
+  const { InventoryEvidencePanel } = await vite.ssrLoadModule('/src/components/inventory/inventory-evidence.tsx');
   async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false, savedAddresses?: Array<{ id: string; label: string; recipient: string; address: string; isDefault: boolean }>) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
     qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: {
@@ -228,6 +230,35 @@ try {
   assert.equal(capturedMeasurement.lossBreakdown[0]?.grams, 1000);
   await harvestForm.close();
   console.log('PASS harvest form converts kg to exact grams and blocks unreconciled grade/loss totals');
+  const harvestEvidence = await mount(HarvestEvidencePanel, {
+    lotId: '00000000-0000-4000-8000-000000000301', revision: 1, canUpload: true,
+    evidence: [{
+      id: '00000000-0000-4000-8000-000000000302', revision: 1, name: 'Lot proof photo.webp',
+      status: 'ready', byteSize: 512, sha256: 'a'.repeat(64), reviewReason: null,
+      uploadedByName: 'Field operator', reviewedByName: null, ownedByMe: true,
+      createdAt: new Date().toISOString(), submittedAt: null, reviewedAt: null,
+    }],
+  }, true);
+  assert.ok(harvestEvidence.host.textContent?.includes('Private harvest photo evidence'));
+  assert.ok(harvestEvidence.host.textContent?.includes('At least one validated photo is required'));
+  assert.ok(harvestEvidence.host.querySelector('[data-testid="input-harvest-evidence-photos"]'));
+  assert.ok(harvestEvidence.host.textContent?.includes('SHA-256'));
+  await harvestEvidence.close();
+  console.log('PASS harvest evidence UI explains private photo handling and exposes the current revision proof uploader');
+  const inventoryEvidence = await mount(InventoryEvidencePanel, {
+    batchId: '00000000-0000-4000-8000-000000000401', canUpload: true,
+    evidence: [{
+      id: '00000000-0000-4000-8000-000000000402', name: 'Supplier label.webp',
+      status: 'ready', byteSize: 512, sha256: 'b'.repeat(64), reviewReason: null,
+      uploadedByName: 'Farm manager', reviewerName: null, ownedByMe: true,
+      createdAt: new Date().toISOString(), reviewedAt: null,
+    }],
+  }, true);
+  assert.ok(inventoryEvidence.host.textContent?.includes('Private supplier-batch photos'));
+  assert.ok(inventoryEvidence.host.textContent?.includes('At least one validated photo is required'));
+  assert.ok(inventoryEvidence.host.querySelector('[data-testid="input-inventory-evidence-photos"]'));
+  await inventoryEvidence.close();
+  console.log('PASS inventory evidence UI shows private receipt photos and its quarantine uploader');
   const harvestHistory = await mount(HarvestAllocationList, {
     items: [{ id: 'allocation-1', title: 'Mango Harvest Box · Mango tree 1', status: 'allocated', version: 1,
       createdAt: '2026-03-15T10:00:00.000Z', data: {

@@ -3836,6 +3836,7 @@ export const CreateHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4015,6 +4016,7 @@ export const GetHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4259,6 +4261,7 @@ export const UpdateHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4449,6 +4452,7 @@ export const SubmitHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4526,6 +4530,7 @@ export const CompleteHarvestLotEvidenceUploadResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4702,6 +4707,7 @@ export const ReviewHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -4946,6 +4952,7 @@ export const CorrectHarvestLotResponse = zod.object({
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
   "reviewedByName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "submittedAt": zod.coerce.date().nullable(),
   "reviewedAt": zod.coerce.date().nullable()
@@ -5212,6 +5219,7 @@ export const ReceiveInventoryBatchBody = zod.object({
 
 export const receiveInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const receiveInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const receiveInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const ReceiveInventoryBatchResponse = zod.object({
@@ -5247,6 +5255,19 @@ export const ReceiveInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(receiveInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })
@@ -5258,6 +5279,7 @@ export const GetInventoryBatchParams = zod.object({
 
 export const getInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const GetInventoryBatchResponse = zod.object({
@@ -5293,9 +5315,75 @@ export const GetInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(getInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })
+
+
+export const RequestInventoryBatchEvidenceUploadParams = zod.object({
+  "batchId": zod.coerce.string().uuid()
+})
+
+export const requestInventoryBatchEvidenceUploadBodyNameMax = 180;
+
+export const requestInventoryBatchEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestInventoryBatchEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestInventoryBatchEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestInventoryBatchEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestInventoryBatchEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteInventoryBatchEvidenceUploadParams = zod.object({
+  "batchId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const completeInventoryBatchEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteInventoryBatchEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeInventoryBatchEvidenceUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+
+
+export const DownloadInventoryBatchEvidenceParams = zod.object({
+  "batchId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadInventoryBatchEvidenceResponse = zod.unknown()
 
 
 export const ReleaseInventoryBatchParams = zod.object({
@@ -5317,6 +5405,7 @@ export const ReleaseInventoryBatchBody = zod.object({
 
 export const releaseInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const releaseInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const releaseInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const ReleaseInventoryBatchResponse = zod.object({
@@ -5352,6 +5441,19 @@ export const ReleaseInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(releaseInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })
@@ -5380,6 +5482,7 @@ export const AdjustInventoryBatchBody = zod.object({
 
 export const adjustInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const adjustInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const adjustInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const AdjustInventoryBatchResponse = zod.object({
@@ -5415,6 +5518,19 @@ export const AdjustInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(adjustInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })
@@ -5439,6 +5555,7 @@ export const RecallInventoryBatchBody = zod.object({
 
 export const recallInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const recallInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const recallInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const RecallInventoryBatchResponse = zod.object({
@@ -5474,6 +5591,19 @@ export const RecallInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(recallInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })
@@ -5508,6 +5638,7 @@ export const ApplyInventoryBatchBody = zod.object({
 
 export const applyInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const applyInventoryBatchResponseItemOneExpiresDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const applyInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const ApplyInventoryBatchResponse = zod.object({
@@ -5543,6 +5674,19 @@ export const ApplyInventoryBatchResponse = zod.object({
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "evidence": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(applyInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
 }))
 }))
 })

@@ -158,12 +158,14 @@ function harvestEvidenceDTO(
   row: typeof harvestLotEvidence.$inferSelect,
   revision: number,
   nameById: Map<string, string>,
+  currentUserId?: string,
 ) {
   return {
     id: row.id, revision, name: row.name, status: row.status,
     byteSize: row.byteSize, sha256: row.sha256, reviewReason: row.reviewReason,
     uploadedByName: nameById.get(row.uploaderId) ?? "Staff",
     reviewedByName: row.reviewedBy ? nameById.get(row.reviewedBy) ?? null : null,
+    ownedByMe: row.uploaderId === currentUserId,
     createdAt: row.createdAt, submittedAt: row.submittedAt, reviewedAt: row.reviewedAt,
   };
 }
@@ -178,7 +180,7 @@ function privateHarvestEvidenceDestination(lotId: string, revision: number, evid
   return { objectPath, file };
 }
 
-async function getDetail(lotId: string) {
+async function getDetail(lotId: string, currentUserId?: string) {
   const [lot] = await db.select().from(harvestLots).where(eq(harvestLots.id, lotId));
   if (!lot) throw new PlatformError(404, "Harvest lot not found.");
   const [[farm], [tree], [createdBy], revisions, reviews, [allocationRun]] = await Promise.all([
@@ -221,7 +223,7 @@ async function getDetail(lotId: string) {
       revision: revision.revision, measurement: revision.measurement, reason: revision.reason,
       authorName: nameById.get(revision.authorId) ?? "Staff", createdAt: revision.createdAt,
       evidence: evidence.filter(item => item.revisionId === revision.id)
-        .map(item => harvestEvidenceDTO(item, revision.revision, nameById)),
+        .map(item => harvestEvidenceDTO(item, revision.revision, nameById, currentUserId)),
     })),
     reviews: reviews.map(review => ({
       revision: review.revision, sequence: review.sequence, decision: review.decision,
@@ -349,7 +351,7 @@ router.post("/v1/harvest/lots", async (req, res): Promise<void> => {
       await audit(tx, a, row!.id, "lot-created", "Recorded a measured harvest lot", null, { revision: 1, lotCode, season });
       return row!;
     });
-    res.status(201).json(CreateHarvestLotResponse.parse({ item: await getDetail(lot.id) }));
+    res.status(201).json(CreateHarvestLotResponse.parse({ item: await getDetail(lot.id, a.id) }));
   } catch (error) {
     if (postgresErrorCode(error) === "23505") {
       throw new PlatformError(409, "That lot reference already exists for this farm.");
@@ -361,7 +363,7 @@ router.post("/v1/harvest/lots", async (req, res): Promise<void> => {
 router.get("/v1/harvest/lots/:lotId", async (req, res): Promise<void> => {
   const a = actor(req), { lotId } = GetHarvestLotParams.parse(req.params);
   await getScopedLot(lotId, a);
-  res.json(GetHarvestLotResponse.parse({ item: await getDetail(lotId) }));
+  res.json(GetHarvestLotResponse.parse({ item: await getDetail(lotId, a.id) }));
 });
 
 router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/uploads", async (req, res): Promise<void> => {
@@ -431,7 +433,7 @@ router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/:evidenceId/co
     .from(platformUsers).where(eq(platformUsers.id, row.uploaderId));
   const nameById = new Map(uploader ? [[uploader.id, uploader.displayName]] : []);
   if (row.status === "ready") {
-    res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(row, revision.revision, nameById)));
+    res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(row, revision.revision, nameById, a.id)));
     return;
   }
   if (row.status !== "pending") throw new PlatformError(409, "This harvest photo upload is no longer editable.");
@@ -495,7 +497,7 @@ router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/:evidenceId/co
   if (!ready) {
     const [current] = await db.select().from(harvestLotEvidence).where(eq(harvestLotEvidence.id, row.id));
     if (current?.status === "ready") {
-      res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(current, revision.revision, nameById)));
+      res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(current, revision.revision, nameById, a.id)));
       return;
     }
     throw new PlatformError(409, "This photo upload changed while being processed.");
@@ -506,10 +508,10 @@ router.post("/v1/harvest/lots/:lotId/revisions/:revision/evidence/:evidenceId/co
     action: "harvest-evidence-upload-completed", reason: "Saved sanitized private harvest proof.",
     after: { evidenceId: row.id, revision: revision.revision, byteSize: clean.length, sha256 },
   });
-  res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(ready, revision.revision, nameById)));
+  res.json(CompleteHarvestLotEvidenceUploadResponse.parse(harvestEvidenceDTO(ready, revision.revision, nameById, a.id)));
 });
 
-router.get("/v1/harvest/lots/:lotId/evidence/:evidenceId/file", async (req, res, next): Promise<void> => {
+router.get("/v1/harvest/lots/:lotId/evidence/:evidenceId/file", async (req, res): Promise<void> => {
   const params = DownloadHarvestLotEvidenceParams.parse(req.params);
   const a = actor(req);
   await getScopedLot(params.lotId, a);
@@ -523,14 +525,18 @@ router.get("/v1/harvest/lots/:lotId/evidence/:evidenceId/file", async (req, res,
     if (error instanceof ObjectNotFoundError) throw new PlatformError(404, "Private harvest photo not found.");
     throw new PlatformError(503, "Private harvest-photo storage is temporarily unavailable.");
   }
+  let bytes: Buffer;
+  try { [bytes] = await file.download(); }
+  catch { throw new PlatformError(503, "Private harvest-photo storage is temporarily unavailable."); }
+  if (!row.sha256 || bytes.length !== row.byteSize || createHash("sha256").update(bytes).digest("hex") !== row.sha256) {
+    throw new PlatformError(409, "The stored harvest photo failed its integrity check.");
+  }
   res.set({
     "Content-Type": "image/webp", "Content-Disposition": 'inline; filename="harvest-evidence.webp"',
     "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
   });
-  const stream = file.createReadStream();
-  stream.on("error", error => { if (res.headersSent) res.destroy(error); else next(error); });
-  stream.pipe(res);
+  res.status(200).send(bytes);
 });
 
 router.patch("/v1/harvest/lots/:lotId", async (req, res): Promise<void> => {
@@ -551,7 +557,7 @@ router.patch("/v1/harvest/lots/:lotId", async (req, res): Promise<void> => {
     if (!after) throw new PlatformError(409, "The lot changed in another session.");
     await audit(tx, a, lotId, "lot-revised", input.reason.trim(), { revision: input.revision }, { revision });
   });
-  res.json(UpdateHarvestLotResponse.parse({ item: await getDetail(lotId) }));
+  res.json(UpdateHarvestLotResponse.parse({ item: await getDetail(lotId, a.id) }));
 });
 
 router.post("/v1/harvest/lots/:lotId/submit", async (req, res): Promise<void> => {
@@ -585,7 +591,7 @@ router.post("/v1/harvest/lots/:lotId/submit", async (req, res): Promise<void> =>
     if (!after) throw new PlatformError(409, "The lot changed in another session.");
     await audit(tx, a, lotId, "lot-submitted", input.reason.trim(), { state: locked.state, revision: locked.currentRevision }, { state: "submitted" });
   });
-  res.json(SubmitHarvestLotResponse.parse({ item: await getDetail(lotId) }));
+  res.json(SubmitHarvestLotResponse.parse({ item: await getDetail(lotId, a.id) }));
 });
 
 router.post("/v1/harvest/lots/:lotId/review", async (req, res): Promise<void> => {
@@ -626,7 +632,7 @@ router.post("/v1/harvest/lots/:lotId/review", async (req, res): Promise<void> =>
       { state: locked.state, revision: input.revision, reviewSequence: locked.reviewSequence },
       { state: input.decision, revision: input.revision, reviewSequence: sequence });
   });
-  res.json(ReviewHarvestLotResponse.parse({ item: await getDetail(lotId) }));
+  res.json(ReviewHarvestLotResponse.parse({ item: await getDetail(lotId, a.id) }));
 });
 
 router.post("/v1/harvest/lots/:lotId/corrections", async (req, res): Promise<void> => {
@@ -654,7 +660,7 @@ router.post("/v1/harvest/lots/:lotId/corrections", async (req, res): Promise<voi
     await audit(tx, a, lotId, "lot-corrected", input.reason.trim(),
       { state: locked.state, revision: input.revision }, { state: "draft", revision });
   });
-  res.status(201).json(CorrectHarvestLotResponse.parse({ item: await getDetail(lotId) }));
+  res.status(201).json(CorrectHarvestLotResponse.parse({ item: await getDetail(lotId, a.id) }));
 });
 
 router.get("/v1/harvest/summary", async (req, res): Promise<void> => {

@@ -29,3 +29,4 @@ export * from "./harvest-allocations";
 export * from "./inventory-ledger";
 export * from "./field-task-evidence";
 export * from "./harvest-lot-evidence";
+export * from "./inventory-batch-evidence";

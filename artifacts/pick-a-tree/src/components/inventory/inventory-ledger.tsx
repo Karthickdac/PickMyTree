@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage, errorStatus, formatDate, useSeo } from '@/lib/brand';
+import { InventoryEvidencePanel } from './inventory-evidence';
 
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50';
 const outlineClass = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-emerald hover:bg-secondary disabled:opacity-50';
@@ -178,8 +179,13 @@ export function InventoryLedgerPage() {
                     <p className="text-sm font-semibold text-emerald">Approved-use codes</p>
                     <div className="mt-2 flex flex-wrap gap-2">{current.approvedUseCodes.map(code => <span key={code} className="rounded-full bg-secondary px-3 py-1 text-xs font-mono">{code}</span>)}</div>
                   </div>
+                  <InventoryEvidencePanel
+                    batchId={current.id}
+                    evidence={current.evidence}
+                    canUpload={canReceive && current.state === 'quarantined'}
+                  />
                   {canReview && current.state === 'quarantined' && <div className="mt-5 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => openAction('release')} className={buttonClass} data-testid="button-release-inventory"><ShieldCheck className="h-4 w-4" />Release after review</button>
+                    <button type="button" onClick={() => openAction('release')} disabled={current.evidence.some(item => item.status === 'pending') || !current.evidence.some(item => item.status === 'ready')} className={buttonClass} data-testid="button-release-inventory"><ShieldCheck className="h-4 w-4" />Release after review</button>
                   </div>}
                   {canReview && !['recalled', 'depleted'].includes(current.state) && <div className="mt-5 flex flex-wrap gap-2">
                     <button type="button" onClick={() => openAction('adjustment')} className={outlineClass} data-testid="button-adjust-inventory"><Undo2 className="h-4 w-4" />Record a stock loss</button>

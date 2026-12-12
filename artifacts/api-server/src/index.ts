@@ -4,6 +4,7 @@ import { reconcilePendingPayments } from "./lib/platform/adoption-orders";
 import { escalateOverdueCases } from "./lib/platform/support";
 import { cleanupExpiredTaskEvidenceUploads } from "./lib/platform/field-task-evidence-cleanup";
 import { cleanupExpiredHarvestEvidenceUploads } from "./lib/platform/harvest-evidence-cleanup";
+import { cleanupExpiredInventoryEvidenceUploads } from "./lib/platform/inventory-evidence-cleanup";
 
 const rawPort = process.env["PORT"];
 
@@ -35,11 +36,12 @@ app.listen(port, (err) => {
   }, 60_000);
   supportEscalation.unref();
   const cleanEvidenceUploads = () => Promise.all([
-    cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(),
-  ]).then(([tasks, harvest]) => {
+    cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(), cleanupExpiredInventoryEvidenceUploads(),
+  ]).then(([tasks, harvest, inventory]) => {
     const result = {
       taskUploadsExpired: tasks.expired, taskSourcesCleaned: tasks.cleaned,
       harvestUploadsExpired: harvest.expired, harvestSourcesCleaned: harvest.cleaned,
+      inventoryUploadsExpired: inventory.expired, inventorySourcesCleaned: inventory.cleaned,
     };
     if (Object.values(result).some(value => value > 0)) logger.info(result, "Cleaned abandoned evidence uploads");
   });

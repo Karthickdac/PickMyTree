@@ -24,6 +24,7 @@ export interface HarvestLotEvidence {
   uploadedByName: string;
   /** @nullable */
   reviewedByName: string | null;
+  ownedByMe: boolean;
   createdAt: Date;
   /** @nullable */
   submittedAt: Date | null;

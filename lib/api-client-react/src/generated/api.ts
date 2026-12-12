@@ -81,6 +81,9 @@ import type {
   InventoryApplicationInput,
   InventoryBatchActionInput,
   InventoryBatchDetailResponse,
+  InventoryBatchEvidence,
+  InventoryBatchEvidenceUploadInput,
+  InventoryBatchEvidenceUploadUrl,
   InventoryBatchInput,
   InventoryBatchPage,
   InventoryLookups,
@@ -8389,6 +8392,262 @@ export function useGetInventoryBatch<TData = Awaited<ReturnType<typeof getInvent
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetInventoryBatchQueryOptions(batchId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestInventoryBatchEvidenceUploadUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/evidence/uploads`
+}
+
+export const requestInventoryBatchEvidenceUpload = async (batchId: string,
+    inventoryBatchEvidenceUploadInput: InventoryBatchEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchEvidenceUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<InventoryBatchEvidenceUploadUrl>(getRequestInventoryBatchEvidenceUploadUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inventoryBatchEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestInventoryBatchEvidenceUploadMutationKey = () => ['requestInventoryBatchEvidenceUpload'] as const;
+
+export const getRequestInventoryBatchEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>, TError,RequestInventoryBatchEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>, TError,RequestInventoryBatchEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestInventoryBatchEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>, RequestInventoryBatchEvidenceUploadMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  requestInventoryBatchEvidenceUpload(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestInventoryBatchEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>>
+    export type RequestInventoryBatchEvidenceUploadMutationBody = BodyType<InventoryBatchEvidenceUploadInput>
+    export type RequestInventoryBatchEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestInventoryBatchEvidenceUploadMutationVariables = {batchId: string;data: BodyType<InventoryBatchEvidenceUploadInput>}
+
+    export const useRequestInventoryBatchEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>, TError,RequestInventoryBatchEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestInventoryBatchEvidenceUpload>>,
+        TError,
+        RequestInventoryBatchEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestInventoryBatchEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteInventoryBatchEvidenceUploadUrl = (batchId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/evidence/${evidenceId}/complete`
+}
+
+export const completeInventoryBatchEvidenceUpload = async (batchId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<InventoryBatchEvidence> => {
+
+  return customFetch<InventoryBatchEvidence>(getCompleteInventoryBatchEvidenceUploadUrl(batchId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteInventoryBatchEvidenceUploadMutationKey = () => ['completeInventoryBatchEvidenceUpload'] as const;
+
+export const getCompleteInventoryBatchEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>, TError,CompleteInventoryBatchEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>, TError,CompleteInventoryBatchEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteInventoryBatchEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>, CompleteInventoryBatchEvidenceUploadMutationVariables> = (props) => {
+          const {batchId,evidenceId} = props ?? {};
+
+          return  completeInventoryBatchEvidenceUpload(batchId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteInventoryBatchEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>>
+
+    export type CompleteInventoryBatchEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteInventoryBatchEvidenceUploadMutationVariables = {batchId: string;evidenceId: string}
+
+    export const useCompleteInventoryBatchEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>, TError,CompleteInventoryBatchEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeInventoryBatchEvidenceUpload>>,
+        TError,
+        CompleteInventoryBatchEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteInventoryBatchEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadInventoryBatchEvidenceUrl = (batchId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/inventory/batches/${batchId}/evidence/${evidenceId}/file`
+}
+
+export const downloadInventoryBatchEvidence = async (batchId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadInventoryBatchEvidenceUrl(batchId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadInventoryBatchEvidenceQueryKey = (batchId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/inventory/batches/${batchId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadInventoryBatchEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError = ErrorType<FailureResponse>>(batchId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadInventoryBatchEvidenceQueryKey(batchId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>> = ({ signal }) => downloadInventoryBatchEvidence(batchId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: batchId !== null && batchId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadInventoryBatchEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>>
+export type DownloadInventoryBatchEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadInventoryBatchEvidence<TData = Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError = ErrorType<FailureResponse>>(
+ batchId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadInventoryBatchEvidence<TData = Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError = ErrorType<FailureResponse>>(
+ batchId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadInventoryBatchEvidence<TData = Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError = ErrorType<FailureResponse>>(
+ batchId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadInventoryBatchEvidence<TData = Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError = ErrorType<FailureResponse>>(
+ batchId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadInventoryBatchEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadInventoryBatchEvidenceQueryOptions(batchId,evidenceId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

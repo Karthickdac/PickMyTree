@@ -6,8 +6,10 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { InventoryBatch } from './inventoryBatch';
+import type { InventoryBatchEvidence } from './inventoryBatchEvidence';
 import type { InventoryMovement } from './inventoryMovement';
 
 export type InventoryBatchDetail = InventoryBatch & {
   movements: InventoryMovement[];
+  evidence: InventoryBatchEvidence[];
 };

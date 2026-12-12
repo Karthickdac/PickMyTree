@@ -43,8 +43,14 @@ stores exact integer grams and requires gross = retained + rejected. Grade
 weights must equal retained weight; loss weights must equal rejected weight.
 Choose a calibrated scale or a standard container and enter its method
 reference. Calibrated scales also require their calibration reference. The
-source/evidence field stores a reference only; it does not upload or verify a
-file. Do not treat a reference as proof.
+scale ticket/source field stores a reference, not a photo. Separately attach at
+least one actual JPEG, PNG or WebP photo (up to 10 MB each, at most eight per
+revision) before submitting. The server validates the image bytes, removes
+metadata, converts the image to WebP, stores it privately and records a SHA-256
+fingerprint. Temporary uploads expire after 30 minutes and the API cleanup job
+removes abandoned originals. Only authorized staff for that farm can view the
+private photo; independent reviewers inspect the submitted revision and its
+photos. A photo and a fingerprint still do not prove the physical weight.
 
 Lots move from draft to submitted, then to verified or rejected. A verified or
 rejected lot can only be changed through a reasoned correction, which creates a
@@ -87,10 +93,16 @@ in-progress farm task explicitly linked to a currently approved expert
 recommendation. Product, farm, tree, approved-use code and unit must all match,
 and cumulative applications cannot exceed the recommendation's exact quantity
 or batch balance. A farm worker may apply only on their assigned task.
-Idempotency keys prevent a retry from deducting stock twice. Application
-evidence remains a reference only; the system does not upload or inspect a
-safety label, invoice or field photograph. This stock ledger does not create
-customer-funded care or replace Nourish consent and payment controls.
+Idempotency keys prevent a retry from deducting stock twice. The batch ledger
+requires a private sanitized supplier-batch photo before a different manager can
+release quarantined stock. The reviewer can inspect the photo, and the system
+records its SHA-256 fingerprint; this does not establish the supplier, invoice
+contents, product safety, product approval or batch quality. Product
+safety-document and application evidence fields remain references only.
+Application evidence is not uploaded here. This stock ledger does not create
+customer-funded care or replace Nourish consent and payment controls. Temporary
+batch-photo uploads expire after 30 minutes and the cleanup job removes abandoned
+originals.
 
 Field tasks should be assigned from the farm, tree and authorized-worker lists.
 The server requires a farm-worker role grant for that exact farm, and task access

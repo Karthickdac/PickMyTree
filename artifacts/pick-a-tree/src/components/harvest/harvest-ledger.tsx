@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { errorMessage, errorStatus, formatDate, useSeo } from '@/lib/brand';
 import { HarvestLotForm } from './lot-form';
+import { HarvestEvidencePanel } from './harvest-evidence';
 
 const formatKg = (grams: number) => `${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
 const actionClass = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50';
@@ -235,6 +236,22 @@ function Metric({ label, value }: { label: string; value: string }) {
   return <div className="rounded-2xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 font-display text-3xl text-emerald">{value}</p></div>;
 }
 
+function HistoricalEvidence({ lotId, evidence }: { lotId: string; evidence: HarvestLotDetail['revisions'][number]['evidence'] }) {
+  if (!evidence.length) return null;
+  return <div className="mt-3 flex flex-wrap gap-2" aria-label="Photos attached to this revision">
+    {evidence.map(item => item.sha256 && <a
+      key={item.id}
+      href={`/api/v1/harvest/lots/${lotId}/evidence/${item.id}/file`}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-center gap-2 rounded-lg border border-border bg-background p-1.5"
+    >
+      <img src={`/api/v1/harvest/lots/${lotId}/evidence/${item.id}/file`} alt={`Harvest proof: ${item.name}`} className="h-12 w-12 rounded-md object-cover" loading="lazy" />
+      <span className="max-w-32"><span className="block truncate text-xs">{item.name}</span><span className="text-[10px] text-muted-foreground">{item.status}</span></span>
+    </a>)}
+  </div>;
+}
+
 function LotDetail({
   lot, canCreate, canReview, formMode, reviewReason, allocationReason, allocationMessage, allocationOpen,
   allocations, allocationError, failure, pending,
@@ -248,6 +265,8 @@ function LotDetail({
   onSubmit: (input: HarvestLotInput, reason: string) => void; onSubmitLot: () => void;
   onReview: (decision: HarvestLotReviewInputDecision) => void; onAllocate: () => void;
 }) {
+  const currentRevision = lot.revisions.find(item => item.revision === lot.currentRevision);
+  const currentEvidence = currentRevision?.evidence ?? [];
   if (formMode === 'update' || formMode === 'correction') return <div>
     <h2 className="mb-5 font-display text-2xl text-emerald">{formMode === 'correction' ? 'Append a correction' : 'Revise draft lot'}</h2>
     <HarvestLotForm key={`${lot.id}-${formMode}-${lot.currentRevision}`} mode={formMode} farms={[{ id: lot.farmId, name: lot.farmName, trees: [{ id: lot.treeId, name: lot.treeName, treeCode: lot.treeCode }] }]} lot={lot} pending={pending} failure={failure} onCancel={() => onFormMode(null)} onSubmit={onSubmit} />
@@ -272,9 +291,16 @@ function LotDetail({
       <p>Recorded by {lot.createdByName} · updated {new Date(lot.updatedAt).toLocaleString('en-IN')}</p>
     </div>
 
+    <HarvestEvidencePanel
+      lotId={lot.id}
+      revision={lot.currentRevision}
+      evidence={currentEvidence}
+      canUpload={canCreate && lot.state === 'draft'}
+    />
+
     {lot.state === 'draft' && canCreate && <div className="mt-5 flex flex-wrap gap-2">
       <button type="button" onClick={() => onFormMode('update')} className={secondaryClass} data-testid="button-revise-harvest"><RefreshCw className="h-4 w-4" />Revise draft</button>
-      <button type="button" onClick={onSubmitLot} disabled={pending || reviewReason.trim().length < 5} className={actionClass} data-testid="button-submit-harvest"><ClipboardCheck className="h-4 w-4" />Submit for review</button>
+      <button type="button" onClick={onSubmitLot} disabled={pending || reviewReason.trim().length < 5 || !currentEvidence.some(item => item.status === 'ready')} className={actionClass} data-testid="button-submit-harvest"><ClipboardCheck className="h-4 w-4" />Submit for review</button>
     </div>}
     {lot.state === 'submitted' && canReview && <div className="mt-5 space-y-3 rounded-xl border border-leaf/30 p-4">
       <div className="flex items-center gap-2 text-sm font-semibold text-emerald"><ShieldCheck className="h-4 w-4" />Independent review</div>
@@ -349,6 +375,7 @@ function LotDetail({
           <div className="flex items-center justify-between gap-2"><span className="font-semibold">Revision {revision.revision}</span><span className="text-xs text-muted-foreground">{new Date(revision.createdAt).toLocaleString('en-IN')}</span></div>
           <p className="mt-1 text-muted-foreground">{revision.reason} · by {revision.authorName}</p>
           <p className="mt-1 text-xs text-muted-foreground">Gross {formatKg(revision.measurement.grossGrams)} · retained {formatKg(revision.measurement.retainedGrams)} · rejected {formatKg(revision.measurement.rejectedGrams)}</p>
+          {revision.revision !== lot.currentRevision && <HistoricalEvidence lotId={lot.id} evidence={revision.evidence} />}
         </li>)}
       </ol>
       {lot.reviews.length > 0 && <ol className="mt-3 space-y-2">

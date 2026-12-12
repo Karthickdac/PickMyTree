@@ -1867,6 +1867,7 @@ export interface HarvestLotEvidence {
   uploadedByName: string;
   /** @nullable */
   reviewedByName: string | null;
+  ownedByMe: boolean;
   createdAt: string;
   /** @nullable */
   submittedAt: string | null;
@@ -2170,9 +2171,70 @@ export interface InventoryBatch {
   updatedAt: string;
 }
 
+export type InventoryBatchEvidenceStatus = typeof InventoryBatchEvidenceStatus[keyof typeof InventoryBatchEvidenceStatus];
+
+
+export const InventoryBatchEvidenceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  released: 'released',
+  rejected: 'rejected',
+} as const;
+
+export interface InventoryBatchEvidence {
+  id: string;
+  name: string;
+  status: InventoryBatchEvidenceStatus;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  uploadedByName: string;
+  /** @nullable */
+  reviewerName: string | null;
+  ownedByMe: boolean;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+}
+
 export type InventoryBatchDetail = InventoryBatch & {
   movements: InventoryMovement[];
+  evidence: InventoryBatchEvidence[];
 };
+
+export type InventoryBatchEvidenceUploadInputContentType = typeof InventoryBatchEvidenceUploadInputContentType[keyof typeof InventoryBatchEvidenceUploadInputContentType];
+
+
+export const InventoryBatchEvidenceUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface InventoryBatchEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: InventoryBatchEvidenceUploadInputContentType;
+}
+
+export interface InventoryBatchEvidenceUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
 
 export interface InventoryBatchPage {
   items: InventoryBatch[];
