@@ -1496,6 +1496,14 @@ export interface CurrentUser {
   profile: ProfileInput;
 }
 
+export type CustomerDataExportData = { [key: string]: unknown };
+
+export interface CustomerDataExport {
+  exportedAt: string;
+  scope: string[];
+  data: CustomerDataExportData;
+}
+
 export interface Dashboard {
   adoptions: PlatformRecord[];
   harvests: PlatformRecord[];

@@ -98,9 +98,12 @@ try {
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
-  async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false) {
+  async function mount(component: unknown, props: Record<string, unknown>, signedIn: boolean, route: boolean | 'test-order' = false, savedAddresses?: Array<{ id: string; label: string; recipient: string; address: string; isDefault: boolean }>) {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
-    qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: { displayName: 'Flow Adopter', address: '12 Orchard Road, District, PIN' } } : null);
+    qc.setQueryData(api.getGetMeQueryKey(), signedIn ? { displayName: 'Flow Adopter', profile: {
+      displayName: 'Flow Adopter', address: '12 Orchard Road, District, PIN',
+      ...(savedAddresses ? { addresses: savedAddresses } : {}),
+    } } : null);
     qc.setQueryData(api.getGetPublicTreeQueryKey(treeId), { tree, schemes: [plan] });
     qc.setQueryData(api.getGetAdoptionCheckoutQueryKey(treeId), checkout);
     qc.setQueryData(api.getListPublicPlansQueryKey(), plans);
@@ -156,6 +159,24 @@ try {
   assert.equal(flow.consumeAdoptionPayment(orderId), false);
   await ui.close();
   console.log('PASS Next/Back, delivery validation, consent reset, exact totals, duplicate-click protection and payment handoff');
+
+  const addressBookUi = await mount(GuidedCheckout, props, true, false, [
+    { id: '11111111-1111-4111-8111-111111111111', label: 'Home', recipient: 'Flow Adopter', address: '12 Orchard Road, Madurai, PIN 625001', isDefault: true },
+    { id: '22222222-2222-4222-8222-222222222222', label: 'Office', recipient: 'Office Desk', address: '48 Market Road, Dindigul, PIN 624001', isDefault: false },
+  ]);
+  await click(addressBookUi.host.querySelector('[data-testid="button-next"]'));
+  await click(addressBookUi.host.querySelector('[data-testid="option-fulfilment-delivery"]'));
+  const addressSelect = addressBookUi.host.querySelector('[data-testid="select-saved-address"]') as HTMLSelectElement;
+  const deliveryAddress = addressBookUi.host.querySelector('[data-testid="input-delivery-address"]') as HTMLTextAreaElement;
+  assert.equal(addressSelect.value, '11111111-1111-4111-8111-111111111111');
+  assert.equal(deliveryAddress.value, 'Flow Adopter\n12 Orchard Road, Madurai, PIN 625001');
+  await act(async () => {
+    addressSelect.value = '22222222-2222-4222-8222-222222222222';
+    addressSelect.dispatchEvent(new win.Event('change', { bubbles: true }));
+  });
+  assert.equal(deliveryAddress.value, 'Office Desk\n48 Market Road, Dindigul, PIN 624001');
+  await addressBookUi.close();
+  console.log('PASS default delivery address prefill and saved-address selection');
 
   sessionStorage.clear();
   const guest = await mount(GuidedCheckout, props, false);

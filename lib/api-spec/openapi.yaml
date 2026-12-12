@@ -719,6 +719,17 @@ paths:
               schema: { $ref: "#/components/schemas/CurrentUser" }
         "401":
           $ref: "#/components/responses/Failure"
+  /v1/me/export:
+    get:
+      operationId: getMyDataExport
+      responses:
+        "200":
+          description: Private export of the signed-in customer's own records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDataExport" }
+        "401":
+          $ref: "#/components/responses/Failure"
   /v1/me/profile:
     patch:
       operationId: updateProfile
@@ -1810,6 +1821,13 @@ components:
         displayName: { type: string }
         roles: { type: array, items: { type: string } }
         profile: { $ref: "#/components/schemas/ProfileInput" }
+    CustomerDataExport:
+      type: object
+      required: [exportedAt, scope, data]
+      properties:
+        exportedAt: { type: string, format: date-time }
+        scope: { type: array, items: { type: string } }
+        data: { type: object, additionalProperties: true }
     SavedAddress:
       type: object
       required: [id, label, recipient, address, isDefault]

@@ -3020,6 +3020,13 @@ export const GetMeResponse = zod.object({
 })
 
 
+export const GetMyDataExportResponse = zod.object({
+  "exportedAt": zod.coerce.date(),
+  "scope": zod.array(zod.string()),
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
 export const updateProfileBodyDisplayNameMax = 120;
 
 export const updateProfileBodyPhoneMax = 30;

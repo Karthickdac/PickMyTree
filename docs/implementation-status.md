@@ -52,7 +52,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | ID / requirements | Screen and API evidence | Persistent rules / checks | Remaining software and acceptance |
 |---|---|---|---|
 | C01 Public website | `/`, `/adopt`, `/adopt/:id`, `/farms`, information/gift/contact/learning pages; `platform-public.ts` | Public listings, real enquiry persistence, no fabricated adoption availability | Farm detail, complete CMS/banner/FAQ/translation publication; SEO and accessibility acceptance; genuine operational content |
-| C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, saved delivery address book with one default, checkout prefill, sign-in number cannot be rewritten through profile | Critical-account-change/recovery and privacy fulfilment; actual signed-in/mobile acceptance |
+| C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, saved delivery address book with one default, checkout address selection/prefill, private customer-data export, sign-in number cannot be rewritten through profile | Critical-account-change/recovery and deletion/retention fulfilment; actual signed-in/mobile acceptance |
 | C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review | Physical QR, identity audits, boundary/zone mapping, approved replacement/reassignment, private authority uploads and scoped team workflows; real inspections |
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
 | C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
@@ -66,7 +66,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C13 Personal/corporate gifting | `/gift`, `/manage/gifts`, `/gift-orders`, `/redeem`, `/verify`, `/portal/gifts`; `tree-gifts.ts` | Existing scheme-version price/terms, test/live separation, backed yield capacity, own-batch access, unique encrypted one-use claim tokens, locked/idempotent redemption, no recipient payment/contact exposure | Business approval for live gifting, real public deployment URL, provider-paid bulk acceptance; quotation/tiered discounts, artwork approval/branding, bulk guest import/scheduled dispatch and harvest fulfilment source workflows |
 | C14 Experiences | Visit enquiries only | No unapproved visit availability is advertised | Approved offers, capacity/availability, safety/accessibility/consent, paid/free booking, weather cancellation/refunds and fulfilment |
 | C15 Notifications/localization | `/portal/notifications`, localized event DTOs, profile language/preferences | Transactional deduplicated in-app events, own read markers, Tamil rendering; no unconfigured SMS/WhatsApp send claims | Editable versioned templates, complete event coverage, full Tamil UI/content, durable external delivery outbox/retry/operator controls and approved providers |
-| C16 Support/privacy | `/portal/support`, `/workspace/support`, profile privacy requests; `customer-service.ts` | Own/queue separation, private internal notes, idempotent replies, real first-response times, targets/escalation, owners, resolution/reopen/rating | Private attachments, full customer-visible event history, policy-configurable targets/business hours, approved financial remedies, actual access/export/deletion/retention fulfilment and grievance process |
+| C16 Support/privacy | `/portal/support`, `/workspace/support`, profile privacy requests; `customer-service.ts` | Own/queue separation, private internal notes, idempotent replies, real first-response times, targets/escalation, owners, resolution/reopen/rating, rate-limited own-data JSON export | Private attachments, policy-configurable targets/business hours, approved financial remedies, deletion/retention fulfilment and grievance process |
 | C17 Administration/CMS | `/manage/access`, scoped workspace; `access-management.ts` | Super Admin + recent MFA for grants; no self change; protected owner; immediately effective revocation; permission audit | Complete CMS/settings/access reviews/break-glass governance, DB-level protected-history enforcement and every remaining named admin console |
 | C18 Reports/KPIs | `/manage/reports`; `operations-reports.ts` | Scoped persisted inventory/task/support/payment metrics; India-day filters, exact paise and test/live segregation, audited contact-free CSV | Complete funnels/view analytics, costs/margin, harvest/stock/Nourish/gifting/visits/refunds/renewal KPIs once the actual source workflows exist; unavailable data is not represented as zero |
 | C19 Security/reliability | Access middleware, origin/CSRF controls, headers/rate limiting, SDK auth, upload validation and commerce safeguards | Private-schema API permission/concurrency tests; no credentials in responses; customer data isolation | Full security/access review, private upload scanning/lifecycle, external job/outbox delivery controls, alerts and recovery/incident acceptance |
@@ -90,17 +90,18 @@ Software gaps and external dependencies are deliberately distinguished.
 - `verify-profile-addresses.ts`: checks normalized saved-address records, the
   exactly-one-default rule, unique identifiers, length limits and the ten-address
   cap. It does not replace signed-in browser acceptance.
-- `verify-customer-service.ts`: seven groups in a disposable private schema:
+- `verify-customer-service.ts`: eight groups in a disposable private schema:
   case idempotency/access, conversations/internal notes/MFA, triage/reopening/
-  escalation, notifications/Tamil/verified phone, grants/revocation/audit,
-  Passport ownership/masked data and report scope/paise/mode/export.
+  escalation, notifications/Tamil/verified phone, private account export and
+  cross-customer isolation, grants/revocation/audit, Passport ownership/masked
+  data and report scope/paise/mode/export.
 - `verify-guided-adoption.ts`: pure selection, paise totals, detail validation,
   consent/eligibility gates, one-use payment intent, hashed retry keys and
   non-sensitive draft checks; read-only comparison of all published plans with
   their actual public tree assignments. No orders or payments are created.
 - `pick-a-tree/scripts/verify-guided-ui.ts`: isolated DOM component checks for
   all-plan comparison, cross-tree selection, Next/Back, delivery validation,
-  consent reset, totals, duplicate-click prevention, payment-intent handoff,
+  saved-address prefill/selection, consent reset, totals, duplicate-click prevention, payment-intent handoff,
   sign-in return choices and unavailable-plan enquiry. HTTP is intercepted with
   local fixtures; this is not an authenticated browser or provider payment test.
 - Razorpay Test Mode has an isolated payment path for published plans, with

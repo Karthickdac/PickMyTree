@@ -16,8 +16,13 @@ The full remaining-work register is `docs/implementation-status.md`.
   sign-in before they can receive a grant. The screen never provisions passwords.
 - Operational metrics and aggregate CSV: `/manage/reports`.
 - Customers manage up to ten saved delivery addresses at `/portal/profile`.
-  Exactly one saved address can be the default; checkout pre-fills from it.
+  Exactly one saved address can be the default; checkout pre-fills from it and
+  lets the customer choose another saved address or edit the delivery text.
   The verified sign-in number remains read-only in profile editing.
+- The profile page downloads a rate-limited, private JSON export of the signed-in
+  customer's profile, adoption/gift orders, owned records, customer-visible
+  support messages, notifications and consent history. It excludes internal
+  support notes, gift-recipient contact details and private certificate tokens.
 
 Staff writes and report exports require real recent Auth0 MFA, not merely
 another primary SMS login. `/api/auth/step-up` initiates the second-factor

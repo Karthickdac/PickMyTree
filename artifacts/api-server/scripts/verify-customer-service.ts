@@ -127,6 +127,21 @@ try {
   await request("/v1/me/profile", "PATCH", { phone: "+919999999999" }, 400);
   console.log("PASS transactional notifications, private read selection, stable read timestamps, Tamil rendering and verified-phone protection");
 
+  const exportResponse = await fetch(base + "/v1/me/export", { headers: { "x-isolated-persona": "customer" } });
+  assert.equal(exportResponse.status, 200);
+  assert.match(exportResponse.headers.get("content-disposition") ?? "", /attachment; filename="Pick-My-Tree-data-/);
+  assert.equal(exportResponse.headers.get("cache-control"), "private, no-store");
+  const myDataExport = await exportResponse.json();
+  assert.equal(myDataExport.data.account.profile.phone, person("customer").phone);
+  assert(myDataExport.scope.includes("Your customer-visible support messages; internal staff notes are excluded"));
+  const exportedSupport = myDataExport.data.supportThreads.find((thread: any) => thread.id === id);
+  assert(exportedSupport?.messages.some((item: any) => item.body === "Can you provide an update?"));
+  assert(!JSON.stringify(myDataExport).includes("Private staff note"));
+  assert(!JSON.stringify(myDataExport).includes("authId"));
+  const otherExport = await request("/v1/me/export", "GET", undefined, 200, "other");
+  assert(!JSON.stringify(otherExport).includes(id));
+  console.log("PASS private data export, owned support history, internal-note exclusion and cross-customer isolation");
+
   await request("/v1/administration/users", "GET", undefined, 403);
   await request("/v1/administration/users", "GET", undefined, 403, "support");
   assert(!(JSON.stringify(await request("/v1/administration/users", "GET", undefined, 200, "admin"))).includes("authId"));
@@ -195,7 +210,7 @@ try {
   console.log("PASS permission-scoped reporting, live/non-live separation, paise totals, date validation, MFA and audited contact-free CSV export");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Seven customer-service and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Eight customer-service and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Briefcase, Gift, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
+import { Bell, Briefcase, Download, Gift, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
 import {
   getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey, useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
   type PlatformRecord, type ProfileInput,
@@ -228,6 +228,13 @@ function Profile() {
             <p className="text-xs text-muted-foreground">Preferences are stored now; SMS and WhatsApp delivery activates only after provider approval.</p></div>
           <button type="button" onClick={save} disabled={update.isPending} className="inline-flex items-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory disabled:opacity-60" data-testid="button-save-profile">
             {update.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Save profile</button>
+          <div className="rounded-xl border border-border bg-secondary/30 p-4">
+            <p className="font-semibold text-emerald">Your personal data</p>
+            <p className="mt-1 text-sm text-muted-foreground">Download your profile, orders, support conversations, notifications and consent history.</p>
+            <a href="/api/v1/me/export" download className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald px-4 py-2 text-sm font-semibold text-emerald hover:bg-emerald/5" data-testid="link-download-my-data">
+              <Download className="h-4 w-4" />Download my data
+            </a>
+          </div>
         </div>
         <div className="lg:col-span-2"><CustomerModule moduleKey="privacy-requests" title="Privacy requests" cta="New request" eyebrow="Your data" /></div>
       </div>

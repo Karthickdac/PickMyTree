@@ -1,7 +1,11 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
-import { db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, customerNotifications } from "@workspace/db";
-import { GetMeResponse, UpdateProfileBody, UpdateProfileResponse, GetCustomerDashboardResponse, GetPhoneAuthConfigResponse } from "@workspace/api-zod";
+import rateLimit from "express-rate-limit";
+import { and, eq, desc, inArray } from "drizzle-orm";
+import {
+  db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, customerNotifications,
+  giftOrders, giftCertificates, supportCases, supportMessages,
+} from "@workspace/db";
+import { GetMeResponse, UpdateProfileBody, UpdateProfileResponse, GetCustomerDashboardResponse, GetPhoneAuthConfigResponse, GetMyDataExportResponse } from "@workspace/api-zod";
 import { identify, actor } from "../lib/platform/access";
 import { phoneAuthConfigured } from "../middlewares/auth0";
 import { orderDTO } from "../lib/platform/adoption-orders";
@@ -9,6 +13,11 @@ import { PlatformError } from "../lib/platform/access";
 import { notificationDTO } from "../lib/platform/notifications";
 import { normalizeAddressBook } from "../lib/platform/profile-addresses";
 const router: IRouter = Router();
+const dataExportLimit = rateLimit({
+  windowMs: 60 * 60_000, limit: 3, standardHeaders: "draft-8", legacyHeaders: false,
+  keyGenerator: req => actor(req).id,
+  message: { error: "Please wait before requesting another data export." },
+});
 router.get("/v1/auth/config", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json(GetPhoneAuthConfigResponse.parse({ configured: phoneAuthConfigured, loginPath: "/api/auth/login", logoutPath: "/api/auth/logout" }));
@@ -20,6 +29,105 @@ function profileResponse(a: ReturnType<typeof actor>) {
 router.get("/v1/me", identify, (req, res) => {
   const a = actor(req);
   res.json(GetMeResponse.parse(profileResponse({ ...a, profile: { ...a.profile, phone: req.patSession!.mobileIdentity!.phone } })));
+});
+router.get("/v1/me/export", identify, dataExportLimit, async (req, res): Promise<void> => {
+  const a = actor(req);
+  const [account] = await db.select({
+    displayName: platformUsers.displayName,
+    profile: platformUsers.profile,
+    createdAt: platformUsers.createdAt,
+    updatedAt: platformUsers.updatedAt,
+  }).from(platformUsers).where(eq(platformUsers.id, a.id));
+  if (!account) throw new PlatformError(404, "Account not found.");
+
+  const [orders, records, inbox, consents, gifts] = await Promise.all([
+    db.select().from(adoptionOrders).where(eq(adoptionOrders.customerId, a.id)).orderBy(desc(adoptionOrders.createdAt)),
+    db.select().from(workflowRecords).where(eq(workflowRecords.customerId, a.id)).orderBy(desc(workflowRecords.createdAt)),
+    db.select().from(customerNotifications).where(eq(customerNotifications.userId, a.id)).orderBy(desc(customerNotifications.createdAt)),
+    db.select().from(consentEvents).where(eq(consentEvents.userId, a.id)).orderBy(desc(consentEvents.createdAt)),
+    db.select().from(giftOrders).where(eq(giftOrders.customerId, a.id)).orderBy(desc(giftOrders.createdAt)),
+  ]);
+  const ownTickets = records.filter(record => record.module === "tickets");
+  const ticketIds = ownTickets.map(record => record.id);
+  const cases = ticketIds.length ? await db.select().from(supportCases).where(inArray(supportCases.ticketId, ticketIds)) : [];
+  const messages = ticketIds.length ? await db.select().from(supportMessages).where(and(
+    inArray(supportMessages.ticketId, ticketIds), eq(supportMessages.audience, "customer"),
+  )) : [];
+  const certificates = gifts.length ? await db.select({
+      orderId: giftCertificates.orderId,
+      sequence: giftCertificates.sequence,
+      claimedAt: giftCertificates.claimedAt,
+    }).from(giftCertificates).where(inArray(giftCertificates.orderId, gifts.map(gift => gift.id))) : [];
+
+  const exportedAt = new Date();
+  const exportData = GetMyDataExportResponse.parse({
+    exportedAt: exportedAt.toISOString(),
+    scope: [
+      "Account profile and saved delivery addresses",
+      "Your adoption orders, accepted terms and payment status",
+      "Your customer-created records and privacy requests",
+      "Your customer-visible support messages; internal staff notes are excluded",
+      "Your gift orders and certificate claim status; recipient contact details and private QR tokens are excluded",
+      "Your notification and consent history",
+    ],
+    data: {
+      account: {
+        displayName: account.displayName,
+        profile: { ...account.profile, phone: req.patSession!.mobileIdentity!.phone },
+        createdAt: account.createdAt.toISOString(),
+        updatedAt: account.updatedAt.toISOString(),
+      },
+      adoptionOrders: orders.map(order => ({
+        ...orderDTO(order),
+        adopterName: order.customerName,
+        deliveryAddress: order.deliveryAddress,
+      })),
+      customerRecords: records.filter(record => record.module !== "tickets").map(record => ({
+        id: record.id, module: record.module, title: record.title, status: record.status,
+        version: record.version, createdAt: record.createdAt.toISOString(), data: record.data,
+      })),
+      supportThreads: ownTickets.map(ticket => {
+        const supportCase = cases.find(row => row.ticketId === ticket.id);
+        return {
+          id: ticket.id, title: ticket.title, status: ticket.status,
+          createdAt: ticket.createdAt.toISOString(),
+          responseDueAt: supportCase?.responseDueAt.toISOString() ?? null,
+          resolutionDueAt: supportCase?.resolutionDueAt.toISOString() ?? null,
+          firstResponseAt: supportCase?.firstResponseAt?.toISOString() ?? null,
+          resolvedAt: supportCase?.resolvedAt?.toISOString() ?? null,
+          rating: supportCase?.rating ?? null, feedback: supportCase?.feedback ?? null,
+          messages: messages.filter(message => message.ticketId === ticket.id)
+            .sort((left, right) => left.createdAt.valueOf() - right.createdAt.valueOf())
+            .map(message => ({ author: message.authorName, body: message.body, createdAt: message.createdAt.toISOString() })),
+        };
+      }),
+      giftOrders: gifts.map(gift => ({
+        id: gift.id, status: gift.state, mode: gift.mode, quantity: gift.quantity,
+        totalPaise: gift.totalPaise, unitFeePaise: gift.unitFeePaise, unitTaxPaise: gift.unitTaxPaise,
+        schemeName: typeof gift.agreement.name === "string" ? gift.agreement.name : "Gift scheme",
+        createdAt: gift.createdAt.toISOString(), paidAt: gift.paidAt?.toISOString() ?? null,
+        endsAt: gift.endsAt?.toISOString() ?? null, redeemUntil: gift.redeemUntil?.toISOString() ?? null,
+        certificates: certificates.filter(certificate => certificate.orderId === gift.id)
+          .sort((left, right) => left.sequence - right.sequence)
+          .map(certificate => ({ sequence: certificate.sequence, claimedAt: certificate.claimedAt?.toISOString() ?? null })),
+      })),
+      notifications: inbox.map(notification => ({
+        title: notification.title, body: notification.body, titleTamil: notification.titleTa, bodyTamil: notification.bodyTa,
+        href: notification.href, readAt: notification.readAt?.toISOString() ?? null,
+        createdAt: notification.createdAt.toISOString(),
+      })),
+      consents: consents.map(consent => ({
+        purpose: consent.purpose, version: consent.version, decision: consent.accepted,
+        createdAt: consent.createdAt.toISOString(),
+      })),
+    },
+  });
+  res.set({
+    "Cache-Control": "private, no-store",
+    "Content-Disposition": `attachment; filename="Pick-My-Tree-data-${exportedAt.toISOString().slice(0, 10)}.json"`,
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.json(exportData);
 });
 router.patch("/v1/me/profile", identify, async (req, res): Promise<void> => {
   const a = actor(req), input = UpdateProfileBody.parse(req.body);

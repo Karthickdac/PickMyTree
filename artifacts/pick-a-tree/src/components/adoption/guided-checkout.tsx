@@ -50,6 +50,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
   const [step, setStep] = useState(init.step);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState(''), [address, setAddress] = useState('');
+  const [selectedSavedAddressId, setSelectedSavedAddressId] = useState('');
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const submissionLock = useRef(false);
@@ -78,8 +79,16 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
 
   const me = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
   const signedIn = !!me.data;
+  const savedAddresses = me.data?.profile.addresses ?? [];
   useEffect(() => { if (me.data && !name) setName(me.data.profile.displayName || me.data.displayName || ''); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (me.data?.profile.address && !address) setAddress(me.data.profile.address); }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (address) return;
+    const defaultAddress = me.data?.profile.addresses?.find(item => item.isDefault);
+    if (defaultAddress) {
+      setSelectedSavedAddressId(defaultAddress.id);
+      setAddress(`${defaultAddress.recipient}\n${defaultAddress.address}`);
+    } else if (me.data?.profile.address) setAddress(me.data.profile.address);
+  }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reserveAdoption = useReserveAdoption(), reserveTest = useCreateRazorpayTestOrder();
   const reserve = testMode ? reserveTest : reserveAdoption;
@@ -187,7 +196,23 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
                   <Link href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className={cn(primary, 'mt-4')} data-testid="link-signin-continue"><Smartphone className="h-4 w-4" />Sign in with mobile</Link>
                 </div> : <div className="space-y-4">
                   <label className="block space-y-1.5 text-sm font-medium text-emerald">Adopter name<Input value={name} onChange={e => setName(e.target.value)} maxLength={120} className="bg-background" data-testid="input-adopter-name" /></label>
-                  {isDelivery && <label className="block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => setAddress(e.target.value)} maxLength={2000} className="bg-background" placeholder="House, street, town, district, PIN" data-testid="input-delivery-address" /></label>}
+                  {isDelivery && <div className="space-y-3">
+                    {savedAddresses.length > 0 && <label className="block space-y-1.5 text-sm font-medium text-emerald">
+                      Use a saved address
+                      <select value={selectedSavedAddressId} onChange={e => {
+                        const saved = savedAddresses.find(item => item.id === e.target.value);
+                        setSelectedSavedAddressId(saved?.id ?? '');
+                        if (saved) setAddress(`${saved.recipient}\n${saved.address}`);
+                      }} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-normal text-foreground" data-testid="select-saved-address">
+                        <option value="">Choose a saved address</option>
+                        {savedAddresses.map(item => <option key={item.id} value={item.id}>{item.label} · {item.recipient}</option>)}
+                      </select>
+                    </label>}
+                    <label className="block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => {
+                      setAddress(e.target.value);
+                      setSelectedSavedAddressId('');
+                    }} maxLength={2000} className="bg-background" placeholder="House, street, town, district, PIN" data-testid="input-delivery-address" /></label>
+                  </div>}
                 </div>}
               </Panel>}
             </div>}
