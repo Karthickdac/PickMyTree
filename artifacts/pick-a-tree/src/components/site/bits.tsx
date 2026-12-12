@@ -52,18 +52,18 @@ export function PageHero({ eyebrow, title, lede, children, image, imageAlt }: {
 }) {
   return (
     <section className="topo-bg relative overflow-hidden border-b border-border/60">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 pb-16 pt-14 md:px-8 md:pb-24 md:pt-20 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 pt-8 md:px-8 md:pb-14 md:pt-12 lg:grid-cols-12">
         <div className={cn(image ? 'lg:col-span-7' : 'lg:col-span-10')}>
           <Reveal>
             <Eyebrow>{eyebrow}</Eyebrow>
-            <h1 className="mt-6 text-[2.6rem] font-light leading-[1.02] text-emerald sm:text-6xl md:text-7xl" data-testid="text-page-title">{title}</h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl">{lede}</p>
-            {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
+            <h1 className="mt-3 max-w-4xl text-[clamp(1.8rem,4vw,3.25rem)] font-medium leading-tight text-emerald" data-testid="text-page-title">{title}</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">{lede}</p>
+            {children && <div className="mt-5 flex flex-wrap gap-3">{children}</div>}
           </Reveal>
         </div>
         {image && (
           <Reveal delay={0.15} className="lg:col-span-5">
-            <IllustrativeImage src={image} alt={imageAlt ?? ''} className="aspect-[4/5] rounded-[2rem] shadow-xl" />
+            <IllustrativeImage src={image} alt={imageAlt ?? ''} className="aspect-[16/10] rounded-[1.5rem] shadow-md" />
           </Reveal>
         )}
       </div>

@@ -38,30 +38,30 @@ export function TreeDetailPage() {
   const open = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
 
   return <>
-    <Section className="pb-4 pt-6 md:pb-4 md:pt-6">
+    <Section className="pb-3 pt-4 md:pb-4 md:pt-5">
       <Link href="/adopt" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-emerald" data-testid="link-back"><ArrowLeft className="h-4 w-4" /> Catalogue</Link>
-      <div className="mt-5 flex flex-col gap-5 rounded-[1.75rem] border border-border bg-card p-4 sm:flex-row sm:items-center md:p-5">
+      <div className="mt-4 flex flex-col gap-4 rounded-[1.5rem] border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center md:p-5">
         <TreeThumb images={tree.images ?? []} fallback={tree.image} name={tree.name} species={tree.species} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-harvest" data-testid="text-tree-code">{tree.treeCode}</span><StatusPill status={tree.status} /></div>
-          <h1 className="mt-1 text-3xl font-light leading-tight text-emerald md:text-4xl" data-testid="text-tree-name">{tree.name}</h1>
+          <h1 className="mt-1 text-[clamp(1.55rem,3vw,2rem)] font-medium leading-tight text-emerald" data-testid="text-tree-name">{tree.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><span>{tree.species} · {tree.variety}</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{tree.farmName}{tree.zone ? ` · ${tree.zone}` : ''}</span></p>
           <TreeFacts tree={tree} />
         </div>
       </div>
     </Section>
 
-    <Section className="pb-14 pt-6 md:pb-16 md:pt-8">
+    <Section className="pb-14 pt-4 md:pb-16 md:pt-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-2 text-3xl font-light text-emerald md:text-4xl">Compare harvest plans</h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">Compare the price, harvest and features. Each plan names its matching tree and has a one-time fee for the stated duration.</p></div>
+        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-1.5 text-2xl font-medium text-emerald sm:text-3xl">Choose a plan</h2>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Compare the one-time fee, harvest and options before continuing.</p></div>
       </div>
       <div className="mt-5" data-testid="text-adoption-availability">
         {checkout.isLoading ? <Skeleton className="h-12 rounded-2xl" />
           : checkout.isError ? <AvailabilityNote>Online availability could not be checked. <button type="button" onClick={() => checkout.refetch()} className="font-semibold underline" data-testid="button-retry-availability">Retry</button></AvailabilityNote>
-          : co?.payment.mode === 'test' && !!co.testOffers?.length ? <AvailabilityNote><strong>Razorpay Test Mode is available.</strong> Choose a plan to try the full checkout. No real money is collected and no adoption or tree reservation is created.</AvailabilityNote>
-          : open ? <AvailabilityNote><strong>Open for online adoption.</strong> {co!.payment.mode === 'test' && 'Payments currently run in a non-live environment; no real money is collected.'}</AvailabilityNote>
-          : <AvailabilityNote><strong>Online adoption is not open for this tree right now.</strong> You can still explore each plan and its options, then send our team an enquiry. <Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">Ask about this tree</Link></AvailabilityNote>}
+          : co?.payment.mode === 'test' && !!co.testOffers?.length ? <AvailabilityNote><strong>Test checkout is available.</strong> No real money is collected and no adoption is created.</AvailabilityNote>
+          : open ? <AvailabilityNote><strong>Online adoption is available.</strong> Choose a plan to review your total and continue.{co!.payment.mode === 'test' && ' Test mode: no real money is collected.'}</AvailabilityNote>
+          : <AvailabilityNote><strong>Online checkout is not available for this tree yet.</strong> Compare the plans below or <Link href="/contact" className="font-semibold underline underline-offset-4" data-testid="link-register-interest">ask us about this tree</Link>.</AvailabilityNote>}
       </div>
 
       {plansQ.isLoading && all.length === 0 ? <div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-96 rounded-[1.6rem]" />)}</div>
@@ -73,12 +73,13 @@ export function TreeDetailPage() {
               </EmptyState>}
         </div>
         : <div className="mt-8">
-          {forTree.length === 0 && <p className="mb-4 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">No plan is assigned to {tree.name} yet. Each plan below shows the tree it belongs to.</p>}
+          {forTree.length === 0 && <p className="mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">These plans are assigned to other trees. Each card shows which tree you can choose.</p>}
+          {all.length > 1 && <p className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground md:hidden">Swipe to compare plans <ArrowRight className="h-3.5 w-3.5" /></p>}
           <TierGrid count={all.length}>
             {all.map(p => {
               const mine = forTree.includes(p);
               const buyable = mine && open && !!p.offer;
-              const cta = cn('flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-90', buyable ? 'bg-harvest text-ivory' : 'border border-emerald text-emerald');
+              const cta = cn('flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-[transform,background-color] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', buyable ? 'bg-harvest text-ivory hover:bg-harvest/90' : 'border border-emerald bg-card text-emerald hover:bg-secondary');
               const assigned = mine ? [{ id: tree.id, name: tree.name, treeCode: tree.treeCode }] : p.assignedTrees;
               const badge = <div className="rounded-xl bg-secondary/60 px-3 py-2 text-xs" data-testid={`text-assigned-${p.key}`}>
                 <span className="eyebrow text-[10px] text-muted-foreground">{mine ? 'For this tree' : assigned.length ? 'Assigned to' : 'Assignment'}</span>
@@ -86,8 +87,8 @@ export function TreeDetailPage() {
                   : <p className="mt-1 text-muted-foreground">No tree assigned yet</p>}
               </div>;
               const footer = mine
-                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'Explore this plan'}<ArrowRight className="h-4 w-4" /></Link>
-                : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}>Choose with {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
+                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Continue to checkout' : 'Explore this plan'}<ArrowRight className="h-4 w-4" /></Link>
+                : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}><span>Choose tree:</span> {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
                 : <Link href="/contact" className={cta} data-testid={`link-enquire-${p.key}`}>Ask about this plan</Link>;
               return <TierSlot key={p.key}><PlanTier plan={p} badge={badge} footer={footer} /></TierSlot>;
             })}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearch } from 'wouter';
-import { ArrowRight, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
+import { ArrowRight, ChevronRight, MapPin, Search, Sprout, TreeDeciduous } from 'lucide-react';
 import { useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, SPECIES, useSeo } from '@/lib/brand';
-import { EmptyState, ErrorState, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
+import { EmptyState, ErrorState, Reveal, Section, StatusPill } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -25,9 +25,20 @@ export function AdoptPage() {
 
   return (
     <>
-      <PageHero eyebrow="Tree catalogue" title={<>Find your tree. <em className="text-harvest">Follow its story</em>.</>}
-        lede="Explore mango, guava and coconut trees by farm and variety. Each profile shows its details and availability." />
-      <Section className="pt-10">
+      <section className="border-b border-border/60 bg-background">
+        <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 md:px-8 md:pb-6 md:pt-7">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Link href="/" className="transition-colors hover:text-emerald" data-testid="link-catalogue-home">Home</Link>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            <span aria-current="page" className="font-medium text-emerald">Catalogue</span>
+          </nav>
+          <div className="mt-4">
+            <h1 className="font-display text-2xl font-medium leading-tight text-emerald sm:text-3xl" data-testid="text-page-title">Choose your tree</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">Browse by fruit, variety or farm.</p>
+          </div>
+        </div>
+      </section>
+      <Section className="pt-4 md:pt-6">
         <div className="sticky top-[72px] z-20 -mx-5 mb-10 flex flex-col gap-3 bg-background/90 px-5 py-4 backdrop-blur-md md:mx-0 md:flex-row md:items-center md:rounded-full md:border md:border-border md:px-3 md:py-2">
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -53,7 +64,11 @@ export function AdoptPage() {
               <Reveal key={t.id} delay={(i % 3) * 0.06}>
                 <Link href={`/adopt/${t.id}`} className="group block" data-testid={`card-tree-${t.id}`}>
                   <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-secondary">
-                    {(t.images?.[0]?.url ?? t.image) ? <img src={t.images?.[0]?.url ?? t.image} alt={t.images?.[0]?.name ?? t.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /> : (
+                    {(t.images?.[0]?.url ?? t.image) ? <CatalogueTreeImage
+                      src={t.images?.[0]?.url ?? t.image ?? ''}
+                      fallback={SPECIES.find((item) => item.key.toLowerCase() === t.species.toLowerCase())?.image}
+                      alt={t.images?.[0]?.name ?? t.name}
+                    /> : (
                       <div className="flex h-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>
                     )}
                     <div className="absolute left-3 top-3 flex flex-wrap gap-2"><StatusPill status={t.status} className="bg-card/90" /></div>
@@ -85,4 +100,23 @@ export function AdoptPage() {
       </Section>
     </>
   );
+}
+
+function CatalogueTreeImage({ src, fallback, alt }: { src: string; fallback?: string; alt: string }) {
+  const [currentSrc, setCurrentSrc] = useState(src);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return <div className="flex h-full w-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>;
+  }
+
+  return <img
+    src={currentSrc}
+    alt={alt}
+    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+    onError={() => {
+      if (fallback && currentSrc !== fallback) setCurrentSrc(fallback);
+      else setFailed(true);
+    }}
+  />;
 }

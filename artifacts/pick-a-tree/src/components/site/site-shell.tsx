@@ -114,7 +114,9 @@ function Header() {
 }
 
 function Footer() {
+  const [location] = useLocation();
   const { locale } = useSiteLanguage();
+  const isHome = location === '/';
   const cols = [
     { title: 'Adopt', links: [['/adopt', 'Catalogue'], ['/how-it-works', 'How it works'], ['/tree-passport', 'Tree Passport'], ['/nourish', 'Nourish (optional)']] },
     { title: 'Trust', links: [['/farms', 'Farms'], ['/transparency', 'Transparency Centre'], ['/learn', 'Learn agriculture'], ['/faq', 'Questions'], ['/manage/farms', 'Farm owner sign-in']] },
@@ -123,14 +125,16 @@ function Footer() {
   ];
   return (
     <footer className="ring-lines relative overflow-hidden bg-emerald text-ivory">
-      <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 md:px-8">
-        <p className="font-display text-4xl font-light leading-tight md:text-6xl">
-          {locale === 'ta'
-            ? <>உங்கள் மரம். <em className="text-harvest">அதன் மகசூல்.</em><br />இயற்கை நெருக்கம்.</>
-            : <>Your Tree. <em className="text-harvest">Your Harvest.</em><br />Your Nature.</>}
-        </p>
-        <p className="mt-5 max-w-xl text-ivory/70">Reimagining Agriculture. Reconnecting People with Nature. Beginning in the Madurai–Dindigul belt of Tamil Nadu.</p>
-        <div className="mt-14 grid grid-cols-2 gap-8 border-t border-ivory/15 pt-10 md:grid-cols-5">
+      <div className={cn('mx-auto max-w-7xl px-5 pb-10 md:px-8', isHome ? 'pt-16 md:pt-20' : 'pt-9 md:pt-11')}>
+        {isHome && <>
+          <p className="font-display text-4xl font-light leading-tight md:text-6xl">
+            {locale === 'ta'
+              ? <>உங்கள் மரம். <em className="text-harvest">அதன் மகசூல்.</em><br />இயற்கை நெருக்கம்.</>
+              : <>Your Tree. <em className="text-harvest">Your Harvest.</em><br />Your Nature.</>}
+          </p>
+          <p className="mt-5 max-w-xl text-ivory/70">Reimagining Agriculture. Reconnecting People with Nature. Beginning in the Madurai–Dindigul belt of Tamil Nadu.</p>
+        </>}
+        <div className={cn('grid grid-cols-2 gap-8 border-t border-ivory/15 pt-8 md:grid-cols-5', isHome ? 'mt-12 md:pt-10' : 'mt-0')}>
           <div className="col-span-2 md:col-span-1"><Wordmark light /></div>
           {cols.map((c) => (
             <div key={c.title}>
