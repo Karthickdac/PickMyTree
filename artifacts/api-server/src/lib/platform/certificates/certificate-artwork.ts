@@ -234,10 +234,15 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
   ordLines.forEach((l, i) => parts.push(text(refRight, fY + 22 + i * ordSize * 1.2, l, ordSize, { anchor: "end", family: SERIF, fill: MUTED })));
   if (qr) {
     // 132px code inside a 16px light quiet zone (>= 4 modules for typical versions).
-    const size = 132, pad = 16, qx = W - 92 - size - pad, qy = H - 96 - size - pad;
+    const size = 132, pad = 16, qx = W - 92 - size - pad, qy = H - 108 - size - pad;
     parts.push(`<rect x="${qx - pad}" y="${qy - pad}" width="${size + pad * 2}" height="${size + pad * 2}" fill="#ffffff" stroke="${GOLD}" stroke-width="1"/>`);
     parts.push(placeQr(qr, qx, qy, size));
     parts.push(text(qx + size / 2, qy + size + pad + 20, qrLabel.toUpperCase(), 12, { spacing: 3, weight: 600, fill: test ? ALERT : INK, family: SERIF }));
+    if (gift && data.giftRedeemable && data.verificationUrl) {
+      const code = new URL(data.verificationUrl).hash.slice(1).replace(/^code=/, "");
+      (code.match(/.{1,16}/g) ?? [code]).forEach((line, i) =>
+        parts.push(text(qx + size / 2, qy + size + pad + 30 + i * 8, line, 7, { spacing: 0.2, fill: INK, family: "monospace" })));
+    }
   }
   const note = test
     ? (gift

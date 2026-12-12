@@ -20,7 +20,7 @@ function ManualCode({ onSubmit, label, busy }: { onSubmit: (c: string) => void; 
   const submit = (e: FormEvent) => { e.preventDefault(); if (validCode(v)) onSubmit(v.trim()); };
   return <form onSubmit={submit} className="space-y-3" data-testid="form-manual-code">
     <label className="block"><span className="text-sm font-semibold text-emerald">Certificate code</span>
-      <input value={v} onChange={e => setV(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Type the code printed under the QR" className={cn(giftInput, 'mt-2 font-mono')} data-testid="input-code" aria-describedby="code-help" /></label>
+      <input value={v} onChange={e => setV(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Type the redemption code under the QR" className={cn(giftInput, 'mt-2 font-mono')} data-testid="input-code" aria-describedby="code-help" /></label>
     <p id="code-help" className="text-xs text-muted-foreground">Codes are 20 to 250 characters. Spaces at either end are ignored.</p>
     <button type="submit" disabled={!validCode(v) || busy} className={giftBtn} data-testid="button-submit-code">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{label}</button>
   </form>;

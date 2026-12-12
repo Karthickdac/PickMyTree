@@ -10,12 +10,14 @@ function secret() {
   return value;
 }
 export function qrOrigin(testOnly: boolean): string {
-  const raw = process.env.PUBLIC_APP_URL || (testOnly ? process.env.AUTH0_BASE_URL : undefined);
+  const raw = process.env.PUBLIC_APP_URL || process.env.AUTH0_BASE_URL ||
+    (process.env.NODE_ENV !== "production" && process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : undefined);
   try {
     if (!raw) throw new Error();
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/" ||
-      (!testOnly && (url.hostname.endsWith(".replit.dev") || url.hostname === "localhost"))) throw new Error();
+      url.hostname === "localhost" || url.hostname.endsWith(".auth0.com") ||
+      (!testOnly && process.env.NODE_ENV === "production" && url.hostname.endsWith(".replit.dev"))) throw new Error();
     return url.origin;
   } catch { throw new PlatformError(503, "A permanent public website URL must be configured before printing real gift certificates."); }
 }

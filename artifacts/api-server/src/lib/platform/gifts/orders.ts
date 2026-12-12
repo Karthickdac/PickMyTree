@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { db, giftOrders, giftCampaigns, giftCertificates, giftAllocations, auditEvents, type GiftOrderRecord } from "@workspace/db";
 import { GetGiftOrderResponse, ReserveGiftOrderBody } from "@workspace/api-zod";

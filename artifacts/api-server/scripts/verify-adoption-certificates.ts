@@ -6,17 +6,21 @@ import express, { type ErrorRequestHandler } from "express";
 import { eq } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { Resvg } from "@resvg/resvg-js";
-import { db, pool, platformUsers, workflowRecords, adoptionOrders, razorpayTestOrders } from "@workspace/db";
+import { db, pool, platformUsers, workflowRecords, adoptionOrders, razorpayTestOrders, giftCampaigns, giftOrders, giftCertificates } from "@workspace/db";
 import checkout from "../src/routes/adoption-checkout";
 import tests from "../src/routes/razorpay-test-orders";
+import gifts from "../src/routes/tree-gifts";
 import { PlatformError } from "../src/lib/platform/access";
 import { logger } from "../src/lib/logger";
 import { renderCertificateSvg } from "../src/lib/platform/certificates/certificate-artwork";
 import { certificatePreview } from "../src/lib/platform/certificates/certificate-files";
+import { giftUrl, hashGiftCode, makeGiftCode, verificationUrl } from "../src/lib/platform/certificates/qr-codes";
 
 // No gateway calls, sign-in bypasses in the running app or public-schema writes.
 // Paid-state fixtures exist ONLY in this disposable, private schema.
 const schema = `verification_${randomUUID().replaceAll("-", "")}`;
+process.env.PUBLIC_APP_URL = "https://private-certificate-test.invalid";
+process.env.SESSION_SECRET = "private-fixture-secret-32-characters-minimum";
 const admin = await pool.connect();
 const names = await admin.query<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename ~ '^pat_[a-z0-9_]+$'");
 await admin.query(`CREATE SCHEMA "${schema}"`);
@@ -38,7 +42,7 @@ app.use((req, _res, next) => {
   req.log = logger;
   next();
 });
-app.use("/api", checkout, tests);
+app.use("/api", checkout, tests, gifts);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500)
     .json({ error: error instanceof PlatformError ? error.message : "Certificate verification request failed." });
@@ -51,6 +55,11 @@ const base = `http://127.0.0.1:${address.port}/api`;
 async function response(endpoint: string, expected = 200, user = customer) {
   const r = await fetch(base + endpoint, { headers: { "x-private-customer": user } });
   assert.equal(r.status, expected, `Expected ${expected} for ${endpoint}, received ${r.status}`);
+  return r;
+}
+async function post(endpoint: string, body: unknown, expected = 200, user = "") {
+  const r = await fetch(base + endpoint, { method: "POST", headers: { "Content-Type": "application/json", "x-private-customer": user }, body: JSON.stringify(body) });
+  assert.equal(r.status, expected, `Expected ${expected} for ${endpoint}, received ${r.status}: ${await r.clone().text()}`);
   return r;
 }
 try {
@@ -103,6 +112,15 @@ try {
   assert.equal(data.farmName, "Vaigai Orchard"); assert.equal(data.startsAt, issued.toISOString());
   assert.equal(data.endsAt, "2027-11-18T06:00:00.000Z");
   assert.ok(data.id.startsWith("PMT-2026-"));
+  assert.match(data.verificationUrl, /^https:\/\/private-certificate-test\.invalid\/verify#code=v1\./);
+  const verificationCode = new URL(data.verificationUrl).hash.slice("#code=".length).replace(/^code=/, "");
+  const purchaseProof = await (await post("/v1/certificates/verify", { code: verificationCode })).json();
+  assert.equal(purchaseProof.status, "verified");
+  assert.equal(purchaseProof.certificateId, data.id);
+  assert.equal(purchaseProof.treeCode, data.treeCode);
+  assert.equal("adopterName" in purchaseProof, false);
+  assert.equal("phone" in purchaseProof, false);
+  assert.equal(JSON.stringify(purchaseProof).includes("+919000001001"), false);
   await db.update(platformUsers).set({ displayName: "Changed profile" }).where(eq(platformUsers.id, customer));
   await db.update(workflowRecords).set({ title: "Changed live catalogue" }).where(eq(workflowRecords.id, tree));
   assert.deepEqual(await (await response(live)).json(), data);
@@ -142,6 +160,51 @@ try {
   const testPdf = await PDFDocument.load(testPdfBytes);
   assert.ok(testPdf.getSubject()?.includes("TEST CERTIFICATE"));
   console.log("PASS shared certificate artwork, escaped content, long Tamil names, prominent test labels and single-page print-quality PDF downloads");
+
+  const giftCampaignId = randomUUID(), giftOrderId = randomUUID(), giftCertificateId = randomUUID();
+  const token = makeGiftCode();
+  await db.insert(giftCampaigns).values({ id: giftCampaignId, schemeId: agreement.schemeId, title: "Personal harvest gift",
+    occasion: "Anniversary", message: "With warm wishes", allocationMode: "shared-tree", groupTreeId: tree,
+    minQuantity: 1, maxQuantity: 10, redemptionDays: 30, published: 1, version: 1, createdBy: customer });
+  await db.insert(giftOrders).values({
+    id: giftOrderId, campaignId: giftCampaignId, customerId: customer, idempotencyKey: randomUUID(),
+    customerName: "Tree Adopter", verifiedPhone: "+919000001001", quantity: 1, mode: "test", state: "active",
+    totalPaise: 988800, unitFeePaise: 988800, unitTaxPaise: 0, campaignSnapshot: {
+      title: "Personal harvest gift", version: 1, occasion: "Anniversary", message: "With warm wishes",
+      allocationMode: "shared-tree", redemptionDays: 30, farmName: "Vaigai Orchard", groupTreeCode: "PMT-MANGO-001",
+    }, agreement: { ...agreement, fulfilmentMethods: ["pickup"] }, providerOrderId: "order_TestGift",
+    paymentId: "pay_TestGift", expiresAt: new Date(Date.now() + 600000), paidAt: issued,
+    endsAt: new Date(Date.now() + 365 * 86400000), redeemUntil: new Date(Date.now() + 30 * 86400000),
+  });
+  await db.insert(giftCertificates).values({
+    id: giftCertificateId, orderId: giftOrderId, sequence: 1, tokenHash: token.tokenHash,
+    encryptedToken: token.encryptedToken, entitlementSnapshot: { benefit: agreement.benefit,
+      schemeName: agreement.name, allocationMode: "shared-tree", groupTreeCode: "PMT-MANGO-001", farmName: "Vaigai Orchard" },
+  });
+  const redemptionUrl = giftUrl(token.encryptedToken, true);
+  assert.match(redemptionUrl, /^https:\/\/private-certificate-test\.invalid\/redeem#code=/);
+  const inspected = await (await post("/v1/gifts/inspect", { code: token.code })).json();
+  assert.equal(inspected.status, "unclaimed"); assert.equal(inspected.testOnly, true);
+  assert.equal(inspected.allocationMode, "shared-tree"); assert.equal(inspected.groupTreeCode, "PMT-MANGO-001");
+  const claimed = await (await post("/v1/gifts/redeem", { code: token.code, name: "Gift Recipient",
+    fulfilment: "pickup", acceptedTerms: true }, 200, customer)).json();
+  assert.equal(claimed.status, "claimed"); assert.equal(claimed.testOnly, true);
+  assert.equal(claimed.recipientName, "Gift Recipient");
+  assert.equal((await post("/v1/gifts/redeem", { code: token.code, name: "Gift Recipient",
+    fulfilment: "pickup", acceptedTerms: true }, 200, customer)).status, 200, "same-recipient retry is idempotent");
+  await post("/v1/gifts/redeem", { code: token.code, name: "Another Account", fulfilment: "pickup",
+    acceptedTerms: true }, 409, other);
+  const myGifts = await (await response("/v1/me/gifts")).json();
+  assert.equal(myGifts.length, 1); assert.equal(myGifts[0].testOnly, true);
+  assert.equal(JSON.stringify(myGifts).includes("+919000001001"), false);
+  const liveTestQr = await verificationUrl("t", testId, true);
+  assert.match(liveTestQr, /^https:\/\/private-certificate-test\.invalid\/verify#code=v1\./);
+  const testPurchase = await (await post("/v1/certificates/verify", {
+    code: new URL(liveTestQr).hash.slice("#code=".length).replace(/^code=/, ""),
+  })).json();
+  assert.equal(testPurchase.status, "test"); assert.equal(testPurchase.testOnly, true);
+  assert.equal(JSON.stringify(testPurchase).includes("+919000001001"), false);
+  console.log("PASS public QR purchase checks reveal no purchaser contact details; unique gift codes inspect, claim once, support same-account retry and distinguish test entitlements");
   const output = path.resolve("../../generated-artifacts/certificates");
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, "test-adoption-certificate.pdf"), testPdfBytes);

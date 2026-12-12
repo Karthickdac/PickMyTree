@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, giftOrders, giftCertificates, auditEvents, type GiftCertificateRecord, type GiftOrderRecord } from "@workspace/db";
 import { InspectGiftResponse, RedeemGiftBody, RedeemGiftResponse } from "@workspace/api-zod";
 import type { z } from "zod";

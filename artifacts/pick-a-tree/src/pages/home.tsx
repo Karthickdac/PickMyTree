@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'wouter';
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Gift, MapPin, Package, Route, Scale, Tractor, TreeDeciduous, Truck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Route, Scale, Tractor, TreeDeciduous, Truck } from 'lucide-react';
 import { useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
@@ -22,7 +22,7 @@ function Hero() {
   return (
     <section ref={ref} className="relative min-h-[calc(100dvh-72px)] overflow-hidden bg-emerald">
       <motion.div style={{ y: reducedMotion ? 0 : y }} className="absolute inset-0">
-        <img src={IMAGES.heroOrchard} alt="Mango orchard imagery at golden hour" className={`${reducedMotion ? '' : 'animate-slowzoom '}h-full w-full object-cover`} />
+        <img src={IMAGES.heroOrchard} alt="Illustrative orchard landscape at golden hour" className={`${reducedMotion ? '' : 'animate-slowzoom '}h-full w-full object-cover`} fetchPriority="high" decoding="async" />
         <div className="absolute inset-0 bg-gradient-to-b from-[hsl(160_62%_8%/0.65)] via-[hsl(160_62%_10%/0.48)] to-[hsl(160_62%_9%/0.94)]" />
         <div className="absolute -right-32 -top-32 h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,hsl(38_95%_70%/0.35),transparent_65%)]" />
       </motion.div>
@@ -261,6 +261,101 @@ function HarvestChoices() {
   );
 }
 
+function WhatComesWithIt() {
+  const reducedMotion = useReducedMotion();
+  const trees = useListPublicTrees({});
+  const featuredTree = trees.data?.find((tree) => {
+    const image = tree.images?.[0];
+    return Boolean((image?.url ?? tree.image) && !image?.isIllustrative);
+  });
+  const featuredImage = featuredTree?.images?.[0]?.url ?? featuredTree?.image;
+  const isRealTreeImage = Boolean(featuredImage);
+
+  return (
+    <section className="topo-bg overflow-hidden border-y border-border/60">
+      <Section className="py-20 md:py-28">
+        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+          <Reveal className="lg:col-span-5">
+            <div className="relative">
+              {trees.isLoading ? (
+                <Skeleton className="aspect-[4/5] rounded-[2rem]" />
+              ) : trees.isError || !featuredImage ? (
+                <IllustrativeImage src={IMAGES.harvestHands} alt="Illustrative harvest basket imagery" className="aspect-[4/5] rounded-[2rem] shadow-xl" />
+              ) : (
+                <figure className="group relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-secondary shadow-xl">
+                  <img src={featuredImage} alt={`${featuredTree?.name ?? 'Listed tree'} at ${featuredTree?.farmName ?? 'its farm'}`} className={`h-full w-full object-cover ${reducedMotion ? '' : 'transition-transform duration-1000 group-hover:scale-[1.04]'}`} loading="lazy" decoding="async" />
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[hsl(160_62%_8%/0.9)] to-transparent px-6 pb-6 pt-20 text-ivory">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-ivory/15 px-3 py-1.5 text-xs backdrop-blur">
+                      <MapPin className="h-3.5 w-3.5 text-harvest" />
+                      {featuredTree?.treeCode} · {featuredTree?.farmName}
+                    </span>
+                    <p className="mt-3 font-display text-3xl">{featuredTree?.name}</p>
+                    <p className="mt-1 text-sm text-ivory/75">{featuredTree?.variety} {featuredTree?.species}</p>
+                  </figcaption>
+                </figure>
+              )}
+              {isRealTreeImage && (
+                <div className="absolute -bottom-5 -right-4 hidden rotate-2 rounded-2xl border border-border bg-card px-5 py-4 shadow-lg sm:block">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-leaf">A listed tree</p>
+                  <p className="mt-1 font-display text-xl text-emerald">Name, farm, season.</p>
+                </div>
+              )}
+            </div>
+          </Reveal>
+          <div className="lg:col-span-7">
+            <Reveal>
+              <Eyebrow>Clear before you choose</Eyebrow>
+              <h2 className="mt-4 max-w-2xl text-4xl font-light leading-tight text-emerald md:text-6xl">The details belong to the tree, not the fine print.</h2>
+              <p className="mt-5 max-w-2xl text-muted-foreground md:text-lg">Open a listed tree to compare the plans currently offered for it. Each plan sets out its harvest quantity or yield basis, fulfilment and applicable terms.</p>
+            </Reveal>
+            <div className="mt-9 divide-y divide-border border-y border-border">
+              <Reveal delay={0.08}>
+                <div className="flex gap-5 py-6">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary text-emerald"><Scale className="h-5 w-5" /></span>
+                  <div>
+                    <h3 className="font-display text-2xl text-emerald">Compare the plan, tree by tree</h3>
+                    <p className="mt-1 leading-relaxed text-muted-foreground">Review each available option’s harvest basis, delivery or collection details, and shortfall terms before deciding.</p>
+                  </div>
+                </div>
+              </Reveal>
+              <Reveal delay={0.14}>
+                <div className="flex gap-5 py-6">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary text-emerald"><BadgeCheck className="h-5 w-5" /></span>
+                  <div>
+                    <h3 className="font-display text-2xl text-emerald">Order checked at checkout</h3>
+                    <p className="mt-1 leading-relaxed text-muted-foreground">The server verifies the submitted order against current details before it is confirmed. An adoption certificate is available for the tree you adopt.</p>
+                  </div>
+                </div>
+              </Reveal>
+              <Reveal delay={0.2}>
+                <div className="flex gap-5 py-6">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary text-emerald"><Gift className="h-5 w-5" /></span>
+                  <div>
+                    <h3 className="font-display text-2xl text-emerald">A gift can share a tree</h3>
+                    <p className="mt-1 leading-relaxed text-muted-foreground">Choose a yield-based gift or a shared-tree entitlement. Each recipient gets an individual QR for their gift; a shared gift is not exclusive ownership of the tree.</p>
+                  </div>
+                </div>
+              </Reveal>
+            </div>
+            <Reveal delay={0.24}>
+              <div className="mt-7 flex flex-col gap-4 rounded-2xl bg-emerald p-5 text-ivory sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ivory/10 text-harvest"><QrCode className="h-6 w-6" /></span>
+                  <div>
+                    <p className="font-display text-xl">Make it a thoughtful gift</p>
+                    <p className="text-sm text-ivory/70">Yield-based or shared-tree options</p>
+                  </div>
+                </div>
+                <Link href="/gift" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-harvest px-5 py-3 text-sm font-semibold text-ivory transition-transform hover:-translate-y-0.5" data-testid="link-feature-gift">Explore gifting <ArrowRight className="h-4 w-4" /></Link>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </Section>
+    </section>
+  );
+}
+
 function Journey() {
   const steps = [
     { n: '01', t: 'Choose', d: 'Browse trees by species and farm. Open a tree to read its plans and full terms.' },
@@ -341,6 +436,7 @@ export default function HomePage() {
       <LiveCatalogue />
       <Species />
       <HarvestChoices />
+      <WhatComesWithIt />
       <Journey />
       <Region />
       <FinalCta />

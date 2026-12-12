@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, giftCampaigns, workflowRecords, type GiftCampaignRecord } from "@workspace/db";
 import { CreateManagedSchemeBody, CreateGiftCampaignBody, GetGiftCatalogueResponse } from "@workspace/api-zod";
 import type { z } from "zod";
-import { actor, isAdmin, requireMfa, PlatformError, type Actor } from "../access";
+import { isAdmin, requireMfa, PlatformError, type Actor } from "../access";
 import { capacityUsed, offerFromApproval, treeOffers, type Reader } from "../adoption-eligibility";
 import { testOffersForTree } from "../razorpay-test-orders";
 import { paymentAvailability } from "../razorpay";
