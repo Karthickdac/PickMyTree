@@ -6,6 +6,7 @@ import { ArrowUpRight, ChevronDown, Menu, Tractor, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
+import { LanguageToggle } from '@/components/site/language';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -30,7 +31,7 @@ export function Wordmark({ light = false }: { light?: boolean }) {
       <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-9 w-9" />
       <span className={cn('flex flex-col leading-none', light ? 'text-ivory' : 'text-emerald')}>
         <span className="font-display text-[1.15rem] font-semibold tracking-[0.04em]">Pick My Tree</span>
-        <span className="mt-1 font-mono text-[9px] tracking-[0.28em] opacity-70">ADOPT • GROW • HARVEST</span>
+        <span className="mt-1 hidden font-mono text-[9px] tracking-[0.28em] opacity-70 sm:inline">ADOPT • GROW • HARVEST</span>
       </span>
     </span>
   );
@@ -75,6 +76,7 @@ function Header() {
           </DropdownMenu>
         </nav>
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           {me && canManageFarms(me.roles) && <Link href="/manage/farms" className="hidden items-center gap-1.5 rounded-full border-2 border-harvest bg-card px-4 py-2 text-sm font-semibold text-emerald shadow-sm md:inline-flex" data-testid="link-manage-farms"><Tractor className="h-4 w-4 text-harvest" />Manage farms</Link>}
           {me ? (
             <Link href="/portal" className="hidden items-center gap-1.5 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory sm:inline-flex" data-testid="link-portal">My portal <ArrowUpRight className="h-4 w-4" /></Link>

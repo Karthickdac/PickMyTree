@@ -7,6 +7,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { SiteShell } from '@/components/site/site-shell';
+import { PublicLanguageArea, SiteLanguageProvider } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 import NotFound from '@/pages/not-found';
 import HomePage from '@/pages/home';
@@ -55,7 +56,7 @@ function RequireSession({ children }: { children: ReactNode }) {
 }
 
 function Public({ children }: { children: ReactNode }) {
-  return <SiteShell>{children}</SiteShell>;
+  return <PublicLanguageArea><SiteShell>{children}</SiteShell></PublicLanguageArea>;
 }
 
 function Router() {
@@ -82,8 +83,8 @@ function Router() {
         <Route path="/contact"><Public><ContactPage /></Public></Route>
         <Route path="/privacy"><Public><LegalPage kind="privacy" /></Public></Route>
         <Route path="/terms"><Public><LegalPage kind="terms" /></Public></Route>
-        <Route path="/sign-in/*?" component={SignInPage} />
-        <Route path="/sign-up/*?" component={SignInPage} />
+        <Route path="/sign-in/*?"><PublicLanguageArea><SignInPage /></PublicLanguageArea></Route>
+        <Route path="/sign-up/*?"><PublicLanguageArea><SignInPage /></PublicLanguageArea></Route>
         <Route path="/portal"><RequireSession><PortalPage /></RequireSession></Route>
         <Route path="/portal/trees/:id"><RequireSession><PrivatePassportPage /></RequireSession></Route>
         <Route path="/portal/:section"><RequireSession><PortalPage /></RequireSession></Route>
@@ -120,7 +121,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={basePath}>
-          <Router />
+          <SiteLanguageProvider><Router /></SiteLanguageProvider>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

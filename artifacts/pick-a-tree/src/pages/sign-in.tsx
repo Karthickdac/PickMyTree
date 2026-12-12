@@ -3,6 +3,7 @@ import { ArrowLeft, Smartphone } from 'lucide-react';
 import { IMAGES, useSeo } from '@/lib/brand';
 import { IllustrativeImage } from '@/components/site/bits';
 import { Wordmark } from '@/components/site/site-shell';
+import { LanguageToggle } from '@/components/site/language';
 import { useGetPhoneAuthConfig, useGetMe } from '@workspace/api-client-react';
 
 export default function SignInPage() {
@@ -26,7 +27,10 @@ export default function SignInPage() {
       <div className="topo-bg flex flex-col px-6 py-8 md:px-14">
         <div className="flex items-center justify-between">
           <Link href="/" data-testid="link-signin-home"><Wordmark /></Link>
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-emerald" data-testid="link-signin-back"><ArrowLeft className="h-4 w-4" />Home</Link>
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
+            <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-emerald" data-testid="link-signin-back"><ArrowLeft className="h-4 w-4" />Home</Link>
+          </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-md py-12">
           <p className="eyebrow text-harvest">Pick My Tree</p>
