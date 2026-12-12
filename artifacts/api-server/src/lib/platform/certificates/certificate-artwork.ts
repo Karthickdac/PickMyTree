@@ -78,7 +78,7 @@ type ArtData = CertificateData & {
 function placeQr(markup: string, x: number, y: number, size: number): string {
   const body = markup.replace(/^\s*<\?xml[^>]*\?>\s*/i, "").replace(/<!DOCTYPE[^>]*>\s*/i, "");
   return body.replace(/<svg\b([^>]*)>/i, (_m, attrs: string) =>
-    `<svg${attrs.replace(/\s(?:x|y|width|height|preserveAspectRatio)="[^"]*"/gi, "")} x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges">`);
+    `<svg${attrs.replace(/\s(?:x|y|width|height|preserveAspectRatio|shape-rendering)="[^"]*"/gi, "")} x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges">`);
 }
 
 export function renderCertificateSvg(input: CertificateData, qrMarkup?: string): string {
@@ -226,7 +226,7 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
   const idLines = wrapAll(data.id, idSize, 400, true);
   parts.push(text(256, fY, gift ? "CERTIFICATE NUMBER" : "CERTIFICATE ID", 12, { anchor: "start", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
   idLines.forEach((l, i) => parts.push(text(256, fY + 22 + i * idSize * 1.2, l, idSize, { anchor: "start", spacing: 0.6, weight: 600, family: SERIF })));
-  const refRight = qr ? W - 236 : W - 150;
+  const refRight = qr ? W - 430 : W - 150;
   const refW = qr ? 300 : 360;
   const ordSize = Math.max(10, fit(data.orderId, 14, refW, 10, 0.02));
   const ordLines = wrapAll(data.orderId, ordSize, refW, true);

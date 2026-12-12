@@ -92,3 +92,9 @@ Bulk wedding return gifts provide scheme-based yield entitlements or membership 
 **Why:** The user clarified: "for the bulk wedding return gifts ,we wont be able to allocate a individual tree,instead we'll allocate the yields to customer as per the plan or will group the users for particular tree". This supersedes the earlier preassigned-individual-tree choice.
 
 **How to apply:** Let staff configure yield-pool or shared-tree gifting against the scheme's benefits. Each certificate needs its own single-use redemption QR, but claiming it must not falsely create an exclusive tree adoption.
+
+Gift campaigns cover individual, wedding, corporate and other occasions; do not make the gifting model wedding-only.
+
+**Why:** The user clarified: "not only wedding gifts, corporate gifts,individual gifts etc".
+
+**How to apply:** Support quantity one through bulk batches where the scheme allows. Let the purchaser customise the occasion and message while keeping all recipient entitlements tied to the configured scheme.

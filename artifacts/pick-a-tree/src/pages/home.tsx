@@ -356,6 +356,86 @@ function WhatComesWithIt() {
   );
 }
 
+function GiftStory() {
+  const reducedMotion = useReducedMotion();
+  const imageMotion = reducedMotion ? '' : 'transition-transform duration-700 group-hover:scale-[1.025]';
+
+  return (
+    <section id="gift-story" className="overflow-hidden bg-emerald text-ivory">
+      <Section className="py-20 md:py-28">
+        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+          <Reveal className="md:col-span-8">
+            <Eyebrow className="text-harvest">A gift with a story</Eyebrow>
+            <h2 className="mt-4 max-w-3xl text-4xl font-light leading-tight md:text-6xl">A little piece of the orchard, shared with someone you love.</h2>
+          </Reveal>
+          <Reveal delay={0.12} className="md:col-span-4">
+            <p className="text-ivory/75">Give a tree story to follow, and a harvest shaped by the plan you choose.</p>
+            <Link href="/gift" className="mt-5 inline-flex items-center gap-2 rounded-full border border-ivory/35 px-5 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-ivory/10" data-testid="link-gift-story">Explore tree gifts <ArrowRight className="h-4 w-4" /></Link>
+          </Reveal>
+        </div>
+        <div className="mt-10 grid gap-5 lg:grid-cols-12">
+          <Reveal className="lg:col-span-7">
+            <figure className="group overflow-hidden rounded-[1.75rem] border border-ivory/15 bg-ivory/5">
+              <div className="relative aspect-video overflow-hidden">
+                <img
+                  src="/images/brand/family-gift-delivery.jpeg"
+                  alt="Brand-story image depicting a family receiving a Pick My Tree gift box."
+                  className={`h-full w-full object-cover ${imageMotion}`}
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(min-width: 1024px) 58vw, 100vw"
+                />
+                <span className="absolute left-4 top-4 rounded-full bg-emerald/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ivory backdrop-blur">Brand story imagery</span>
+              </div>
+              <figcaption className="px-5 py-4 text-sm text-ivory/75">A family receiving a Pick My Tree gift box.</figcaption>
+            </figure>
+          </Reveal>
+          <Reveal delay={0.12} className="lg:col-span-5 lg:pt-14">
+            <figure className="group overflow-hidden rounded-[1.75rem] border border-ivory/15 bg-ivory/5">
+              <div className="relative aspect-video overflow-hidden">
+                <img
+                  src="/images/brand/family-harvest-gift.jpeg"
+                  alt="Brand-story image depicting a family sharing a Pick My Tree gift box."
+                  className={`h-full w-full object-cover ${imageMotion}`}
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(min-width: 1024px) 42vw, 100vw"
+                />
+                <span className="absolute left-4 top-4 rounded-full bg-emerald/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ivory backdrop-blur">Brand story imagery</span>
+              </div>
+              <figcaption className="px-5 py-4 text-sm text-ivory/75">A family sharing a Pick My Tree gift box.</figcaption>
+            </figure>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-ivory/55">Campaign imagery, not customer or farm-inventory documentation.</p>
+          </Reveal>
+        </div>
+        <div className="mt-10 grid gap-6 border-t border-ivory/15 pt-10 lg:grid-cols-12 lg:items-center">
+          <Reveal className="lg:col-span-7">
+            <figure className="overflow-hidden rounded-[1.75rem] border border-ivory/15 bg-ivory/5">
+              <video
+                className="aspect-video w-full object-cover"
+                controls
+                playsInline
+                preload="none"
+                poster="/media/orchard-story-poster.jpg"
+                aria-label="Play Pick My Tree promotional orchard footage."
+              >
+                <source src="/media/orchard-story.mp4" type="video/mp4" />
+                Your browser does not support this video.
+              </video>
+              <figcaption className="px-5 py-4 text-sm text-ivory/75">A short orchard story. Play when you are ready.</figcaption>
+            </figure>
+          </Reveal>
+          <Reveal delay={0.12} className="lg:col-span-5">
+            <Eyebrow className="text-harvest">In motion</Eyebrow>
+            <h3 className="mt-3 max-w-md font-display text-3xl font-light leading-tight md:text-4xl">A closer look at the orchard story.</h3>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-ivory/65">This is promotional brand footage, not a record of a specific farm, customer or harvest.</p>
+          </Reveal>
+        </div>
+      </Section>
+    </section>
+  );
+}
+
 function Journey() {
   const steps = [
     { n: '01', t: 'Choose', d: 'Browse trees by species and farm. Open a tree to read its plans and full terms.' },
@@ -437,6 +517,7 @@ export default function HomePage() {
       <Species />
       <HarvestChoices />
       <WhatComesWithIt />
+      <GiftStory />
       <Journey />
       <Region />
       <FinalCta />

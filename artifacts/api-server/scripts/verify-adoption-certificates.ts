@@ -183,6 +183,19 @@ try {
   });
   const redemptionUrl = giftUrl(token.encryptedToken, true);
   assert.match(redemptionUrl, /^https:\/\/private-certificate-test\.invalid\/redeem#code=/);
+  const giftPdfResponse = await response(`/v1/gift-orders/${giftOrderId}/certificates.pdf?from=1&count=1`);
+  assert.equal(giftPdfResponse.headers.get("content-type")?.includes("application/pdf"), true);
+  const giftPdf = await PDFDocument.load(Buffer.from(await giftPdfResponse.arrayBuffer()));
+  assert.equal(giftPdf.getPageCount(), 1);
+  assert.ok(giftPdf.getTitle()?.includes("GIFT"));
+  assert.ok(giftPdf.getSubject()?.includes("TEST CERTIFICATE"));
+  const giftVerification = await verificationUrl("g", giftCertificateId, true);
+  const giftProof = await (await post("/v1/certificates/verify", {
+    code: new URL(giftVerification).hash.slice("#code=".length).replace(/^code=/, ""),
+  })).json();
+  assert.equal(giftProof.kind, "shared-tree-gift");
+  assert.equal(giftProof.status, "test"); assert.equal(giftProof.testOnly, true);
+  assert.equal("recipientName" in giftProof, false); assert.equal("paymentId" in giftProof, false);
   const inspected = await (await post("/v1/gifts/inspect", { code: token.code })).json();
   assert.equal(inspected.status, "unclaimed"); assert.equal(inspected.testOnly, true);
   assert.equal(inspected.allocationMode, "shared-tree"); assert.equal(inspected.groupTreeCode, "PMT-MANGO-001");
@@ -197,10 +210,8 @@ try {
   const myGifts = await (await response("/v1/me/gifts")).json();
   assert.equal(myGifts.length, 1); assert.equal(myGifts[0].testOnly, true);
   assert.equal(JSON.stringify(myGifts).includes("+919000001001"), false);
-  const liveTestQr = await verificationUrl("t", testId, true);
-  assert.match(liveTestQr, /^https:\/\/private-certificate-test\.invalid\/verify#code=v1\./);
   const testPurchase = await (await post("/v1/certificates/verify", {
-    code: new URL(liveTestQr).hash.slice("#code=".length).replace(/^code=/, ""),
+    code: new URL(testData.verificationUrl).hash.slice("#code=".length).replace(/^code=/, ""),
   })).json();
   assert.equal(testPurchase.status, "test"); assert.equal(testPurchase.testOnly, true);
   assert.equal(JSON.stringify(testPurchase).includes("+919000001001"), false);

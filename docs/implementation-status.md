@@ -8,6 +8,9 @@ refer to `.local/tasks/pick-a-tree-full-platform.md` and the supplied requiremen
 ## Working screens and persistent behavior
 
 - Public website, searchable tree catalogue and compact tree details.
+- Homepage story section with user-provided gift imagery and an optimized,
+  play-on-demand orchard clip; assets are labelled as campaign visuals, not
+  customer testimonials or specific-farm proof.
 - Editable farm/tree catalogue with scoped permissions, version conflicts,
   archive/restore and real persistent App Storage photo uploads.
 - Full scheme configuration, revision history, publish/unpublish, assigned-tree
@@ -19,9 +22,14 @@ refer to `.local/tasks/pick-a-tree-full-platform.md` and the supplied requiremen
   verification, signed raw-body webhooks and pending-payment reconciliation.
 - Own orders, payment recovery/status and printable agreement/receipt.
 - Private tree-adoption certificates after verified payment, with saved purchaser,
-  tree and scheme facts, stable certificate numbers, illustrated previews and
-  A4 landscape PDF downloads. Test certificates are visibly marked and never
-  claim an actual adoption.
+  tree and scheme facts, private purchase-verification QRs, stable certificate
+  numbers, illustrated previews and A4 landscape PDF downloads. Test certificates
+  are visibly marked and never claim an actual adoption.
+- Personal, wedding, corporate and other occasion gifts built on existing
+  configured schemes: yield-pool or shared-tree allocations, server-priced
+  prepaid batches, private one-use recipient QR codes, mobile-OTP redemption,
+  account entitlements, printable PDF ranges and purchaser redemption status.
+  Gifts do not create exclusive adoptions for guests or charge recipients.
 - Own activated adoption Passport, compact tree imagery, masked location,
   current inspection status, immutable accepted agreement and recorded history.
 - Support conversations, internal staff notes, assignee validation, optimistic
@@ -55,7 +63,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C10 Products/batches | Product and batch draft editors | Basic fields/date validation | Suppliers, normalized stock/movement/recall ledger, expiry/approved-use checks during actual application, safe traceable batch consumption |
 | C11 Harvest capture | Harvest-observation drafts | Basic gross/reject/retention validation; not usable as verified allocation ledger | Constrained measured lots, calibration/method/grade/loss records, independent verification, append-only corrections and reconciled totals |
 | C12 Entitlement/fulfilment | Customer harvest empty state, accepted scheme snapshots | No invented yield, dispatch, delivery or sale proceeds | Purchased-version allocation engine, multi-window balances, packing/chain of custody, tracking/acceptance, remedies, realised-sale evidence/costs and settlement ledger |
-| C13 Personal/corporate gifting | Public gifting/enquiry pages, real staff enquiry follow-up | Persisted enquiries without false confirmations | Quotes/tiers, proofs, personalization, bulk recipients, payment/order/allocation, certificates/codes, scheduled dispatch and private redemption |
+| C13 Personal/corporate gifting | `/gift`, `/manage/gifts`, `/gift-orders`, `/redeem`, `/verify`, `/portal/gifts`; `tree-gifts.ts` | Existing scheme-version price/terms, test/live separation, backed yield capacity, own-batch access, unique encrypted one-use claim tokens, locked/idempotent redemption, no recipient payment/contact exposure | Business approval for live gifting, real public deployment URL, provider-paid bulk acceptance; quotation/tiered discounts, artwork approval/branding, bulk guest import/scheduled dispatch and harvest fulfilment source workflows |
 | C14 Experiences | Visit enquiries only | No unapproved visit availability is advertised | Approved offers, capacity/availability, safety/accessibility/consent, paid/free booking, weather cancellation/refunds and fulfilment |
 | C15 Notifications/localization | `/portal/notifications`, localized event DTOs, profile language/preferences | Transactional deduplicated in-app events, own read markers, Tamil rendering; no unconfigured SMS/WhatsApp send claims | Editable versioned templates, complete event coverage, full Tamil UI/content, durable external delivery outbox/retry/operator controls and approved providers |
 | C16 Support/privacy | `/portal/support`, `/workspace/support`, profile privacy requests; `customer-service.ts` | Own/queue separation, private internal notes, idempotent replies, real first-response times, targets/escalation, owners, resolution/reopen/rating | Private attachments, full customer-visible event history, policy-configurable targets/business hours, approved financial remedies, actual access/export/deletion/retention fulfilment and grievance process |
@@ -98,10 +106,12 @@ Software gaps and external dependencies are deliberately distinguished.
   webhook replay, no adoption/approval side effects and rejection with live keys.
   The component checks additionally covered automatic payment handoff, duplicate
   clicks, dismissal, same-order retry, decline, confirmation and reopening.
-- `verify-adoption-certificates.ts`: three private-schema groups covered
+- `verify-adoption-certificates.ts`: private-schema checks cover
   purchaser-only access, unpaid/review states, stable IDs and saved purchase
   details, test/legacy-test markings, escaped SVG, long Tamil names and single-page
-  PDF output. No gateway calls, public catalogue changes or real certificates.
+  PDF output; public QR verification without personal/payment data; gift batch PDF
+  issuance, test status, safe entitlements, redemption/retry/duplicate-claim
+  controls. No gateway calls, public catalogue changes or real certificates.
   The isolated component checks covered automatic success-screen presentation,
   PDF download, double-click prevention, preview retry and download/metadata
   recovery without changing the payment confirmation.
