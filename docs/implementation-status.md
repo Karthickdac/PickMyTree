@@ -52,7 +52,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | ID / requirements | Screen and API evidence | Persistent rules / checks | Remaining software and acceptance |
 |---|---|---|---|
 | C01 Public website | `/`, `/adopt`, `/adopt/:id`, `/farms`, information/gift/contact/learning pages; `platform-public.ts` | Public listings, real enquiry persistence, no fabricated adoption availability | Farm detail, complete CMS/banner/FAQ/translation publication; SEO and accessibility acceptance; genuine operational content |
-| C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, sign-in number cannot be rewritten through profile | Complete profile/address book, critical-account-change/recovery and privacy fulfilment; actual signed-in/mobile acceptance |
+| C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, saved delivery address book with one default, checkout prefill, sign-in number cannot be rewritten through profile | Critical-account-change/recovery and privacy fulfilment; actual signed-in/mobile acceptance |
 | C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review | Physical QR, identity audits, boundary/zone mapping, approved replacement/reassignment, private authority uploads and scoped team workflows; real inspections |
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
 | C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
@@ -87,6 +87,9 @@ Software gaps and external dependencies are deliberately distinguished.
   payment metadata, Tamil content, test-mode labeling metadata and multi-page
   output for long saved terms. The private endpoint still requires the owner's
   authenticated session and a verified active order.
+- `verify-profile-addresses.ts`: checks normalized saved-address records, the
+  exactly-one-default rule, unique identifiers, length limits and the ten-address
+  cap. It does not replace signed-in browser acceptance.
 - `verify-customer-service.ts`: seven groups in a disposable private schema:
   case idempotency/access, conversations/internal notes/MFA, triage/reopening/
   escalation, notifications/Tamil/verified phone, grants/revocation/audit,

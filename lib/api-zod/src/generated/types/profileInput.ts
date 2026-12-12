@@ -6,14 +6,17 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ProfileInputLanguage } from './profileInputLanguage';
+import type { SavedAddress } from './savedAddress';
 
 export interface ProfileInput {
   /** @maxLength 120 */
   displayName?: string;
   /** @maxLength 30 */
   phone?: string;
-  /** @maxLength 1000 */
+  /** @maxLength 2000 */
   address?: string;
+  /** @maxItems 10 */
+  addresses?: SavedAddress[];
   language?: ProfileInputLanguage;
   emailNotifications?: boolean;
   smsNotifications?: boolean;

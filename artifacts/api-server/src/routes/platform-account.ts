@@ -7,6 +7,7 @@ import { phoneAuthConfigured } from "../middlewares/auth0";
 import { orderDTO } from "../lib/platform/adoption-orders";
 import { PlatformError } from "../lib/platform/access";
 import { notificationDTO } from "../lib/platform/notifications";
+import { normalizeAddressBook } from "../lib/platform/profile-addresses";
 const router: IRouter = Router();
 router.get("/v1/auth/config", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -24,7 +25,13 @@ router.patch("/v1/me/profile", identify, async (req, res): Promise<void> => {
   const a = actor(req), input = UpdateProfileBody.parse(req.body);
   const verifiedPhone = req.patSession!.mobileIdentity!.phone;
   if (input.phone !== undefined && input.phone !== verifiedPhone) throw new PlatformError(400, "Your sign-in number is verified. Sign in with a new verified number to change identity; a profile edit cannot change it.");
-  const profile = { ...a.profile, ...input, phone: verifiedPhone };
+  let profile: Record<string, unknown>;
+  if (input.addresses !== undefined) {
+    const addressBook = normalizeAddressBook(input.addresses);
+    if (!addressBook.ok) throw new PlatformError(400, addressBook.error);
+    const { addresses: _addresses, ...profileInput } = input;
+    profile = { ...a.profile, ...profileInput, addresses: addressBook.addresses, address: addressBook.defaultAddress, phone: verifiedPhone };
+  } else profile = { ...a.profile, ...input, phone: verifiedPhone };
   const name = input.displayName?.trim() || a.displayName;
   await db.transaction(async tx => {
     await tx.update(platformUsers).set({ displayName: name, profile, updatedAt: new Date() }).where(eq(platformUsers.id, a.id));

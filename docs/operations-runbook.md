@@ -15,6 +15,9 @@ The full remaining-work register is `docs/implementation-status.md`.
 - User roles and scope: `/manage/access`. Users must complete verified mobile
   sign-in before they can receive a grant. The screen never provisions passwords.
 - Operational metrics and aggregate CSV: `/manage/reports`.
+- Customers manage up to ten saved delivery addresses at `/portal/profile`.
+  Exactly one saved address can be the default; checkout pre-fills from it.
+  The verified sign-in number remains read-only in profile editing.
 
 Staff writes and report exports require real recent Auth0 MFA, not merely
 another primary SMS login. `/api/auth/step-up` initiates the second-factor

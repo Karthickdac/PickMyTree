@@ -1446,6 +1446,26 @@ export interface EnquiryInput {
   consent: boolean;
 }
 
+export interface SavedAddress {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  recipient: string;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  address: string;
+  isDefault: boolean;
+}
+
 export type ProfileInputLanguage = typeof ProfileInputLanguage[keyof typeof ProfileInputLanguage];
 
 
@@ -1459,8 +1479,10 @@ export interface ProfileInput {
   displayName?: string;
   /** @maxLength 30 */
   phone?: string;
-  /** @maxLength 1000 */
+  /** @maxLength 2000 */
   address?: string;
+  /** @maxItems 10 */
+  addresses?: SavedAddress[];
   language?: ProfileInputLanguage;
   emailNotifications?: boolean;
   smsNotifications?: boolean;

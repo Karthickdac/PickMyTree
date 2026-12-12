@@ -151,11 +151,25 @@ function Profile() {
   useEffect(() => {
     if (me && init.current !== me.id) {
       init.current = me.id;
-      setForm({ displayName: me.profile.displayName ?? me.displayName, phone: me.profile.phone ?? '', address: me.profile.address ?? '', language: me.profile.language ?? 'en',
+      const addresses = me.profile.addresses ?? (me.profile.address ? [{
+        id: crypto.randomUUID(), label: 'Home', recipient: me.profile.displayName ?? me.displayName,
+        address: me.profile.address, isDefault: true,
+      }] : []);
+      setForm({ displayName: me.profile.displayName ?? me.displayName, phone: me.profile.phone ?? '', address: me.profile.address ?? '', addresses, language: me.profile.language ?? 'en',
         emailNotifications: me.profile.emailNotifications ?? false, smsNotifications: me.profile.smsNotifications ?? false, whatsappNotifications: me.profile.whatsappNotifications ?? false });
     }
   }, [me]);
-  const save = () => update.mutate({ data: form }, {
+  const addresses = form.addresses ?? [];
+  const save = () => {
+    if (addresses.some(a => !a.label.trim() || a.recipient.trim().length < 2 || a.address.trim().length < 10)) {
+      toast({ title: 'Complete each saved address', variant: 'destructive' });
+      return;
+    }
+    if (addresses.length > 0 && addresses.filter(a => a.isDefault).length !== 1) {
+      toast({ title: 'Choose one default address', variant: 'destructive' });
+      return;
+    }
+    update.mutate({ data: form }, {
     onSuccess: (u) => {
       qc.setQueryData(getGetMeQueryKey(), u);
       qc.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
@@ -163,7 +177,19 @@ function Profile() {
       toast({ title: 'Profile saved' });
     },
     onError: (e) => toast({ title: 'Could not save', description: errorMessage(e), variant: 'destructive' }),
-  });
+    });
+  };
+  const patchAddress = (id: string, updateAddress: Partial<NonNullable<ProfileInput['addresses']>[number]>) => {
+    setForm({ ...form, addresses: addresses.map(a => a.id === id ? { ...a, ...updateAddress } : a) });
+  };
+  const addAddress = () => setForm({ ...form, addresses: [...addresses, {
+    id: crypto.randomUUID(), label: '', recipient: form.displayName ?? '', address: '', isDefault: addresses.length === 0,
+  }] });
+  const removeAddress = (id: string) => {
+    const remaining = addresses.filter(a => a.id !== id);
+    if (addresses.find(a => a.id === id)?.isDefault && remaining.length) remaining[0] = { ...remaining[0]!, isDefault: true };
+    setForm({ ...form, addresses: remaining });
+  };
   if (isError) return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
   if (isLoading) return <Skeleton className="h-96" />;
   const toggles: [keyof ProfileInput, string][] = [['emailNotifications', 'Email updates'], ['smsNotifications', 'SMS updates'], ['whatsappNotifications', 'WhatsApp updates']];
@@ -174,7 +200,25 @@ function Profile() {
         <div className="space-y-5 rounded-[1.5rem] border border-border bg-card p-6 lg:col-span-3">
           <div className="space-y-1.5"><Label htmlFor="p-name">Display name</Label><Input id="p-name" value={form.displayName ?? ''} onChange={(e) => setForm({ ...form, displayName: e.target.value })} data-testid="input-display-name" /></div>
           <div className="space-y-1.5"><Label htmlFor="p-phone">Verified mobile</Label><Input id="p-phone" value={form.phone ?? ''} readOnly data-testid="input-profile-phone" /><p className="text-xs text-muted-foreground">Your verified sign-in number cannot be changed by editing your profile.</p></div>
-          <div className="space-y-1.5"><Label htmlFor="p-address">Delivery address</Label><Textarea id="p-address" rows={3} value={form.address ?? ''} onChange={(e) => setForm({ ...form, address: e.target.value })} data-testid="input-address" /></div>
+          <section className="space-y-3" aria-labelledby="saved-addresses-title">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><Label id="saved-addresses-title">Saved delivery addresses</Label><p className="mt-1 text-xs text-muted-foreground">Your default address will prefill delivery checkout.</p></div>
+              <button type="button" onClick={addAddress} disabled={addresses.length >= 10} className="inline-flex items-center gap-1.5 rounded-full border border-emerald px-4 py-2 text-xs font-semibold text-emerald disabled:opacity-50" data-testid="button-add-address"><Plus className="h-3.5 w-3.5" />Add address</button>
+            </div>
+            {addresses.length === 0 ? <p className="rounded-xl bg-secondary/40 p-4 text-sm text-muted-foreground">No saved delivery addresses yet.</p> : addresses.map((address, index) => (
+              <div key={address.id} className="space-y-3 rounded-xl border border-border p-4" data-testid={`card-address-${address.id}`}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><Label htmlFor={`address-label-${address.id}`}>Address label</Label><Input id={`address-label-${address.id}`} value={address.label} maxLength={40} onChange={e => patchAddress(address.id, { label: e.target.value })} placeholder="Home, office" data-testid={`input-address-label-${index}`} /></div>
+                  <div className="space-y-1.5"><Label htmlFor={`address-recipient-${address.id}`}>Recipient name</Label><Input id={`address-recipient-${address.id}`} value={address.recipient} maxLength={120} onChange={e => patchAddress(address.id, { recipient: e.target.value })} autoComplete="name" data-testid={`input-address-recipient-${index}`} /></div>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor={`address-text-${address.id}`}>Delivery address</Label><Textarea id={`address-text-${address.id}`} rows={3} value={address.address} maxLength={2000} onChange={e => patchAddress(address.id, { address: e.target.value })} autoComplete="street-address" data-testid={`input-address-text-${index}`} /></div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-sm"><input type="radio" name="default-delivery-address" checked={address.isDefault} onChange={() => setForm({ ...form, addresses: addresses.map(a => ({ ...a, isDefault: a.id === address.id })) })} data-testid={`radio-default-address-${index}`} />Make default</label>
+                  <button type="button" onClick={() => removeAddress(address.id)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10" data-testid={`button-remove-address-${index}`}>Remove</button>
+                </div>
+              </div>
+            ))}
+          </section>
           <div className="space-y-1.5"><Label>Language</Label>
             <Select value={form.language ?? 'en'} onValueChange={(v) => setForm({ ...form, language: v as 'en' | 'ta' })}><SelectTrigger data-testid="select-profile-language"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="ta">தமிழ் (Tamil)</SelectItem></SelectContent></Select></div>

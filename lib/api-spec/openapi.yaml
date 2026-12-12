@@ -1810,12 +1810,25 @@ components:
         displayName: { type: string }
         roles: { type: array, items: { type: string } }
         profile: { $ref: "#/components/schemas/ProfileInput" }
+    SavedAddress:
+      type: object
+      required: [id, label, recipient, address, isDefault]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, minLength: 1, maxLength: 40 }
+        recipient: { type: string, minLength: 2, maxLength: 120 }
+        address: { type: string, minLength: 10, maxLength: 2000 }
+        isDefault: { type: boolean }
     ProfileInput:
       type: object
       properties:
         displayName: { type: string, maxLength: 120 }
         phone: { type: string, maxLength: 30 }
-        address: { type: string, maxLength: 1000 }
+        address: { type: string, maxLength: 2000 }
+        addresses:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/SavedAddress" }
         language: { type: string, enum: [en, ta] }
         emailNotifications: { type: boolean }
         smsNotifications: { type: boolean }

@@ -2983,7 +2983,17 @@ export const getMeResponseProfileDisplayNameMax = 120;
 
 export const getMeResponseProfilePhoneMax = 30;
 
-export const getMeResponseProfileAddressMax = 1000;
+export const getMeResponseProfileAddressMax = 2000;
+
+export const getMeResponseProfileAddressesItemLabelMax = 40;
+
+export const getMeResponseProfileAddressesItemRecipientMin = 2;
+export const getMeResponseProfileAddressesItemRecipientMax = 120;
+
+export const getMeResponseProfileAddressesItemAddressMin = 10;
+export const getMeResponseProfileAddressesItemAddressMax = 2000;
+
+export const getMeResponseProfileAddressesMax = 10;
 
 
 
@@ -2995,6 +3005,13 @@ export const GetMeResponse = zod.object({
   "displayName": zod.string().max(getMeResponseProfileDisplayNameMax).optional(),
   "phone": zod.string().max(getMeResponseProfilePhoneMax).optional(),
   "address": zod.string().max(getMeResponseProfileAddressMax).optional(),
+  "addresses": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "label": zod.string().min(1).max(getMeResponseProfileAddressesItemLabelMax),
+  "recipient": zod.string().min(getMeResponseProfileAddressesItemRecipientMin).max(getMeResponseProfileAddressesItemRecipientMax),
+  "address": zod.string().min(getMeResponseProfileAddressesItemAddressMin).max(getMeResponseProfileAddressesItemAddressMax),
+  "isDefault": zod.boolean()
+})).max(getMeResponseProfileAddressesMax).optional(),
   "language": zod.enum(['en', 'ta']).optional(),
   "emailNotifications": zod.boolean().optional(),
   "smsNotifications": zod.boolean().optional(),
@@ -3007,7 +3024,17 @@ export const updateProfileBodyDisplayNameMax = 120;
 
 export const updateProfileBodyPhoneMax = 30;
 
-export const updateProfileBodyAddressMax = 1000;
+export const updateProfileBodyAddressMax = 2000;
+
+export const updateProfileBodyAddressesItemLabelMax = 40;
+
+export const updateProfileBodyAddressesItemRecipientMin = 2;
+export const updateProfileBodyAddressesItemRecipientMax = 120;
+
+export const updateProfileBodyAddressesItemAddressMin = 10;
+export const updateProfileBodyAddressesItemAddressMax = 2000;
+
+export const updateProfileBodyAddressesMax = 10;
 
 
 
@@ -3015,6 +3042,13 @@ export const UpdateProfileBody = zod.object({
   "displayName": zod.string().max(updateProfileBodyDisplayNameMax).optional(),
   "phone": zod.string().max(updateProfileBodyPhoneMax).optional(),
   "address": zod.string().max(updateProfileBodyAddressMax).optional(),
+  "addresses": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "label": zod.string().min(1).max(updateProfileBodyAddressesItemLabelMax),
+  "recipient": zod.string().min(updateProfileBodyAddressesItemRecipientMin).max(updateProfileBodyAddressesItemRecipientMax),
+  "address": zod.string().min(updateProfileBodyAddressesItemAddressMin).max(updateProfileBodyAddressesItemAddressMax),
+  "isDefault": zod.boolean()
+})).max(updateProfileBodyAddressesMax).optional(),
   "language": zod.enum(['en', 'ta']).optional(),
   "emailNotifications": zod.boolean().optional(),
   "smsNotifications": zod.boolean().optional(),
@@ -3025,7 +3059,17 @@ export const updateProfileResponseProfileDisplayNameMax = 120;
 
 export const updateProfileResponseProfilePhoneMax = 30;
 
-export const updateProfileResponseProfileAddressMax = 1000;
+export const updateProfileResponseProfileAddressMax = 2000;
+
+export const updateProfileResponseProfileAddressesItemLabelMax = 40;
+
+export const updateProfileResponseProfileAddressesItemRecipientMin = 2;
+export const updateProfileResponseProfileAddressesItemRecipientMax = 120;
+
+export const updateProfileResponseProfileAddressesItemAddressMin = 10;
+export const updateProfileResponseProfileAddressesItemAddressMax = 2000;
+
+export const updateProfileResponseProfileAddressesMax = 10;
 
 
 
@@ -3037,6 +3081,13 @@ export const UpdateProfileResponse = zod.object({
   "displayName": zod.string().max(updateProfileResponseProfileDisplayNameMax).optional(),
   "phone": zod.string().max(updateProfileResponseProfilePhoneMax).optional(),
   "address": zod.string().max(updateProfileResponseProfileAddressMax).optional(),
+  "addresses": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "label": zod.string().min(1).max(updateProfileResponseProfileAddressesItemLabelMax),
+  "recipient": zod.string().min(updateProfileResponseProfileAddressesItemRecipientMin).max(updateProfileResponseProfileAddressesItemRecipientMax),
+  "address": zod.string().min(updateProfileResponseProfileAddressesItemAddressMin).max(updateProfileResponseProfileAddressesItemAddressMax),
+  "isDefault": zod.boolean()
+})).max(updateProfileResponseProfileAddressesMax).optional(),
   "language": zod.enum(['en', 'ta']).optional(),
   "emailNotifications": zod.boolean().optional(),
   "smsNotifications": zod.boolean().optional(),
