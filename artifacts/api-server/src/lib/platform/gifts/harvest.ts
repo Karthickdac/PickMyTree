@@ -1,7 +1,7 @@
 import type { giftHarvestAllocations } from "@workspace/db";
 import { giftNumber } from "./orders";
 
-export function giftHarvestAllocationDTO(row: typeof giftHarvestAllocations.$inferSelect) {
+export function giftHarvestAllocationDTO(row: typeof giftHarvestAllocations.$inferSelect, recipientClaimed = false) {
   const harvest = row.harvestSnapshot;
   const scheme = row.schemeSnapshot;
   const previousAllocatedGrams = Number(harvest.previousAllocatedGrams ?? 0);
@@ -10,6 +10,7 @@ export function giftHarvestAllocationDTO(row: typeof giftHarvestAllocations.$inf
     giftCertificateId: row.giftCertificateId,
     certificateSequence: row.certificateSequence,
     certificateNumber: giftNumber(row.giftCertificateId, false),
+    recipientClaimed,
     lotId: row.lotId,
     lotRevision: row.lotRevision,
     lotCode: String(harvest.lotCode ?? ""),

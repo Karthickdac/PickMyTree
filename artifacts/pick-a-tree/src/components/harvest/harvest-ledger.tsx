@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { errorMessage, errorStatus, formatDate, useSeo } from '@/lib/brand';
 import { HarvestLotForm } from './lot-form';
 import { HarvestEvidencePanel } from './harvest-evidence';
+import { HarvestFulfilmentPanel } from './fulfilment-panel';
 
 const formatKg = (grams: number) => `${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
 const actionClass = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50';
@@ -375,6 +376,10 @@ function LotDetail({
       </div>}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">This ledger records entitlement quantities only. It does not confirm packing, dispatch, customer receipt or a cash settlement.</p>
     </section>}
+    {lot.allocationRun && <HarvestFulfilmentPanel
+      farmId={lot.farmId} lotId={lot.id} lotCode={lot.lotCode}
+      adoptions={allocations} gifts={giftAllocations}
+    />}
     {(lot.state === 'verified' || lot.state === 'rejected') && canCreate && <div className="mt-5">
       <button type="button" onClick={() => onFormMode('correction')} className={secondaryClass} data-testid="button-correct-harvest"><RefreshCw className="h-4 w-4" />Append correction</button>
     </div>}

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GiftCampaignInputAllocationMode } from './giftCampaignInputAllocationMode';
+import type { GiftPriceTier } from './giftPriceTier';
 
 export interface GiftCampaignInput {
   schemeId: string;
@@ -34,6 +35,8 @@ export interface GiftCampaignInput {
      * @maximum 500
      */
   maxQuantity: number;
+  /** @maxItems 6 */
+  priceTiers: GiftPriceTier[];
   /**
      * @minimum 1
      * @maximum 730

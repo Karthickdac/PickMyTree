@@ -16,6 +16,17 @@ import { operationsReport } from "../src/lib/platform/reports";
 import { renderCertificateSvg } from "../src/lib/platform/certificates/certificate-artwork";
 import { certificatePreview } from "../src/lib/platform/certificates/certificate-files";
 import { giftUrl, hashGiftCode, makeGiftCode, verificationUrl } from "../src/lib/platform/certificates/qr-codes";
+import { giftPrice } from "../src/lib/platform/gifts/campaigns";
+
+const tierPrice = giftPrice(988800, [
+  { minimumQuantity: 10, discountBps: 250 },
+  { minimumQuantity: 50, discountBps: 500 },
+], 50);
+assert.equal(tierPrice.baseUnitFeePaise, 988800);
+assert.equal(tierPrice.discountBps, 500);
+assert.equal(tierPrice.unitFeePaise, 939360);
+assert.equal(giftPrice(988800, [{ minimumQuantity: 10, discountBps: 250 }], 9).unitFeePaise, 988800);
+console.log("PASS bulk gift quantity discounts apply the highest qualified tier using integer paise rounding");
 
 // No gateway calls, sign-in bypasses in the running app or public-schema writes.
 // Paid-state fixtures exist ONLY in this disposable, private schema.

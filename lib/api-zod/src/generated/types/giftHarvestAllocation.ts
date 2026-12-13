@@ -12,6 +12,7 @@ export interface GiftHarvestAllocation {
   /** @minimum 1 */
   certificateSequence: number;
   certificateNumber: string;
+  recipientClaimed: boolean;
   lotId: string;
   lotRevision: number;
   lotCode: string;

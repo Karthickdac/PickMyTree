@@ -16,8 +16,8 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
   const { data: me } = useGetMe();
   const name = me?.profile.displayName || me?.displayName || 'Your account';
   const initials = name.split(/\s|@/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('');
-  const salesAccess = me?.roles.some((role) => ['super-administrator', 'team-head', 'sales-agent', 'finance'].includes(role));
-  const refundAccess = me?.roles.some((role) => ['super-administrator', 'administrator', 'finance'].includes(role));
+  const salesAccess = me?.roles?.some((role) => ['super-administrator', 'team-head', 'sales-agent', 'finance'].includes(role));
+  const refundAccess = me?.roles?.some((role) => ['super-administrator', 'administrator', 'finance'].includes(role));
   const withSales = salesAccess && !nav.some((item) => item.href === '/manage/sales')
     ? [...nav, { href: '/manage/sales', label: 'Sales & commissions', icon: BadgeIndianRupee }]
     : nav;

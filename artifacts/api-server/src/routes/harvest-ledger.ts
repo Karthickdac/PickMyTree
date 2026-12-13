@@ -723,7 +723,8 @@ router.get("/v1/harvest/allocations", async (req, res): Promise<void> => {
       .limit(pageSize).offset((page - 1) * pageSize),
     db.select({ n: count() }).from(harvestAllocations)
       .innerJoin(harvestLots, eq(harvestLots.id, harvestAllocations.lotId)).where(where),
-    db.select({ allocation: giftHarvestAllocations }).from(giftHarvestAllocations)
+    db.select({ allocation: giftHarvestAllocations, recipientClaimed: giftCertificates.claimedBy }).from(giftHarvestAllocations)
+      .innerJoin(giftCertificates, eq(giftCertificates.id, giftHarvestAllocations.giftCertificateId))
       .innerJoin(harvestLots, eq(harvestLots.id, giftHarvestAllocations.lotId))
       .where(giftWhere).orderBy(desc(giftHarvestAllocations.createdAt), desc(giftHarvestAllocations.id))
       .limit(pageSize).offset((page - 1) * pageSize),
@@ -732,7 +733,7 @@ router.get("/v1/harvest/allocations", async (req, res): Promise<void> => {
   ]);
   res.json(ListHarvestAllocationsResponse.parse({
     items: rows.map(row => allocationDTO(row.allocation)), total: total[0]?.n ?? 0,
-    giftItems: giftRows.map(row => giftHarvestAllocationDTO(row.allocation)), giftTotal: giftTotal[0]?.n ?? 0,
+    giftItems: giftRows.map(row => giftHarvestAllocationDTO(row.allocation, Boolean(row.recipientClaimed))), giftTotal: giftTotal[0]?.n ?? 0,
     page, pageSize,
   }));
 });
@@ -1095,7 +1096,7 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
     unallocatedGrams: result.run.unallocatedGrams, eligibleOrderCount: result.run.eligibleOrderCount,
     eligibleGiftCertificateCount: result.run.eligibleGiftCertificateCount,
     allocationCount: result.run.allocationCount, created: result.created, message: result.message,
-    items: result.items.map(allocationDTO), giftItems: result.giftItems.map(giftHarvestAllocationDTO),
+    items: result.items.map(allocationDTO), giftItems: result.giftItems.map(row => giftHarvestAllocationDTO(row)),
   });
   res.status(result.created ? 201 : 200).json(response);
 });

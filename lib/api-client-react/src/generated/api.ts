@@ -73,6 +73,10 @@ import type {
   HarvestAllocationInput,
   HarvestAllocationPage,
   HarvestAllocationResult,
+  HarvestFulfilmentInput,
+  HarvestFulfilmentPage,
+  HarvestFulfilmentResponse,
+  HarvestFulfilmentTransitionInput,
   HarvestLookups,
   HarvestLotCorrectionInput,
   HarvestLotDetailResponse,
@@ -99,6 +103,7 @@ import type {
   ListAccessAuditParams,
   ListAccessUsersParams,
   ListHarvestAllocationsParams,
+  ListHarvestFulfilmentsParams,
   ListHarvestLotsParams,
   ListInventoryBatchesParams,
   ListNotificationsParams,
@@ -8767,6 +8772,436 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAllocateHarvestLotMutationOptions(options), queryClient);
+    }
+
+export const getListHarvestFulfilmentsUrl = (params?: ListHarvestFulfilmentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/harvest/fulfilments?${stringifiedParams}` : `/api/v1/harvest/fulfilments`
+}
+
+export const listHarvestFulfilments = async (params?: ListHarvestFulfilmentsParams, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentPage> => {
+
+  return customFetch<HarvestFulfilmentPage>(getListHarvestFulfilmentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestFulfilmentsQueryKey = (params?: ListHarvestFulfilmentsParams,) => {
+    return [
+    `/api/v1/harvest/fulfilments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListHarvestFulfilmentsQueryOptions = <TData = Awaited<ReturnType<typeof listHarvestFulfilments>>, TError = ErrorType<unknown>>(params?: ListHarvestFulfilmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestFulfilmentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvestFulfilments>>> = ({ signal }) => listHarvestFulfilments(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHarvestFulfilmentsQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvestFulfilments>>>
+export type ListHarvestFulfilmentsQueryError = ErrorType<unknown>
+
+
+export function useListHarvestFulfilments<TData = Awaited<ReturnType<typeof listHarvestFulfilments>>, TError = ErrorType<unknown>>(
+ params: undefined |  ListHarvestFulfilmentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestFulfilments>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestFulfilments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestFulfilments<TData = Awaited<ReturnType<typeof listHarvestFulfilments>>, TError = ErrorType<unknown>>(
+ params?: ListHarvestFulfilmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestFulfilments>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestFulfilments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestFulfilments<TData = Awaited<ReturnType<typeof listHarvestFulfilments>>, TError = ErrorType<unknown>>(
+ params?: ListHarvestFulfilmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListHarvestFulfilments<TData = Awaited<ReturnType<typeof listHarvestFulfilments>>, TError = ErrorType<unknown>>(
+ params?: ListHarvestFulfilmentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHarvestFulfilmentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateHarvestFulfilmentUrl = () => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments`
+}
+
+export const createHarvestFulfilment = async (harvestFulfilmentInput: HarvestFulfilmentInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestFulfilmentResponse>(getCreateHarvestFulfilmentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestFulfilmentInput)
+  }
+);}
+
+
+
+
+
+export const getCreateHarvestFulfilmentMutationKey = () => ['createHarvestFulfilment'] as const;
+
+export const getCreateHarvestFulfilmentMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHarvestFulfilment>>, TError,CreateHarvestFulfilmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createHarvestFulfilment>>, TError,CreateHarvestFulfilmentMutationVariables, TContext> => {
+
+const mutationKey = getCreateHarvestFulfilmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHarvestFulfilment>>, CreateHarvestFulfilmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHarvestFulfilment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHarvestFulfilmentMutationResult = NonNullable<Awaited<ReturnType<typeof createHarvestFulfilment>>>
+    export type CreateHarvestFulfilmentMutationBody = BodyType<HarvestFulfilmentInput>
+    export type CreateHarvestFulfilmentMutationError = ErrorType<FailureResponse>
+    export type CreateHarvestFulfilmentMutationVariables = {data: BodyType<HarvestFulfilmentInput>}
+
+    export const useCreateHarvestFulfilment = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHarvestFulfilment>>, TError,CreateHarvestFulfilmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createHarvestFulfilment>>,
+        TError,
+        CreateHarvestFulfilmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateHarvestFulfilmentMutationOptions(options), queryClient);
+    }
+
+export const getTransitionHarvestFulfilmentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments/${id}/transition`
+}
+
+export const transitionHarvestFulfilment = async (id: string,
+    harvestFulfilmentTransitionInput: HarvestFulfilmentTransitionInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestFulfilmentResponse>(getTransitionHarvestFulfilmentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestFulfilmentTransitionInput)
+  }
+);}
+
+
+
+
+
+export const getTransitionHarvestFulfilmentMutationKey = () => ['transitionHarvestFulfilment'] as const;
+
+export const getTransitionHarvestFulfilmentMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionHarvestFulfilment>>, TError,TransitionHarvestFulfilmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof transitionHarvestFulfilment>>, TError,TransitionHarvestFulfilmentMutationVariables, TContext> => {
+
+const mutationKey = getTransitionHarvestFulfilmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transitionHarvestFulfilment>>, TransitionHarvestFulfilmentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  transitionHarvestFulfilment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransitionHarvestFulfilmentMutationResult = NonNullable<Awaited<ReturnType<typeof transitionHarvestFulfilment>>>
+    export type TransitionHarvestFulfilmentMutationBody = BodyType<HarvestFulfilmentTransitionInput>
+    export type TransitionHarvestFulfilmentMutationError = ErrorType<FailureResponse>
+    export type TransitionHarvestFulfilmentMutationVariables = {id: string;data: BodyType<HarvestFulfilmentTransitionInput>}
+
+    export const useTransitionHarvestFulfilment = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transitionHarvestFulfilment>>, TError,TransitionHarvestFulfilmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transitionHarvestFulfilment>>,
+        TError,
+        TransitionHarvestFulfilmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTransitionHarvestFulfilmentMutationOptions(options), queryClient);
+    }
+
+export const getListMyHarvestFulfilmentsUrl = () => {
+
+
+
+
+  return `/api/v1/me/harvest-fulfilments`
+}
+
+export const listMyHarvestFulfilments = async ( options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentPage> => {
+
+  return customFetch<HarvestFulfilmentPage>(getListMyHarvestFulfilmentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyHarvestFulfilmentsQueryKey = () => {
+    return [
+    `/api/v1/me/harvest-fulfilments`
+    ] as const;
+    }
+
+
+export const getListMyHarvestFulfilmentsQueryOptions = <TData = Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyHarvestFulfilmentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyHarvestFulfilments>>> = ({ signal }) => listMyHarvestFulfilments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyHarvestFulfilmentsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyHarvestFulfilments>>>
+export type ListMyHarvestFulfilmentsQueryError = ErrorType<unknown>
+
+
+export function useListMyHarvestFulfilments<TData = Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyHarvestFulfilments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyHarvestFulfilments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyHarvestFulfilments<TData = Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyHarvestFulfilments>>,
+          TError,
+          Awaited<ReturnType<typeof listMyHarvestFulfilments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyHarvestFulfilments<TData = Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyHarvestFulfilments<TData = Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyHarvestFulfilments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyHarvestFulfilmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmHarvestFulfilmentReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/me/harvest-fulfilments/${id}/receipt`
+}
+
+export const confirmHarvestFulfilmentReceipt = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentResponse> => {
+
+  return customFetch<HarvestFulfilmentResponse>(getConfirmHarvestFulfilmentReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmHarvestFulfilmentReceiptMutationKey = () => ['confirmHarvestFulfilmentReceipt'] as const;
+
+export const getConfirmHarvestFulfilmentReceiptMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>, TError,ConfirmHarvestFulfilmentReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>, TError,ConfirmHarvestFulfilmentReceiptMutationVariables, TContext> => {
+
+const mutationKey = getConfirmHarvestFulfilmentReceiptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>, ConfirmHarvestFulfilmentReceiptMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmHarvestFulfilmentReceipt(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmHarvestFulfilmentReceiptMutationResult = NonNullable<Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>>
+
+    export type ConfirmHarvestFulfilmentReceiptMutationError = ErrorType<FailureResponse>
+    export type ConfirmHarvestFulfilmentReceiptMutationVariables = {id: string}
+
+    export const useConfirmHarvestFulfilmentReceipt = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>, TError,ConfirmHarvestFulfilmentReceiptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmHarvestFulfilmentReceipt>>,
+        TError,
+        ConfirmHarvestFulfilmentReceiptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmHarvestFulfilmentReceiptMutationOptions(options), queryClient);
     }
 
 export const getListInventoryLookupsUrl = () => {

@@ -3,7 +3,9 @@ import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, Briefcase, Download, Gift, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
 import {
-  getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey, useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
+  getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey,
+  getListMyHarvestFulfilmentsQueryKey, useConfirmHarvestFulfilmentReceipt, useListMyHarvestFulfilments,
+  useGetCustomerDashboard, useGetMe, useListRecords, useListWorkspaceModules, useUpdateProfile,
   type PlatformRecord, type ProfileInput,
 } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
@@ -117,6 +119,10 @@ function DashboardList({ section }: { section: 'trees' | 'adoptions' | 'harvest'
 }
 
 export function HarvestAllocationList({ items, empty }: { items: PlatformRecord[]; empty: { title: string; body: string } }) {
+  const queryClient = useQueryClient();
+  const fulfilments = useListMyHarvestFulfilments();
+  const confirmReceipt = useConfirmHarvestFulfilmentReceipt();
+  const [receiptFailure, setReceiptFailure] = useState('');
   if (!items.length) return <EmptyState icon={<Wheat className="h-6 w-6" />} title={empty.title} body={empty.body} />;
   return <div className="grid gap-3 lg:grid-cols-2">
     {items.map(item => {
@@ -134,6 +140,23 @@ export function HarvestAllocationList({ items, empty }: { items: PlatformRecord[
         <p className="mt-5 font-display text-3xl text-harvest">{Number.isFinite(grams) ? `${grams.toLocaleString('en-IN')} g · ${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg` : 'Quantity not recorded'}</p>
         <p className="mt-1 text-sm text-muted-foreground">Plan version {String(item.data.schemeVersion ?? item.version)} · {String(item.data.fulfilment ?? 'Fulfilment')}.</p>
         <p className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm leading-relaxed text-muted-foreground">{String(item.data.message ?? 'Packing and delivery are not yet recorded.')}</p>
+        {(fulfilments.data?.items ?? []).filter(record =>
+          record.allocationType === 'adoption' && record.allocationId === item.id).map(record => <div key={record.id} className="mt-3 rounded-xl border border-border p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2"><strong>{record.packageReference} · {record.status}</strong>
+              {record.trackingReference && <span className="text-xs text-muted-foreground">{record.carrierName} · {record.trackingReference}</span>}
+            </div>
+            {['delivered', 'collected'].includes(record.status) && <button type="button" disabled={confirmReceipt.isPending}
+              onClick={() => {
+                setReceiptFailure('');
+                confirmReceipt.mutate({ id: record.id }, {
+                  onSuccess: () => void queryClient.invalidateQueries({ queryKey: getListMyHarvestFulfilmentsQueryKey() }),
+                  onError: error => setReceiptFailure(errorMessage(error)),
+                });
+              }}
+              className="mt-2 rounded-full bg-emerald px-3 py-1.5 text-xs font-semibold text-ivory">Confirm receipt</button>}
+            {record.status === 'received' && <p className="mt-2 text-xs font-semibold text-emerald">Receipt confirmed</p>}
+          </div>)}
+        {receiptFailure && <p role="alert" className="mt-2 text-sm text-destructive">{receiptFailure}</p>}
       </article>;
     })}
   </div>;

@@ -21,6 +21,12 @@ export interface GiftOrder {
   schemeName: string;
   benefit: string;
   quantity: number;
+  baseUnitFeePaise: number;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  discountBps: number;
   unitFeePaise: number;
   unitTaxPaise: number;
   totalPaise: number;

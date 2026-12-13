@@ -1269,6 +1269,74 @@ paths:
           $ref: "#/components/responses/Failure"
         "409":
           $ref: "#/components/responses/Failure"
+  /v1/harvest/fulfilments:
+    get:
+      operationId: listHarvestFulfilments
+      parameters:
+        - { in: query, name: farmId, schema: { type: string, format: uuid } }
+        - { in: query, name: lotId, schema: { type: string, format: uuid } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Farm-scoped packing, dispatch and pickup records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentPage" }
+    post:
+      operationId: createHarvestFulfilment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestFulfilmentInput" }
+      responses:
+        "201":
+          description: Packed portion of a verified customer harvest allocation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentResponse" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/harvest/fulfilments/{id}/transition:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: transitionHarvestFulfilment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestFulfilmentTransitionInput" }
+      responses:
+        "200":
+          description: Recorded dispatch, pickup, delivery, exception or cancellation event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentResponse" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/me/harvest-fulfilments:
+    get:
+      operationId: listMyHarvestFulfilments
+      responses:
+        "200":
+          description: Packing and delivery status for the signed-in customer's own allocations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentPage" }
+  /v1/me/harvest-fulfilments/{id}/receipt:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: confirmHarvestFulfilmentReceipt
+      responses:
+        "200":
+          description: Customer-confirmed receipt for a delivered or collected package
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentResponse" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
   /v1/inventory/lookups:
     get:
       operationId: listInventoryLookups
@@ -2814,9 +2882,15 @@ components:
         treeCode: { type: ["string", "null"] }
         issuedAt: { type: ["string", "null"], format: date-time }
         message: { type: string }
+    GiftPriceTier:
+      type: object
+      required: [minimumQuantity, discountBps]
+      properties:
+        minimumQuantity: { type: integer, minimum: 1, maximum: 500 }
+        discountBps: { type: integer, minimum: 1, maximum: 9999 }
     GiftCampaignInput:
       type: object
-      required: [schemeId, title, occasion, message, allocationMode, groupTreeId, minQuantity, maxQuantity, redemptionDays, published]
+      required: [schemeId, title, occasion, message, allocationMode, groupTreeId, minQuantity, maxQuantity, priceTiers, redemptionDays, published]
       properties:
         schemeId: { type: string, format: uuid }
         title: { type: string, minLength: 2, maxLength: 100 }
@@ -2826,6 +2900,7 @@ components:
         groupTreeId: { type: ["string", "null"], format: uuid }
         minQuantity: { type: integer, minimum: 1, maximum: 500 }
         maxQuantity: { type: integer, minimum: 1, maximum: 500 }
+        priceTiers: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/GiftPriceTier" } }
         redemptionDays: { type: integer, minimum: 1, maximum: 730 }
         published: { type: boolean }
         version: { type: integer, minimum: 1 }
@@ -2878,7 +2953,7 @@ components:
         claimedAt: { type: ["string", "null"], format: date-time }
     GiftOrder:
       type: object
-      required: [id, title, occasion, message, allocationMode, groupTreeCode, schemeName, benefit, quantity, unitFeePaise, unitTaxPaise, totalPaise, testOnly, status, expiresAt, paidAt, endsAt, redeemUntil, createdAt, agreement, certificates]
+      required: [id, title, occasion, message, allocationMode, groupTreeCode, schemeName, benefit, quantity, baseUnitFeePaise, discountBps, unitFeePaise, unitTaxPaise, totalPaise, testOnly, status, expiresAt, paidAt, endsAt, redeemUntil, createdAt, agreement, certificates]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -2889,6 +2964,8 @@ components:
         schemeName: { type: string }
         benefit: { type: string }
         quantity: { type: integer }
+        baseUnitFeePaise: { type: integer }
+        discountBps: { type: integer, minimum: 0, maximum: 9999 }
         unitFeePaise: { type: integer }
         unitTaxPaise: { type: integer }
         totalPaise: { type: integer }
@@ -3549,12 +3626,13 @@ components:
         giftItems: { type: array, items: { $ref: "#/components/schemas/GiftHarvestAllocation" } }
     GiftHarvestAllocation:
       type: object
-      required: [id, giftCertificateId, certificateSequence, certificateNumber, lotId, lotRevision, lotCode, harvestDate, harvestTime, season, treeName, treeCode, farmName, schemeName, allocatedGrams, entitlementGrams, previousAllocatedGrams, remainingEntitlementGrams, createdAt]
+      required: [id, giftCertificateId, certificateSequence, certificateNumber, recipientClaimed, lotId, lotRevision, lotCode, harvestDate, harvestTime, season, treeName, treeCode, farmName, schemeName, allocatedGrams, entitlementGrams, previousAllocatedGrams, remainingEntitlementGrams, createdAt]
       properties:
         id: { type: string, format: uuid }
         giftCertificateId: { type: string, format: uuid }
         certificateSequence: { type: integer, minimum: 1 }
         certificateNumber: { type: string }
+        recipientClaimed: { type: boolean }
         lotId: { type: string, format: uuid }
         lotRevision: { type: integer }
         lotCode: { type: string }
@@ -3570,6 +3648,79 @@ components:
         previousAllocatedGrams: { type: integer, minimum: 0 }
         remainingEntitlementGrams: { type: ["integer", "null"] }
         createdAt: { type: string, format: date-time }
+    HarvestFulfilmentInput:
+      type: object
+      additionalProperties: false
+      required: [allocationType, allocationId, quantityGrams, packageReference, reason]
+      properties:
+        allocationType: { type: string, enum: [adoption, gift] }
+        allocationId: { type: string, format: uuid }
+        quantityGrams: { type: integer, minimum: 1 }
+        packageReference: { type: string, minLength: 2, maxLength: 120 }
+        reason: { type: string, minLength: 5, maxLength: 1000 }
+    HarvestFulfilmentTransitionInput:
+      type: object
+      additionalProperties: false
+      required: [action, reason]
+      properties:
+        action: { type: string, enum: [ready, dispatch, delivered, collected, exception, resolve, cancel] }
+        reason: { type: string, minLength: 5, maxLength: 1000 }
+        carrierName: { type: string, maxLength: 120 }
+        trackingReference: { type: string, maxLength: 200 }
+        evidenceReference: { type: string, maxLength: 500 }
+    HarvestFulfilmentEvent:
+      type: object
+      required: [id, fromStatus, toStatus, action, reason, evidenceReference, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fromStatus: { type: ["string", "null"] }
+        toStatus: { type: string, enum: [packed, ready, dispatched, delivered, collected, received, exception, cancelled] }
+        action: { type: string }
+        reason: { type: string }
+        evidenceReference: { type: string }
+        createdAt: { type: string, format: date-time }
+    HarvestFulfilment:
+      type: object
+      required: [id, lotId, lotRevision, lotCode, harvestDate, farmId, farmName, treeId, treeName, treeCode, season, allocationType, allocationId, fulfilmentMethod, quantityGrams, packageReference, carrierName, trackingReference, status, resumeStatus, lastEvidenceReference, receivedAt, createdAt, updatedAt, events]
+      properties:
+        id: { type: string, format: uuid }
+        lotId: { type: string, format: uuid }
+        lotRevision: { type: integer }
+        lotCode: { type: string }
+        harvestDate: { type: string, format: date }
+        farmId: { type: string, format: uuid }
+        farmName: { type: string }
+        treeId: { type: string, format: uuid }
+        treeName: { type: string }
+        treeCode: { type: string }
+        season: { type: string }
+        allocationType: { type: string, enum: [adoption, gift] }
+        allocationId: { type: string, format: uuid }
+        fulfilmentMethod: { type: string, enum: [pickup, delivery] }
+        quantityGrams: { type: integer, minimum: 1 }
+        packageReference: { type: string }
+        carrierName: { type: string }
+        trackingReference: { type: string }
+        status: { type: string, enum: [packed, ready, dispatched, delivered, collected, received, exception, cancelled] }
+        resumeStatus: { type: ["string", "null"] }
+        lastEvidenceReference: { type: string }
+        receivedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        events: { type: array, items: { $ref: "#/components/schemas/HarvestFulfilmentEvent" } }
+    HarvestFulfilmentPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/HarvestFulfilment" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    HarvestFulfilmentResponse:
+      type: object
+      required: [item]
+      properties:
+        item: { $ref: "#/components/schemas/HarvestFulfilment" }
     HarvestLookups:
       type: object
       required: [farms, canCreate, canReview]

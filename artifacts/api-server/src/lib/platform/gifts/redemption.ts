@@ -20,7 +20,8 @@ export function redemptionDTO(item: GiftCertificateRecord, order: GiftOrderRecor
 }
 export function claimDTO(item: GiftCertificateRecord, order: GiftOrderRecord, allocations: (typeof giftHarvestAllocations.$inferSelect)[] = []) {
   return RedeemGiftResponse.parse({ ...redemptionDTO(item, order), recipientName: item.recipientName, fulfilment: item.fulfilment,
-    deliveryAddress: item.deliveryAddress, claimedAt: item.claimedAt, allocations: allocations.map(giftHarvestAllocationDTO) });
+    deliveryAddress: item.deliveryAddress, claimedAt: item.claimedAt,
+    allocations: allocations.map(row => giftHarvestAllocationDTO(row, true)) });
 }
 export async function inspectGiftCode(code: string) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(code)) throw new PlatformError(404, "This gift code is invalid or unavailable.");

@@ -11,6 +11,15 @@ import { printingReady } from "../certificates/qr-codes";
 export function giftStaff(a: Actor) {
   if (!isAdmin(a)) throw new PlatformError(403, "Only a platform administrator can manage gift schemes.");
 }
+export function giftPrice(baseUnitFeePaise: number, tiers: GiftCampaignRecord["priceTiers"], quantity: number) {
+  const tier = [...tiers].sort((a, b) => a.minimumQuantity - b.minimumQuantity)
+    .filter(item => quantity >= item.minimumQuantity).at(-1);
+  const discountBps = tier?.discountBps ?? 0;
+  return {
+    baseUnitFeePaise, discountBps, tier: tier ?? null,
+    unitFeePaise: Math.round(baseUnitFeePaise * (10000 - discountBps) / 10000),
+  };
+}
 export async function campaignAvailability(campaign: GiftCampaignRecord, reader: Reader = db) {
   const [scheme] = await reader.select().from(workflowRecords).where(and(eq(workflowRecords.id, campaign.schemeId), eq(workflowRecords.module, "schemes")));
   const input = CreateManagedSchemeBody.safeParse({ name: scheme?.title, configuration: scheme?.data.configuration });
@@ -73,6 +82,11 @@ export async function catalogue() {
 export async function saveCampaign(a: Actor, input: z.infer<typeof CreateGiftCampaignBody>, id?: string) {
   giftStaff(a); requireMfa(a);
   if (input.minQuantity > input.maxQuantity) throw new PlatformError(400, "Maximum quantity must be at least the minimum.");
+  if (input.priceTiers.some((tier, index) =>
+    tier.minimumQuantity < input.minQuantity || tier.minimumQuantity > input.maxQuantity ||
+    (index > 0 && tier.minimumQuantity <= input.priceTiers[index - 1]!.minimumQuantity))) {
+    throw new PlatformError(400, "Price tiers must use unique, increasing quantities within the campaign range.");
+  }
   if ((input.allocationMode === "shared-tree") !== Boolean(input.groupTreeId)) throw new PlatformError(400, "Choose a group tree only for shared-tree gifting.");
   const { version, ...rest } = input;
   const candidate = { ...rest, id: id ?? "", published: input.published ? 1 : 0, version: version ?? 1, createdBy: a.id, updatedAt: new Date() };

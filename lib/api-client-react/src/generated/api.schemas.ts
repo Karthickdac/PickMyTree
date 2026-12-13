@@ -1289,6 +1289,19 @@ export interface PurchaseVerification {
   message: string;
 }
 
+export interface GiftPriceTier {
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  minimumQuantity: number;
+  /**
+     * @minimum 1
+     * @maximum 9999
+     */
+  discountBps: number;
+}
+
 export type GiftCampaignInputAllocationMode = typeof GiftCampaignInputAllocationMode[keyof typeof GiftCampaignInputAllocationMode];
 
 
@@ -1324,6 +1337,8 @@ export interface GiftCampaignInput {
      * @maximum 500
      */
   maxQuantity: number;
+  /** @maxItems 6 */
+  priceTiers: GiftPriceTier[];
   /**
      * @minimum 1
      * @maximum 730
@@ -1435,6 +1450,12 @@ export interface GiftOrder {
   schemeName: string;
   benefit: string;
   quantity: number;
+  baseUnitFeePaise: number;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  discountBps: number;
   unitFeePaise: number;
   unitTaxPaise: number;
   totalPaise: number;
@@ -1539,6 +1560,7 @@ export interface GiftHarvestAllocation {
   /** @minimum 1 */
   certificateSequence: number;
   certificateNumber: string;
+  recipientClaimed: boolean;
   lotId: string;
   lotRevision: number;
   lotCode: string;
@@ -2577,6 +2599,156 @@ export interface HarvestAllocationResult {
   giftItems: GiftHarvestAllocation[];
 }
 
+export type HarvestFulfilmentInputAllocationType = typeof HarvestFulfilmentInputAllocationType[keyof typeof HarvestFulfilmentInputAllocationType];
+
+
+export const HarvestFulfilmentInputAllocationType = {
+  adoption: 'adoption',
+  gift: 'gift',
+} as const;
+
+export interface HarvestFulfilmentInput {
+  allocationType: HarvestFulfilmentInputAllocationType;
+  allocationId: string;
+  /** @minimum 1 */
+  quantityGrams: number;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  packageReference: string;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type HarvestFulfilmentTransitionInputAction = typeof HarvestFulfilmentTransitionInputAction[keyof typeof HarvestFulfilmentTransitionInputAction];
+
+
+export const HarvestFulfilmentTransitionInputAction = {
+  ready: 'ready',
+  dispatch: 'dispatch',
+  delivered: 'delivered',
+  collected: 'collected',
+  exception: 'exception',
+  resolve: 'resolve',
+  cancel: 'cancel',
+} as const;
+
+export interface HarvestFulfilmentTransitionInput {
+  action: HarvestFulfilmentTransitionInputAction;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+  /** @maxLength 120 */
+  carrierName?: string;
+  /** @maxLength 200 */
+  trackingReference?: string;
+  /** @maxLength 500 */
+  evidenceReference?: string;
+}
+
+export type HarvestFulfilmentEventToStatus = typeof HarvestFulfilmentEventToStatus[keyof typeof HarvestFulfilmentEventToStatus];
+
+
+export const HarvestFulfilmentEventToStatus = {
+  packed: 'packed',
+  ready: 'ready',
+  dispatched: 'dispatched',
+  delivered: 'delivered',
+  collected: 'collected',
+  received: 'received',
+  exception: 'exception',
+  cancelled: 'cancelled',
+} as const;
+
+export interface HarvestFulfilmentEvent {
+  id: string;
+  /** @nullable */
+  fromStatus: string | null;
+  toStatus: HarvestFulfilmentEventToStatus;
+  action: string;
+  reason: string;
+  evidenceReference: string;
+  createdAt: string;
+}
+
+export type HarvestFulfilmentAllocationType = typeof HarvestFulfilmentAllocationType[keyof typeof HarvestFulfilmentAllocationType];
+
+
+export const HarvestFulfilmentAllocationType = {
+  adoption: 'adoption',
+  gift: 'gift',
+} as const;
+
+export type HarvestFulfilmentFulfilmentMethod = typeof HarvestFulfilmentFulfilmentMethod[keyof typeof HarvestFulfilmentFulfilmentMethod];
+
+
+export const HarvestFulfilmentFulfilmentMethod = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+} as const;
+
+export type HarvestFulfilmentStatus = typeof HarvestFulfilmentStatus[keyof typeof HarvestFulfilmentStatus];
+
+
+export const HarvestFulfilmentStatus = {
+  packed: 'packed',
+  ready: 'ready',
+  dispatched: 'dispatched',
+  delivered: 'delivered',
+  collected: 'collected',
+  received: 'received',
+  exception: 'exception',
+  cancelled: 'cancelled',
+} as const;
+
+export interface HarvestFulfilment {
+  id: string;
+  lotId: string;
+  lotRevision: number;
+  lotCode: string;
+  harvestDate: string;
+  farmId: string;
+  farmName: string;
+  treeId: string;
+  treeName: string;
+  treeCode: string;
+  season: string;
+  allocationType: HarvestFulfilmentAllocationType;
+  allocationId: string;
+  fulfilmentMethod: HarvestFulfilmentFulfilmentMethod;
+  /** @minimum 1 */
+  quantityGrams: number;
+  packageReference: string;
+  carrierName: string;
+  trackingReference: string;
+  status: HarvestFulfilmentStatus;
+  /** @nullable */
+  resumeStatus: string | null;
+  lastEvidenceReference: string;
+  /** @nullable */
+  receivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  events: HarvestFulfilmentEvent[];
+}
+
+export interface HarvestFulfilmentPage {
+  items: HarvestFulfilment[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface HarvestFulfilmentResponse {
+  item: HarvestFulfilment;
+}
+
 export type HarvestLookupsFarmsItemTreesItem = {
   id: string;
   name: string;
@@ -3182,6 +3354,15 @@ treeId?: string;
  * @maxLength 32
  */
 season?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListHarvestFulfilmentsParams = {
+farmId?: string;
+lotId?: string;
 /**
  * @minimum 1
  */

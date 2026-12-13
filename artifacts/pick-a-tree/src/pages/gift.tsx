@@ -100,11 +100,12 @@ export function GiftCataloguePage() {
                   <p className="text-sm text-foreground/85"><span className="font-semibold text-emerald">{c.schemeName}.</span> {c.benefit}</p>
                   <p className="mt-2 text-xs text-muted-foreground">{MODE_LINE[c.allocationMode]}</p>
                   <dl className="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-                    <Fact k="Per gift" v={formatPaise(c.unitFeePaise + c.unitTaxPaise)} />
+                    <Fact k={c.priceTiers.length ? 'Base per gift' : 'Per gift'} v={formatPaise(c.unitFeePaise + c.unitTaxPaise)} />
                     <Fact k="Term" v={`${c.durationMonths} months`} />
                     <Fact k="Claim window" v={`${c.redemptionDays} days`} />
                     <Fact k="Quantity" v={`${c.minQuantity}–${Math.min(c.maxQuantity, c.availableQuantity)}`} />
                   </dl>
+                  {c.priceTiers.length > 0 && <p className="mt-3 text-xs font-medium text-emerald">Quantity pricing: {c.priceTiers.map(tier => `${tier.minimumQuantity}+ gifts · ${(tier.discountBps / 100).toFixed(2)}% off`).join(' · ')}</p>}
                   <div className="mt-auto pt-6">
                     {block ? <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground" data-testid={`text-unavailable-${c.id}`}>{block}</p>
                       : <button type="button" onClick={() => setPicked(c.id)} className={cn(giftBtn, 'w-full', active && 'bg-gift')} data-testid={`button-choose-${c.id}`}>{active ? 'Selected' : 'Choose this gift'}</button>}
@@ -154,7 +155,12 @@ function OrderComposer({ campaign, signedIn, testOnly, onCancel }: { campaign: G
   const qty = Number(quantity);
   const qtyOk = Number.isInteger(qty) && qty >= campaign.minQuantity && qty <= maxQ;
   const detailsOk = qtyOk && name.trim().length >= 2 && name.trim().length <= 100 && occasion.trim().length >= 2 && occasion.trim().length <= 60 && message.length <= 300;
-  const unit = campaign.unitFeePaise + campaign.unitTaxPaise;
+  const priceTier = [...campaign.priceTiers].sort((a, b) => a.minimumQuantity - b.minimumQuantity)
+    .filter(tier => qtyOk && qty >= tier.minimumQuantity).at(-1);
+  const discountBps = priceTier?.discountBps ?? 0;
+  const feePerGift = Math.round(campaign.unitFeePaise * (10000 - discountBps) / 10000);
+  const taxPerGift = Math.round(feePerGift * agreement.taxBps / 10000);
+  const unit = feePerGift + taxPerGift;
   const methods = giftFulfilments(agreement);
 
   async function submit() {
@@ -222,8 +228,10 @@ function OrderComposer({ campaign, signedIn, testOnly, onCancel }: { campaign: G
       <aside className="h-fit rounded-2xl bg-emerald p-6 text-ivory lg:sticky lg:top-24" aria-live="polite">
         <p className="eyebrow text-harvest">Estimate</p>
         <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between"><dt className="opacity-80">Fee per gift</dt><dd>{formatPaise(campaign.unitFeePaise)}</dd></div>
-          <div className="flex justify-between"><dt className="opacity-80">Tax per gift</dt><dd>{formatPaise(campaign.unitTaxPaise)}</dd></div>
+          <div className="flex justify-between"><dt className="opacity-80">Base fee per gift</dt><dd>{formatPaise(campaign.unitFeePaise)}</dd></div>
+          {discountBps > 0 && <div className="flex justify-between text-harvest"><dt className="opacity-90">Quantity discount ({(discountBps / 100).toFixed(2)}%)</dt><dd>−{formatPaise(campaign.unitFeePaise - feePerGift)}</dd></div>}
+          <div className="flex justify-between"><dt className="opacity-80">Fee after discount</dt><dd>{formatPaise(feePerGift)}</dd></div>
+          <div className="flex justify-between"><dt className="opacity-80">Tax per gift</dt><dd>{formatPaise(taxPerGift)}</dd></div>
           <div className="flex justify-between"><dt className="opacity-80">Gifts</dt><dd className="font-mono">{qtyOk ? qty : '—'}</dd></div>
           <div className="flex justify-between border-t border-ivory/20 pt-3 text-lg font-semibold"><dt>Total</dt><dd data-testid="text-estimate-total">{qtyOk ? formatPaise(unit * qty) : '—'}</dd></div>
         </dl>
@@ -358,6 +366,8 @@ function GiftOrderView({ order, refetch, refetching }: { order: GiftOrder; refet
 
       <aside className="space-y-4 rounded-[1.6rem] bg-emerald p-6 text-ivory" aria-live="polite">
         <dl className="space-y-2 text-sm">
+          {order.discountBps > 0 && <div className="flex justify-between"><dt className="opacity-80">Base fee × {order.quantity}</dt><dd>{formatPaise(order.baseUnitFeePaise * order.quantity)}</dd></div>}
+          {order.discountBps > 0 && <div className="flex justify-between text-harvest"><dt>Quantity discount ({(order.discountBps / 100).toFixed(2)}%)</dt><dd>−{formatPaise((order.baseUnitFeePaise - order.unitFeePaise) * order.quantity)}</dd></div>}
           <div className="flex justify-between"><dt className="opacity-80">{formatPaise(order.unitFeePaise)} fee × {order.quantity}</dt><dd>{formatPaise(order.unitFeePaise * order.quantity)}</dd></div>
           <div className="flex justify-between"><dt className="opacity-80">{formatPaise(order.unitTaxPaise)} tax × {order.quantity}</dt><dd>{formatPaise(order.unitTaxPaise * order.quantity)}</dd></div>
           <div className="flex justify-between border-t border-ivory/20 pt-3 text-lg font-semibold"><dt>Total</dt><dd data-testid="text-order-total">{formatPaise(order.totalPaise)}</dd></div>

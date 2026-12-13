@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import sharp from "sharp";
-import { and, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import {
   db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, giftAllocations, giftCampaigns,
   giftCertificates, giftHarvestAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
   harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
+import harvestFulfilment from "../src/routes/harvest-fulfilment";
 import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
 import workspace from "../src/routes/platform-workspace";
 import account from "../src/routes/platform-account";
@@ -59,7 +60,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", fieldTaskEvidenceRouter, harvest, workspace, account, treeGifts);
+app.use("/api", fieldTaskEvidenceRouter, harvest, harvestFulfilment, workspace, account, treeGifts);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   if (error?.name === "ZodError") console.error(error.issues);
@@ -447,7 +448,7 @@ try {
   const giftAgreement = {
     id: giftFixed.approvalId, schemeId: giftFixed.schemeId, name: "Gift harvest box", version: 1,
     feePaise: 988800, taxBps: 0, deliveryFeePaise: 0, durationMonths: 12,
-    benefit: "2 kg of measured mango harvest", fulfilmentMethods: ["pickup"], deliveryRegions: "",
+    benefit: "2 kg of measured mango harvest", fulfilmentMethods: ["delivery"], deliveryRegions: "",
     fulfilmentPolicy: "Recipient chooses fulfilment after claiming.", risks: "Yield varies.",
     shortfallPolicy: "Refer to saved terms.", cancellationPolicy: "Refer to saved terms.",
     terms: "Use only actual verified harvest.", agreementVersion: "v1", inclusions: "", exclusions: "",
@@ -489,6 +490,19 @@ try {
   assert.equal(allocation.allocatedGrams, 6500); assert.equal(allocation.unallocatedGrams, 2500);
   assert.equal(allocation.items.find((item: any) => item.orderId === fixedOrderId)?.allocatedGrams, 2000);
   assert.equal(allocation.items.find((item: any) => item.orderId === shareOrderId)?.allocatedGrams, 4500);
+  const fixedAllocation = allocation.items.find((item: any) => item.orderId === fixedOrderId)!;
+  const pickupPackage = await request("/v1/harvest/fulfilments", "POST", {
+    allocationType: "adoption", allocationId: fixedAllocation.id,
+    quantityGrams: 2000, packageReference: "ADP-PICKUP-01", reason: "Pack the adopter's measured harvest share.",
+  }, 201, "second-manager");
+  await request(`/v1/harvest/fulfilments/${pickupPackage.item.id}/transition`, "POST", {
+    action: "ready", reason: "Pickup package passed its weight check.",
+  }, 200, "second-manager");
+  const collected = await request(`/v1/harvest/fulfilments/${pickupPackage.item.id}/transition`, "POST", {
+    action: "collected", reason: "Adopter collected the prepared package.",
+    evidenceReference: "PICKUP-SIGN-001",
+  }, 200, "second-manager");
+  assert.equal(collected.item.status, "collected");
   const replay = await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Retry the same verified harvest allocation." }, 200, "second-manager");
   assert.equal(replay.runId, allocation.runId); assert.equal(replay.created, false); assert.equal(replay.items.length, 2);
   await request(`/v1/harvest/lots/${allocationLot}/corrections`, "POST", correction, 409, "manager");
@@ -526,16 +540,56 @@ try {
   assert.deepEqual(giftRun.giftItems.map((item: any) => item.allocatedGrams), [2000, 2000]);
   assert.equal((await db.select().from(giftAllocations).where(eq(giftAllocations.orderId, giftOrderId)))[0]?.certificateSequenceStart, 1);
   assert.equal((await db.select().from(giftHarvestAllocations).where(eq(giftHarvestAllocations.giftOrderId, giftOrderId))).length, 2);
-  const firstGiftCertificate = (await db.select().from(giftCertificates).where(eq(giftCertificates.orderId, giftOrderId)))[0]!;
+  const firstGiftCertificate = (await db.select().from(giftCertificates).where(eq(giftCertificates.orderId, giftOrderId))
+    .orderBy(asc(giftCertificates.sequence)))[0]!;
   await db.update(giftCertificates).set({
     claimedBy: person("customer").id, claimedAt: new Date("2026-03-15T10:00:00+05:30"),
-    recipientName: "Gift recipient", fulfilment: "pickup",
+    recipientName: "Gift recipient", fulfilment: "delivery",
   }).where(eq(giftCertificates.id, firstGiftCertificate.id));
   const myGifts = await request("/v1/me/gifts", "GET", undefined, 200, "customer");
   assert.equal(myGifts.length, 1);
   assert.equal(myGifts[0].allocations.length, 1);
   assert.equal(myGifts[0].allocations[0].allocatedGrams, 2000);
   assert.equal(myGifts[0].allocations[0].certificateSequence, 1);
+  const claimedGiftAllocation = giftRun.giftItems.find((item: any) => item.certificateSequence === 1)!;
+  const giftPackage = await request("/v1/harvest/fulfilments", "POST", {
+    allocationType: "gift", allocationId: claimedGiftAllocation.id,
+    quantityGrams: 2000, packageReference: "GFT-PACK-01", reason: "Pack the claimed recipient's measured harvest.",
+  }, 201, "second-manager");
+  assert.equal(giftPackage.item.status, "packed");
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
+    action: "ready", reason: "Quality and package weight checked.",
+  }, 200, "second-manager");
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
+    action: "dispatch", reason: "Dispatch requires carrier and tracking details.",
+  }, 400, "second-manager");
+  const dispatched = await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
+    action: "dispatch", reason: "Handed package to the recorded carrier.",
+    carrierName: "Farm Carrier", trackingReference: "TRACK-1001",
+  }, 200, "second-manager");
+  assert.equal(dispatched.item.status, "dispatched");
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
+    action: "delivered", reason: "Delivery needs a proof reference.",
+  }, 400, "second-manager");
+  const delivered = await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
+    action: "delivered", reason: "Carrier confirmed delivery to recipient.",
+    evidenceReference: "POD-IMAGE-1001",
+  }, 200, "second-manager");
+  assert.equal(delivered.item.status, "delivered");
+  const myShipments = await request("/v1/me/harvest-fulfilments", "GET", undefined, 200, "customer");
+  assert.equal(myShipments.total, 2);
+  assert.equal(myShipments.items.find((item: any) => item.trackingReference === "TRACK-1001")?.status, "delivered");
+  assert.equal(JSON.stringify(myShipments).includes(person("customer").phone), false);
+  await request(`/v1/me/harvest-fulfilments/${giftPackage.item.id}/receipt`, "POST", undefined, 404, "customer-two");
+  const received = await request(`/v1/me/harvest-fulfilments/${giftPackage.item.id}/receipt`, "POST", undefined, 200, "customer");
+  assert.equal(received.item.status, "received");
+  await request(`/v1/me/harvest-fulfilments/${giftPackage.item.id}/receipt`, "POST", undefined, 200, "customer");
+  const pickupReceipt = await request(`/v1/me/harvest-fulfilments/${pickupPackage.item.id}/receipt`, "POST", undefined, 200, "customer");
+  assert.equal(pickupReceipt.item.status, "received");
+  await request("/v1/harvest/fulfilments", "POST", {
+    allocationType: "gift", allocationId: claimedGiftAllocation.id,
+    quantityGrams: 1, packageReference: "GFT-PACK-02", reason: "Prevent packaging above the saved entitlement.",
+  }, 409, "second-manager");
   const giftCapReport = await operationsReport({
     id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
     grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
@@ -552,7 +606,7 @@ try {
   assert.equal(cappedGiftRun.eligibleGiftCertificateCount, 2);
   assert.equal(cappedGiftRun.allocationCount, 0);
   assert.equal(cappedGiftRun.allocatedGrams, 0);
-  console.log("PASS verified harvest is allocated by saved tree range to each paid gift QR, displayed only after claim, and capped per certificate");
+  console.log("PASS gift harvest is allocated to each paid QR, visible after claim and capped, then tracked through packing, delivery and customer receipt");
 
   const nextLot = await createVerifiedLot(allocationTreeId, "LOT-ALLOC-02");
   const nextAllocation = await request(`/v1/harvest/lots/${nextLot}/allocate`, "POST", { reason: "Allocate the next verified harvest under remaining terms." }, 201, "second-manager");

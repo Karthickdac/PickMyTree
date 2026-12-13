@@ -7,6 +7,12 @@ The full remaining-work register is `docs/implementation-status.md`.
 
 - Customers sign in with mobile OTP and use `/portal`.
 - Farms/photos: `/manage/farms`. Schemes: `/manage/schemes`.
+- Administrators manage personal, wedding and corporate gift campaigns at
+  `/manage/gifts`. Optional quantity tiers apply an administrator-set percentage
+  discount at each threshold. The server recalculates the amount in integer
+  paise and saves the chosen tier and unit price into the order snapshot.
+- `/gift` displays the applicable price break and updated tax estimate as the
+  purchaser changes quantity. The final amount is recalculated before payment.
 - Actual authority/inspection/agreement reviews: `/manage/adoption-readiness`.
 - Support staff: `/workspace/support`; customers: `/portal/support`.
 - Private notifications: `/portal/notifications`.
@@ -40,8 +46,16 @@ The full remaining-work register is `docs/implementation-status.md`.
   Review is a software control; it does not prove the image depicts a real
   inspection or replace physical QR and field acceptance.
 - The private Passport includes measured harvest allocations tied to the
-  customer's activated adoption. An allocation does not confirm packing,
-  dispatch, delivery or settlement; those records remain separate.
+  customer's activated adoption. Gift recipients see their own measured yield
+  after claiming the QR. At `/workspace/harvest`, staff can pack full or partial
+  portions without exceeding the measured allocation, mark packages ready,
+  dispatch delivery with carrier/tracking details, record pickup or delivery
+  proof references, raise/resolve exceptions, or cancel packages that have not
+  left the farm. Each change is audited. Customers can confirm receipt from
+  `/portal/harvest` or `/portal/gifts`. These are operational records only:
+  proof references are text identifiers, not uploaded evidence, and no package
+  state confirms actual carrier acceptance, food-handling compliance, delivery
+  or sale settlement.
 - The Passport timeline includes only approved observations linked to the tree,
   captured on or after that customer's activation and approved for the exact
   current version. It records the review timestamp separately from the field

@@ -4,7 +4,7 @@ import { GetGiftOrderResponse, ReserveGiftOrderBody } from "@workspace/api-zod";
 import type { z } from "zod";
 import { PlatformError, type Actor } from "../access";
 import { commerceLock } from "../adoption-orders";
-import { campaignAvailability } from "./campaigns";
+import { campaignAvailability, giftPrice } from "./campaigns";
 import { makeGiftCode, printingReady } from "../certificates/qr-codes";
 import { paymentAvailability } from "../razorpay";
 
@@ -28,10 +28,13 @@ export async function ownGiftOrder(id: string, customerId: string) {
 export async function giftOrderDTO(order: GiftOrderRecord) {
   const items = await db.select().from(giftCertificates).where(eq(giftCertificates.orderId, order.id)).orderBy(giftCertificates.sequence);
   const expired = order.expiresAt.valueOf() <= Date.now() && ["reserved", "creating-payment", "payment-pending"].includes(order.state);
+  const baseUnitFeePaise = Number(order.campaignSnapshot.baseUnitFeePaise ?? order.unitFeePaise);
+  const discountBps = Number(order.campaignSnapshot.discountBps ?? 0);
   return GetGiftOrderResponse.parse({
     ...order, title: order.campaignSnapshot.title, occasion: order.campaignSnapshot.occasion, message: order.campaignSnapshot.message,
     allocationMode: order.campaignSnapshot.allocationMode, groupTreeCode: order.campaignSnapshot.groupTreeCode ?? null,
     schemeName: order.agreement.name, benefit: order.agreement.benefit, testOnly: order.mode === "test",
+    baseUnitFeePaise, discountBps,
     status: expired ? "expired" : order.state,
     certificates: items.map(i => ({ id: i.id, number: giftNumber(i.id, order.mode === "test"), sequence: i.sequence,
       status: giftState(order, Boolean(i.claimedBy)), claimedAt: i.claimedAt })),
@@ -55,7 +58,9 @@ export async function reserveGift(a: Actor, verifiedPhone: string, input: z.infe
     const available = await campaignAvailability(campaign, tx), agreement = available.agreement;
     if (!agreement || agreement.version !== input.schemeVersion) throw new PlatformError(409, "The scheme terms changed. Review the current version.");
     if (input.quantity < campaign.minQuantity || input.quantity > available.available) throw new PlatformError(409, "That gift quantity is not available. Refresh the current plan.");
-    const fee = agreement.feePaise, tax = Math.round(fee * agreement.taxBps / 10000), total = (fee + tax) * input.quantity;
+    const price = giftPrice(agreement.feePaise, campaign.priceTiers, input.quantity);
+    const { baseUnitFeePaise: baseFee, discountBps, tier: priceTier, unitFeePaise: fee } = price;
+    const tax = Math.round(fee * agreement.taxBps / 10000), total = (fee + tax) * input.quantity;
     if (!Number.isSafeInteger(total) || total < 100 || total > 2_000_000_000) throw new PlatformError(400, "Choose a smaller batch quantity for this plan.");
     const [order] = await tx.insert(giftOrders).values({
       customerId: a.id, verifiedPhone, campaignId: campaign.id, idempotencyKey: input.idempotencyKey,
@@ -63,6 +68,7 @@ export async function reserveGift(a: Actor, verifiedPhone: string, input: z.infe
       totalPaise: total, unitFeePaise: fee, unitTaxPaise: tax, agreement,
       campaignSnapshot: { title: campaign.title, version: campaign.version, occasion: input.occasion.trim(), message: input.message.trim(),
         allocationMode: campaign.allocationMode, redemptionDays: campaign.redemptionDays, farmName: available.farmName,
+        baseUnitFeePaise: baseFee, discountBps, unitFeePaise: fee, appliedPriceTier: priceTier ?? null,
         schemeConfiguration: available.c,
         groupTreeCode: campaign.allocationMode === "shared-tree" ? available.slots[0]?.tree.data.treeCode ?? null : null },
       expiresAt: new Date(Date.now() + 10 * 60_000),

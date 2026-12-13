@@ -25,10 +25,10 @@ const nav: NavItem[] = [
   { href: '/workspace', label: 'Operations workspace', icon: ClipboardList },
 ];
 
-const blank: GiftCampaignInput = { schemeId: '', title: '', occasion: 'Personal', message: '', allocationMode: 'yield-pool', groupTreeId: null, minQuantity: 1, maxQuantity: 50, redemptionDays: 90, published: false };
+const blank: GiftCampaignInput = { schemeId: '', title: '', occasion: 'Personal', message: '', allocationMode: 'yield-pool', groupTreeId: null, minQuantity: 1, maxQuantity: 50, priceTiers: [], redemptionDays: 90, published: false };
 
 function toInput(c: GiftCampaign): GiftCampaignInput {
-  return { schemeId: c.schemeId, title: c.title, occasion: c.occasion, message: c.message, allocationMode: c.allocationMode, groupTreeId: c.groupTreeId, minQuantity: c.minQuantity, maxQuantity: c.maxQuantity, redemptionDays: c.redemptionDays, published: c.published, version: c.version };
+  return { schemeId: c.schemeId, title: c.title, occasion: c.occasion, message: c.message, allocationMode: c.allocationMode, groupTreeId: c.groupTreeId, minQuantity: c.minQuantity, maxQuantity: c.maxQuantity, priceTiers: c.priceTiers, redemptionDays: c.redemptionDays, published: c.published, version: c.version };
 }
 
 export default function ManageGiftsPage() {
@@ -105,6 +105,12 @@ function CampaignForm({ campaign, onDone, onConflict }: { campaign: GiftCampaign
     !(f.minQuantity >= 1 && f.maxQuantity <= 500 && f.minQuantity <= f.maxQuantity) && 'Quantities must satisfy 1 ≤ min ≤ max ≤ 500.',
     !(f.redemptionDays >= 1 && f.redemptionDays <= 730) && 'Redemption window must be 1–730 days.',
     f.allocationMode === 'shared-tree' && !f.groupTreeId?.trim() && 'Shared-tree campaigns need a group tree ID.',
+    f.priceTiers.length > 6 && 'Use no more than six quantity discount tiers.',
+    ...f.priceTiers.map((tier, index) => (
+      tier.minimumQuantity < f.minQuantity || tier.minimumQuantity > f.maxQuantity ||
+      tier.discountBps < 1 || tier.discountBps > 9999 ||
+      (index > 0 && tier.minimumQuantity <= f.priceTiers[index - 1]!.minimumQuantity)
+    ) && `Quantity tier ${index + 1} needs a unique increasing quantity and a discount below 100%.`),
   ].filter(Boolean) as string[];
 
   const submit = (e: FormEvent) => {
@@ -139,6 +145,16 @@ function CampaignForm({ campaign, onDone, onConflict }: { campaign: GiftCampaign
       <label className="block"><span className="text-sm font-semibold">Max</span><input type="number" min={1} max={500} value={f.maxQuantity} onChange={e => set('maxQuantity', num(e.target.value))} className={cn(giftInput, 'mt-2')} data-testid="input-max" /></label>
       <label className="block"><span className="text-sm font-semibold">Claim days</span><input type="number" min={1} max={730} value={f.redemptionDays} onChange={e => set('redemptionDays', num(e.target.value))} className={cn(giftInput, 'mt-2')} data-testid="input-days" /></label>
     </div>
+    <fieldset className="rounded-xl border border-border p-3">
+      <div className="flex items-center justify-between gap-3"><legend className="text-sm font-semibold">Optional quantity discounts</legend>
+        <button type="button" disabled={f.priceTiers.length >= 6} onClick={() => set('priceTiers', [...f.priceTiers, { minimumQuantity: 0, discountBps: 0 }])} className={giftBtn2} data-testid="button-add-price-tier">Add tier</button></div>
+      <p className="mt-1 text-xs text-muted-foreground">Each discount applies to every gift once the order reaches that quantity. No discount applies unless you add a tier.</p>
+      {f.priceTiers.length > 0 && <div className="mt-3 space-y-2">{f.priceTiers.map((tier, index) => <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+        <label className="text-xs"><span>From quantity</span><input type="number" min={f.minQuantity} max={f.maxQuantity} value={tier.minimumQuantity} onChange={e => set('priceTiers', f.priceTiers.map((item, i) => i === index ? { ...item, minimumQuantity: num(e.target.value) } : item))} className={cn(giftInput, 'mt-1')} data-testid={`input-tier-quantity-${index}`} /></label>
+        <label className="text-xs"><span>Discount (%)</span><input type="number" min="0.01" max="99.99" step="0.01" value={(tier.discountBps / 100).toFixed(2)} onChange={e => set('priceTiers', f.priceTiers.map((item, i) => i === index ? { ...item, discountBps: Math.round(Number(e.target.value) * 100) || 0 } : item))} className={cn(giftInput, 'mt-1')} data-testid={`input-tier-discount-${index}`} /></label>
+        <button type="button" aria-label={`Remove quantity tier ${index + 1}`} onClick={() => set('priceTiers', f.priceTiers.filter((_, i) => i !== index))} className={giftBtn2} data-testid={`button-remove-price-tier-${index}`}>Remove</button>
+      </div>)}</div>}
+    </fieldset>
     <p className="text-xs text-muted-foreground">The claim deadline never extends past the scheme term, which starts at payment.</p>
     <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={f.published} onChange={e => set('published', e.target.checked)} data-testid="checkbox-published" />Published in the public gift catalogue</label>
     {problems.length > 0 && <ul className="space-y-1 text-xs text-soil">{problems.map(p => <li key={p}>{p}</li>)}</ul>}

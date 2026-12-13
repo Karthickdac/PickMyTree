@@ -15,6 +15,7 @@ export const giftCampaigns = pgTable("pat_gift_campaigns", {
   message: text("message").notNull(),
   minQuantity: integer("min_quantity").notNull().default(1),
   maxQuantity: integer("max_quantity").notNull().default(500),
+  priceTiers: jsonb("price_tiers").$type<{ minimumQuantity: number; discountBps: number }[]>().notNull().default([]),
   redemptionDays: integer("redemption_days").notNull().default(90),
   published: integer("published").notNull().default(0),
   version: integer("version").notNull().default(1),
