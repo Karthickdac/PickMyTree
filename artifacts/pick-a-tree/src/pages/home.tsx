@@ -85,10 +85,6 @@ function Hero() {
               </span>
             </figcaption>
           </figure>
-          <div className="absolute -bottom-7 left-5 flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xl md:-left-8 md:bottom-8 md:px-5 md:py-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-emerald"><TreeDeciduous className="h-5 w-5" /></span>
-            <div><p className="font-display text-lg leading-tight text-emerald">{locale === 'ta' ? 'பெயருடன் பட்டியலிட்ட மரங்கள்' : 'A tree with a name'}</p><p className="mt-1 text-xs text-muted-foreground">{locale === 'ta' ? 'தேர்வு செய்வதற்கு முன் விவரங்களைப் பாருங்கள்' : 'Details before decisions'}</p></div>
-          </div>
         </motion.div>
       </div>
       <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'விளம்பரக் காட்சி; குறிப்பிட்ட பண்ணை அல்லது அறுவடையின் பதிவு அல்ல.' : 'Campaign image, not a record of a specific farm or harvest.'}</p>
