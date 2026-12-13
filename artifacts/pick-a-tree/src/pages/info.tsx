@@ -1,10 +1,10 @@
 import { Link, useParams } from 'wouter';
 import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, Heart, Mail, MapPin, QrCode, Sprout, Tractor, TreeDeciduous } from 'lucide-react';
-import { useListArticles, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
+import { useListArticles, useListPublicFaqs, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, useSeo } from '@/lib/brand';
 import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
 import { EnquiryForm } from '@/components/site/enquiry-form';
-import { useSiteLanguage } from '@/components/site/language';
+import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -378,30 +378,75 @@ export function CorporatePage() {
 }
 
 const FAQS = [
-  ['How do harvest schemes work?', 'Choose a scheme for a fixed harvest quantity or the full actual yield of a tree. Delivery, collection or sale of the harvest and settlement of proceeds depend on the selected scheme. Review its costs, terms and risks before paying. Adoption does not transfer land or tree ownership.'],
-  ['How do I adopt a tree?', 'Browse the catalogue, open a tree profile and compare its harvest schemes. Use online checkout where available, or contact our team about that tree’s availability and options.'],
-  ['What if my tree has a poor season?', 'Each scheme will state, before you pay, how losses, shortfalls and remedies are handled. We record actual measured quantities and do not promise yields.'],
-  ['Where are the farms?', 'Explore our orchard profiles in the Madurai–Dindigul belt of Tamil Nadu. Each listed tree identifies its farm and growing region.'],
-  ['Do the images show my individual tree?', 'Images labelled Species image or Orchard image show a species or setting, not evidence of an individual tree. Verified tree photos belong on the tree profile and in its private Passport. Farm managers can upload and replace catalogue images.'],
-  ['Is Nourish required?', 'Never. It is optional extra care, and declining has no effect on core care or your harvest share.'],
-  ['Can I visit my tree?', 'Contact our team about farm access and any visit options. Please arrange access before travelling to a farm.'],
+  {
+    questionEn: 'How do harvest schemes work?',
+    answerEn: 'A scheme may provide a fixed harvest quantity or the full actual yield of a tree. Delivery, farm collection or sale proceeds depend on the selected scheme. Review its costs, terms and risks before paying. Adoption does not transfer land or tree ownership.',
+    questionTa: 'அறுவடைத் திட்டங்கள் எப்படிச் செயல்படுகின்றன?',
+    answerTa: 'ஒரு திட்டம் குறிப்பிட்ட அறுவடை அளவையோ அல்லது அந்த மரத்தின் உண்மையான முழு மகசூலையோ வழங்கலாம். வீட்டிற்கு வழங்குதல், பண்ணையில் பெற்றுக்கொள்ளுதல் அல்லது அறுவடையை விற்றுத் தொகை பெறுதல் ஆகியவை தேர்ந்தெடுத்த திட்டத்தின் விதிகளின்படி இருக்கும். கட்டணம் செலுத்தும் முன் செலவுகள், விதிகள், அபாயங்களைப் படியுங்கள். தத்தெடுப்பதால் நிலம் அல்லது மரத்தின் உரிமை மாறாது.',
+  },
+  {
+    questionEn: 'How do I adopt a tree?',
+    answerEn: 'Browse the catalogue, open a tree profile and compare its harvest schemes. Use online checkout where available, or contact our team about that tree’s availability and options.',
+    questionTa: 'ஒரு மரத்தை எப்படித் தத்தெடுப்பது?',
+    answerTa: 'பட்டியலில் உள்ள மரங்களைப் பார்த்து, ஒரு மரத்தின் விவரப் பக்கத்தைத் திறந்து அதன் அறுவடைத் திட்டங்களை ஒப்பிடுங்கள். இணையவழி கட்டணம் கிடைத்தால் அங்கே தொடரலாம்; இல்லையெனில் அந்த மரத்தின் கிடைப்பும் விருப்பங்களும் பற்றி எங்கள் குழுவிடம் கேளுங்கள்.',
+  },
+  {
+    questionEn: 'What if my tree has a poor season?',
+    answerEn: 'Each scheme explains how losses, shortfalls and remedies are handled before you pay. We record measured quantities and do not promise a yield.',
+    questionTa: 'ஒரு பருவத்தில் மகசூல் குறைந்தால் என்ன ஆகும்?',
+    answerTa: 'கட்டணம் செலுத்தும் முன் ஒவ்வொரு திட்டமும் இழப்பு, குறைவான அறுவடை மற்றும் அதற்கான தீர்வுகளை விளக்க வேண்டும். உண்மையில் அளந்த அளவையே பதிவு செய்கிறோம்; மகசூல் உறுதி அளிப்பதில்லை.',
+  },
+  {
+    questionEn: 'Where are the farms?',
+    answerEn: 'Explore our orchard profiles in the Madurai–Dindigul region of Tamil Nadu. Each listed tree identifies its farm and growing region.',
+    questionTa: 'பண்ணைகள் எங்கு உள்ளன?',
+    answerTa: 'தமிழ்நாட்டின் மதுரை–திண்டுக்கல் பகுதிகளில் உள்ள பண்ணை விவரங்களைப் பாருங்கள். பட்டியலிடப்பட்ட ஒவ்வொரு மரத்திற்கும் அதன் பண்ணை மற்றும் வளர்ப்பு பகுதி குறிப்பிடப்படும்.',
+  },
+  {
+    questionEn: 'Do the images show my individual tree?',
+    answerEn: 'Images labelled Species image or Orchard image show a species or setting, not evidence of an individual tree. Verified tree photos belong on the tree profile and in its private Passport.',
+    questionTa: 'படங்களில் இருப்பது நான் தத்தெடுக்கும் அதே மரமா?',
+    answerTa: '“Species image” அல்லது “Orchard image” என்று குறிக்கப்பட்ட படங்கள் இனத்தையோ பண்ணைச் சூழலையோ காட்டும்; குறிப்பிட்ட தனி மரத்திற்கான ஆதாரம் அல்ல. சரிபார்க்கப்பட்ட தனி மரப் படங்கள் அதன் விவரப் பக்கத்திலும் தனிப்பட்ட Tree Passport-லும்தான் காட்டப்படும்.',
+  },
+  {
+    questionEn: 'Is a Nourish purchase required?',
+    answerEn: 'No. Tree adoption checkout does not require a separate Nourish purchase. Any separately offered care service must show its own terms before you choose it.',
+    questionTa: 'Nourish சேவையை வாங்குவது கட்டாயமா?',
+    answerTa: 'இல்லை. மரத் தத்தெடுப்புக் கட்டணத்துடன் Nourish சேவையை வாங்க வேண்டியதில்லை. தனியாக வழங்கப்படும் பராமரிப்பு சேவை இருந்தால், அதைத் தேர்வு செய்வதற்கு முன் அதன் விதிகள் காட்டப்படும்.',
+  },
+  {
+    questionEn: 'Can I visit my tree?',
+    answerEn: 'Contact our team about farm access and visit options. Please arrange access before travelling to a farm.',
+    questionTa: 'என் மரம் உள்ள பண்ணைக்குச் செல்லலாமா?',
+    answerTa: 'பண்ணை அணுகல் மற்றும் பார்வையிடும் விருப்பங்கள் பற்றி எங்கள் குழுவிடம் கேளுங்கள். பண்ணைக்குப் பயணம் செய்வதற்கு முன் அனுமதியை ஏற்பாடு செய்யுங்கள்.',
+  },
 ];
 
 export function FaqPage() {
+  const { locale } = useSiteLanguage();
+  const faqs = useListPublicFaqs();
+  const published = faqs.data ?? [];
+  const entries = [
+    ...FAQS.map(base => published.find(item => item.questionEn === base.questionEn) ?? base),
+    ...published.filter(item => !FAQS.some(base => base.questionEn === item.questionEn)),
+  ];
   useSeo('Questions', 'Plain answers about adopting a tree with Pick My Tree.');
   return (
     <>
       <PageHero eyebrow="Questions" title="Common questions" lede="Answers about tree adoption, schemes, harvest and payments." />
       <Section className="max-w-4xl">
+        {faqs.isError && <ErrorState message={errorMessage(faqs.error)} onRetry={() => void faqs.refetch()} />}
         <Accordion type="single" collapsible className="space-y-3">
-          {FAQS.map(([q, a], i) => (
-            <AccordionItem key={q} value={`q${i}`} className="rounded-2xl border border-border bg-card px-6">
-              <AccordionTrigger className="py-5 text-left font-display text-xl text-emerald hover:no-underline" data-testid={`button-faq-${i}`}>{q}</AccordionTrigger>
-              <AccordionContent className="pb-6 text-base leading-relaxed text-muted-foreground">{a}</AccordionContent>
+          {entries.map((faq, i) => {
+            const question = locale === 'ta' ? faq.questionTa : faq.questionEn;
+            const answer = locale === 'ta' ? faq.answerTa : faq.answerEn;
+            return <AccordionItem key={faq.questionEn} value={`q${i}`} className="rounded-2xl border border-border bg-card px-6">
+              <AccordionTrigger className="py-5 text-left font-display text-xl text-emerald hover:no-underline" data-testid={`button-faq-${i}`}>{question}</AccordionTrigger>
+              <AccordionContent className="pb-6 text-base leading-relaxed text-muted-foreground">{answer}</AccordionContent>
             </AccordionItem>
-          ))}
+          })}
         </Accordion>
-        <Link href="/contact" className="mt-10 inline-flex items-center gap-2 font-semibold text-harvest" data-testid="link-faq-contact">Ask a question <ArrowRight className="h-4 w-4" /></Link>
+        <Link href="/contact" className="mt-10 inline-flex items-center gap-2 font-semibold text-harvest" data-testid="link-faq-contact">{translatePublicCopy('Ask a question', locale)} <ArrowRight className="h-4 w-4" /></Link>
       </Section>
     </>
   );

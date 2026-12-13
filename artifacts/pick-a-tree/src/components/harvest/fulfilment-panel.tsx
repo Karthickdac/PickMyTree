@@ -6,6 +6,7 @@ import {
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage, formatDate } from '@/lib/brand';
+import { FulfilmentEvidencePanel } from './fulfilment-evidence';
 
 const formatKg = (grams: number) => `${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
 const fieldClass = 'mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
@@ -98,6 +99,7 @@ export function HarvestFulfilmentPanel({
             {item.trackingReference && <span className="text-xs text-muted-foreground">{item.carrierName} · {item.trackingReference}</span>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Updated {formatDate(item.updatedAt)}{item.lastEvidenceReference ? ` · Proof ${item.lastEvidenceReference}` : ''}</p>
+          <FulfilmentEvidencePanel fulfilment={item} />
           <div className="mt-2 flex flex-wrap gap-2">
             {item.status === 'packed' && <button type="button" disabled={pending} className={buttonClass} onClick={() => advance(item, 'ready')}>Mark ready</button>}
             {item.status === 'ready' && item.fulfilmentMethod === 'delivery' && <div className="grid w-full gap-2 sm:grid-cols-[1fr_1fr_auto]">

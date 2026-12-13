@@ -1,29 +1,100 @@
+import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
+import type { Response } from "express";
+import rateLimit from "express-rate-limit";
+import sharp from "sharp";
 import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   adoptionOrders, auditEvents, db, giftCertificates, giftHarvestAllocations, harvestAllocations,
-  harvestFulfilmentEvents, harvestFulfilments, harvestLots, workflowRecords,
+  harvestFulfilmentEvidence, harvestFulfilmentEvents, harvestFulfilments, harvestLots, platformUsers, workflowRecords,
 } from "@workspace/db";
 import {
   ConfirmHarvestFulfilmentReceiptParams, ConfirmHarvestFulfilmentReceiptResponse,
+  CompleteHarvestFulfilmentEvidenceUploadParams, CompleteHarvestFulfilmentEvidenceUploadResponse,
   CreateHarvestFulfilmentBody, CreateHarvestFulfilmentResponse,
+  DownloadHarvestFulfilmentEvidenceParams, ListHarvestFulfilmentEvidenceParams, ListHarvestFulfilmentEvidenceResponse,
   ListHarvestFulfilmentsQueryParams, ListHarvestFulfilmentsResponse, ListMyHarvestFulfilmentsResponse,
+  RequestHarvestFulfilmentEvidenceUploadBody, RequestHarvestFulfilmentEvidenceUploadParams,
+  RequestHarvestFulfilmentEvidenceUploadResponse,
   TransitionHarvestFulfilmentBody, TransitionHarvestFulfilmentParams, TransitionHarvestFulfilmentResponse,
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
+import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
+import { clearTemporaryFulfilmentEvidenceSource, expirePendingFulfilmentEvidenceUpload } from "../lib/platform/harvest-fulfilment-evidence-cleanup";
 
 const router: IRouter = Router();
 const STAFF_ROLES = ["administrator", "super-administrator", "farm-manager", "harvest-operator"];
 const locked = sql`SELECT pg_advisory_xact_lock(73421891)`;
+const storage = new ObjectStorageService();
+const photoUploadLimit = rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
+const photoCompleteLimit = rateLimit({ windowMs: 60 * 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
 router.use("/v1/harvest/fulfilments", identify, (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store"); next();
 });
+router.use("/v1/harvest/fulfilments/:id/evidence", identify, (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store"); next();
+});
+router.use("/v1/harvest/fulfilments/:id/evidence/uploads", photoUploadLimit);
+router.use("/v1/harvest/fulfilments/:id/evidence/:evidenceId/complete", photoCompleteLimit);
 router.use("/v1/me/harvest-fulfilments", identify, (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store"); next();
 });
 
 function requireStaff(a: ReturnType<typeof actor>, farmId: string) {
   if (!can(a, STAFF_ROLES, farmId)) throw new PlatformError(403, "Harvest fulfilment access is outside your farm scope.");
+}
+
+async function getScopedFulfilment(id: string, a: ReturnType<typeof actor>) {
+  const [row] = await db.select().from(harvestFulfilments).where(eq(harvestFulfilments.id, id));
+  if (!row) throw new PlatformError(404, "Harvest fulfilment record not found.");
+  requireStaff(a, row.farmId);
+  return row;
+}
+
+function fulfilmentEvidenceDTO(
+  row: typeof harvestFulfilmentEvidence.$inferSelect,
+  fulfilmentId: string,
+  names: Map<string, string>,
+  currentUserId: string,
+) {
+  return {
+    id: row.id, action: row.action as "packing" | "dispatch" | "delivery" | "pickup" | "exception" | "other",
+    name: row.name, status: row.status as "pending" | "ready" | "rejected",
+    byteSize: row.byteSize, sha256: row.sha256, reviewReason: row.reviewReason,
+    uploadedByName: names.get(row.uploaderId) ?? "Staff member", ownedByMe: row.uploaderId === currentUserId,
+    createdAt: row.createdAt,
+    fileUrl: row.status === "ready" && row.objectPath && row.sha256
+      ? `/api/v1/harvest/fulfilments/${fulfilmentId}/evidence/${row.id}/file` : null,
+  };
+}
+
+function privateFulfilmentEvidenceDestination(fulfilmentId: string, evidenceId: string) {
+  const root = (process.env.PRIVATE_OBJECT_DIR || "").replace(/^\/+|\/+$/g, "");
+  const [bucketName, ...directory] = root.split("/");
+  if (!bucketName || !directory.length) throw new PlatformError(503, "Private fulfilment-photo storage is not connected.");
+  const suffix = `harvest-fulfilment-evidence/${fulfilmentId}/${evidenceId}.webp`;
+  const objectPath = `/objects/${suffix}`;
+  return { objectPath, file: objectStorageClient.bucket(bucketName).file([...directory, suffix].join("/")) };
+}
+
+async function sendFulfilmentEvidence(res: Response, row: typeof harvestFulfilmentEvidence.$inferSelect) {
+  if (!row.objectPath || !row.sha256 || row.status !== "ready") throw new PlatformError(404, "Private fulfilment proof not found.");
+  let file;
+  try { file = await storage.getObjectEntityFile(row.objectPath); }
+  catch (error) {
+    if (error instanceof ObjectNotFoundError) throw new PlatformError(404, "Private fulfilment proof not found.");
+    throw new PlatformError(503, "Private fulfilment-photo storage is temporarily unavailable.");
+  }
+  let bytes: Buffer;
+  try { [bytes] = await file.download(); }
+  catch { throw new PlatformError(503, "Private fulfilment-photo storage is temporarily unavailable."); }
+  if (bytes.length !== row.byteSize || createHash("sha256").update(bytes).digest("hex") !== row.sha256) {
+    throw new PlatformError(409, "The stored fulfilment photo failed its integrity check.");
+  }
+  res.set({
+    "Content-Type": "image/webp", "Content-Disposition": 'inline; filename="fulfilment-evidence.webp"',
+    "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+  }).send(bytes);
 }
 
 async function fulfilmentDTO(row: typeof harvestFulfilments.$inferSelect, customerView = false) {
@@ -145,6 +216,158 @@ router.get("/v1/harvest/fulfilments", async (req, res): Promise<void> => {
   res.json(ListHarvestFulfilmentsResponse.parse({
     items: await Promise.all(rows.map(row => fulfilmentDTO(row))), total: total[0]?.n ?? 0, page, pageSize,
   }));
+});
+
+router.get("/v1/harvest/fulfilments/:id/evidence", async (req, res): Promise<void> => {
+  const a = actor(req), { id } = ListHarvestFulfilmentEvidenceParams.parse(req.params);
+  const fulfilment = await getScopedFulfilment(id, a);
+  const rows = await db.select().from(harvestFulfilmentEvidence)
+    .where(eq(harvestFulfilmentEvidence.fulfilmentId, fulfilment.id))
+    .orderBy(desc(harvestFulfilmentEvidence.createdAt), desc(harvestFulfilmentEvidence.id));
+  const uploaderIds = [...new Set(rows.map(row => row.uploaderId))];
+  const people = uploaderIds.length
+    ? await db.select({ id: platformUsers.id, displayName: platformUsers.displayName }).from(platformUsers).where(inArray(platformUsers.id, uploaderIds))
+    : [];
+  const names = new Map(people.map(person => [person.id, person.displayName]));
+  res.json(ListHarvestFulfilmentEvidenceResponse.parse({
+    items: rows.map(row => fulfilmentEvidenceDTO(row, fulfilment.id, names, a.id)),
+    canUpload: !["received", "cancelled"].includes(fulfilment.status) && a.recentMfa && can(a, STAFF_ROLES, fulfilment.farmId),
+  }));
+});
+
+router.post("/v1/harvest/fulfilments/:id/evidence/uploads", async (req, res): Promise<void> => {
+  const params = RequestHarvestFulfilmentEvidenceUploadParams.parse(req.params);
+  const input = RequestHarvestFulfilmentEvidenceUploadBody.parse(req.body);
+  const a = actor(req), fulfilment = await getScopedFulfilment(params.id, a);
+  requireMfa(a);
+  if (["received", "cancelled"].includes(fulfilment.status)) throw new PlatformError(409, "This package no longer accepts proof photos.");
+  let uploadUrl: string;
+  try { uploadUrl = await storage.getObjectEntityUploadURL(); }
+  catch { throw new PlatformError(503, "Private fulfilment-photo storage is temporarily unavailable."); }
+  const sourcePath = storage.normalizeObjectEntityPath(uploadUrl);
+  if (!/^\/objects\/uploads\/[a-f0-9-]+$/i.test(sourcePath)) {
+    throw new PlatformError(503, "Private fulfilment-photo storage returned an invalid upload location.");
+  }
+  const name = input.name.replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(0, 180) || "Fulfilment proof photo";
+  const created = await db.transaction(async tx => {
+    await tx.execute(locked);
+    const [current] = await tx.select().from(harvestFulfilments).where(eq(harvestFulfilments.id, fulfilment.id)).for("update");
+    if (!current || ["received", "cancelled"].includes(current.status)) throw new PlatformError(409, "This package no longer accepts proof photos.");
+    const [active] = await tx.select({ total: count() }).from(harvestFulfilmentEvidence).where(and(
+      eq(harvestFulfilmentEvidence.fulfilmentId, current.id),
+      inArray(harvestFulfilmentEvidence.status, ["pending", "ready"]),
+    ));
+    if (Number(active?.total ?? 0) >= 8) throw new PlatformError(409, "A package allows up to 8 proof photos.");
+    const [row] = await tx.insert(harvestFulfilmentEvidence).values({
+      fulfilmentId: current.id, uploaderId: a.id, action: input.action, name, sourcePath,
+      originalContentType: input.contentType, originalByteSize: input.size,
+    }).returning();
+    if (!row) throw new PlatformError(503, "Could not register the private fulfilment-photo upload.");
+    await tx.insert(auditEvents).values({
+      actorId: a.id, action: "harvest-fulfilment-evidence-upload-requested", module: "harvest-fulfilments",
+      recordId: current.id, reason: "Requested a private package proof photo.",
+      after: { evidenceId: row.id, action: row.action, size: input.size, contentType: input.contentType },
+    });
+    return row;
+  });
+  res.status(201).json(RequestHarvestFulfilmentEvidenceUploadResponse.parse({ id: created.id, uploadUrl }));
+});
+
+router.post("/v1/harvest/fulfilments/:id/evidence/:evidenceId/complete", async (req, res): Promise<void> => {
+  const params = CompleteHarvestFulfilmentEvidenceUploadParams.parse(req.params);
+  const a = actor(req), fulfilment = await getScopedFulfilment(params.id, a);
+  requireMfa(a);
+  if (["received", "cancelled"].includes(fulfilment.status)) throw new PlatformError(409, "This package no longer accepts proof photos.");
+  const [row] = await db.select().from(harvestFulfilmentEvidence).where(and(
+    eq(harvestFulfilmentEvidence.id, params.evidenceId), eq(harvestFulfilmentEvidence.fulfilmentId, fulfilment.id),
+  ));
+  if (!row || row.uploaderId !== a.id) throw new PlatformError(404, "Fulfilment photo upload not found.");
+  const [uploader] = await db.select({ id: platformUsers.id, displayName: platformUsers.displayName })
+    .from(platformUsers).where(eq(platformUsers.id, row.uploaderId));
+  const names = new Map(uploader ? [[uploader.id, uploader.displayName]] : []);
+  if (row.status === "ready") {
+    res.json(CompleteHarvestFulfilmentEvidenceUploadResponse.parse(fulfilmentEvidenceDTO(row, fulfilment.id, names, a.id)));
+    return;
+  }
+  if (row.status !== "pending") throw new PlatformError(409, "This fulfilment photo upload is no longer editable.");
+  if (Date.now() - row.createdAt.getTime() > 30 * 60_000) {
+    await expirePendingFulfilmentEvidenceUpload(row);
+    throw new PlatformError(409, "This upload expired. Choose the photo again.");
+  }
+  let source;
+  try { source = await storage.getObjectEntityFile(row.sourcePath); }
+  catch (error) {
+    if (error instanceof ObjectNotFoundError) throw new PlatformError(409, "The photo has not finished uploading.");
+    throw new PlatformError(503, "Private fulfilment-photo storage is temporarily unavailable.");
+  }
+  let clean: Buffer;
+  try {
+    const [metadata] = await source.getMetadata();
+    if (Number(metadata.size) !== row.originalByteSize || Number(metadata.size) > 10_485_760 || metadata.contentType !== row.originalContentType) {
+      throw new Error("Upload metadata mismatch");
+    }
+    const [bytes] = await source.download();
+    const decoder = sharp(bytes, { limitInputPixels: 36_000_000, failOn: "error" });
+    const header = await decoder.metadata();
+    if (!header.format || !["jpeg", "png", "webp"].includes(header.format)) throw new Error("Unsupported image");
+    clean = await decoder.rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
+    if (clean.length > 10_485_760) throw new Error("Sanitized image exceeds size limit");
+  } catch {
+    const reason = "This file could not be validated as a supported proof photo. Choose the photo again.";
+    const [rejected] = await db.update(harvestFulfilmentEvidence).set({ status: "rejected", reviewReason: reason })
+      .where(and(eq(harvestFulfilmentEvidence.id, row.id), eq(harvestFulfilmentEvidence.status, "pending"))).returning();
+    if (rejected) await db.insert(auditEvents).values({
+      actorId: a.id, action: "harvest-fulfilment-evidence-upload-rejected", module: "harvest-fulfilments",
+      recordId: fulfilment.id, reason, after: { evidenceId: row.id, status: "rejected" },
+    });
+    await clearTemporaryFulfilmentEvidenceSource(row.id, row.sourcePath);
+    throw new PlatformError(400, "Use a valid JPEG, PNG or WebP photo up to 10 MB and 36 megapixels.");
+  }
+  const destination = privateFulfilmentEvidenceDestination(fulfilment.id, row.id);
+  const sha256 = createHash("sha256").update(clean).digest("hex");
+  const [reserved] = await db.update(harvestFulfilmentEvidence).set({ objectPath: destination.objectPath })
+    .where(and(eq(harvestFulfilmentEvidence.id, row.id), eq(harvestFulfilmentEvidence.status, "pending"))).returning();
+  if (!reserved) throw new PlatformError(409, "This fulfilment photo upload changed while being processed.");
+  try {
+    await destination.file.save(clean, {
+      resumable: false,
+      metadata: { contentType: "image/webp", cacheControl: "private,no-store", metadata: { sha256 } },
+      preconditionOpts: { ifGenerationMatch: 0 },
+    });
+  } catch {
+    const [existing] = await destination.file.getMetadata().then(result => result).catch(() => [null]);
+    if (existing?.contentType !== "image/webp" || existing.metadata?.sha256 !== sha256) {
+      throw new PlatformError(503, "We could not store the sanitized proof photo. Retry the upload.");
+    }
+  }
+  const [ready] = await db.update(harvestFulfilmentEvidence).set({
+    status: "ready", objectPath: destination.objectPath, byteSize: clean.length, sha256,
+  }).where(and(eq(harvestFulfilmentEvidence.id, row.id), eq(harvestFulfilmentEvidence.status, "pending"))).returning();
+  if (!ready) {
+    const [current] = await db.select().from(harvestFulfilmentEvidence).where(eq(harvestFulfilmentEvidence.id, row.id));
+    if (current?.status === "ready") {
+      res.json(CompleteHarvestFulfilmentEvidenceUploadResponse.parse(fulfilmentEvidenceDTO(current, fulfilment.id, names, a.id)));
+      return;
+    }
+    throw new PlatformError(409, "This proof photo upload changed while being processed.");
+  }
+  await clearTemporaryFulfilmentEvidenceSource(row.id, row.sourcePath);
+  await db.insert(auditEvents).values({
+    actorId: a.id, action: "harvest-fulfilment-evidence-upload-completed", module: "harvest-fulfilments",
+    recordId: fulfilment.id, reason: "Saved a sanitized private package proof photo.",
+    after: { evidenceId: row.id, action: row.action, byteSize: clean.length, sha256 },
+  });
+  res.json(CompleteHarvestFulfilmentEvidenceUploadResponse.parse(fulfilmentEvidenceDTO(ready, fulfilment.id, names, a.id)));
+});
+
+router.get("/v1/harvest/fulfilments/:id/evidence/:evidenceId/file", async (req, res): Promise<void> => {
+  const params = DownloadHarvestFulfilmentEvidenceParams.parse(req.params);
+  const a = actor(req), fulfilment = await getScopedFulfilment(params.id, a);
+  const [row] = await db.select().from(harvestFulfilmentEvidence).where(and(
+    eq(harvestFulfilmentEvidence.id, params.evidenceId), eq(harvestFulfilmentEvidence.fulfilmentId, fulfilment.id),
+  ));
+  if (!row) throw new PlatformError(404, "Fulfilment photo not found.");
+  await sendFulfilmentEvidence(res, row);
 });
 
 router.post("/v1/harvest/fulfilments/:id/transition", async (req, res): Promise<void> => {

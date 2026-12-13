@@ -6,7 +6,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import {
   db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, giftAllocations, giftCampaigns,
   giftCertificates, giftHarvestAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
-  harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
+  harvestFulfilmentEvidence, harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
 import harvestFulfilment from "../src/routes/harvest-fulfilment";
@@ -107,6 +107,15 @@ async function uploadHarvestPhoto(lotId: string, revision: number, name = "Harve
   const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo });
   assert(put.ok, "The harvest proof signed URL must accept the photo.");
   return request(`/v1/harvest/lots/${lotId}/revisions/${revision}/evidence/${upload.id}/complete`, "POST", undefined, 200, who);
+}
+async function uploadFulfilmentPhoto(fulfilmentId: string, action: string, who = "second-manager") {
+  const photo = await sharp({ create: { width: 24, height: 24, channels: 3, background: "#438150" } }).png().toBuffer();
+  const upload = await request(`/v1/harvest/fulfilments/${fulfilmentId}/evidence/uploads`, "POST", {
+    name: "Delivery proof.png", size: photo.length, contentType: "image/png", action,
+  }, 201, who);
+  const put = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png" }, body: photo });
+  assert(put.ok, "The fulfilment proof signed URL must accept the photo.");
+  return request(`/v1/harvest/fulfilments/${fulfilmentId}/evidence/${upload.id}/complete`, "POST", undefined, 200, who);
 }
 
 try {
@@ -557,6 +566,24 @@ try {
     quantityGrams: 2000, packageReference: "GFT-PACK-01", reason: "Pack the claimed recipient's measured harvest.",
   }, 201, "second-manager");
   assert.equal(giftPackage.item.status, "packed");
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/evidence/uploads`, "POST", {
+    name: "No MFA.png", size: 24, contentType: "image/png", action: "packing",
+  }, 403, "no-mfa");
+  const fulfillmentPhoto = await uploadFulfilmentPhoto(giftPackage.item.id, "packing");
+  assert.equal(fulfillmentPhoto.status, "ready");
+  assert.match(fulfillmentPhoto.sha256, /^[a-f0-9]{64}$/);
+  const fulfillmentEvidence = await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/evidence`, "GET");
+  assert.equal(fulfillmentEvidence.items[0].id, fulfillmentPhoto.id);
+  assert.match(fulfillmentEvidence.items[0].fileUrl, /\/evidence\/.+\/file$/);
+  const privateFulfilmentPhoto = await fetch(`${base}/v1/harvest/fulfilments/${giftPackage.item.id}/evidence/${fulfillmentPhoto.id}/file`, {
+    headers: { "x-isolated-persona": "second-manager" },
+  });
+  assert.equal(privateFulfilmentPhoto.status, 200);
+  assert.equal(privateFulfilmentPhoto.headers.get("content-type"), "image/webp");
+  assert.equal(privateFulfilmentPhoto.headers.get("cache-control"), "private, no-store");
+  assert.equal(createHash("sha256").update(Buffer.from(await privateFulfilmentPhoto.arrayBuffer())).digest("hex"), fulfillmentPhoto.sha256);
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/evidence`, "GET", undefined, 403, "customer");
+  await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/evidence/${fulfillmentPhoto.id}/file`, "GET", undefined, 403, "other-farm");
   await request(`/v1/harvest/fulfilments/${giftPackage.item.id}/transition`, "POST", {
     action: "ready", reason: "Quality and package weight checked.",
   }, 200, "second-manager");

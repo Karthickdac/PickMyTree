@@ -73,6 +73,10 @@ import type {
   HarvestAllocationInput,
   HarvestAllocationPage,
   HarvestAllocationResult,
+  HarvestFulfilmentEvidence,
+  HarvestFulfilmentEvidencePage,
+  HarvestFulfilmentEvidenceUploadInput,
+  HarvestFulfilmentEvidenceUploadUrl,
   HarvestFulfilmentInput,
   HarvestFulfilmentPage,
   HarvestFulfilmentResponse,
@@ -133,6 +137,7 @@ import type {
   ProductSafetyDocumentUploadInput,
   ProductSafetyDocumentUploadUrl,
   ProfileInput,
+  PublicFaq,
   PublishedPlan,
   PurchaseVerification,
   Readiness,
@@ -5876,6 +5881,101 @@ export function useListArticles<TData = Awaited<ReturnType<typeof listArticles>>
 
 
 
+export const getListPublicFaqsUrl = () => {
+
+
+
+
+  return `/api/v1/public/faqs`
+}
+
+export const listPublicFaqs = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicFaq[]> => {
+
+  return customFetch<PublicFaq[]>(getListPublicFaqsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicFaqsQueryKey = () => {
+    return [
+    `/api/v1/public/faqs`
+    ] as const;
+    }
+
+
+export const getListPublicFaqsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicFaqsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicFaqs>>> = ({ signal }) => listPublicFaqs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicFaqsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicFaqs>>>
+export type ListPublicFaqsQueryError = ErrorType<unknown>
+
+
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicFaqs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicFaqs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFaqs>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicFaqs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicFaqsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getSubmitEnquiryUrl = () => {
 
 
@@ -9126,6 +9226,357 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getTransitionHarvestFulfilmentMutationOptions(options), queryClient);
     }
+
+export const getListHarvestFulfilmentEvidenceUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments/${id}/evidence`
+}
+
+export const listHarvestFulfilmentEvidence = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentEvidencePage> => {
+
+  return customFetch<HarvestFulfilmentEvidencePage>(getListHarvestFulfilmentEvidenceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestFulfilmentEvidenceQueryKey = (id: string,) => {
+    return [
+    `/api/v1/harvest/fulfilments/${id}/evidence`
+    ] as const;
+    }
+
+
+export const getListHarvestFulfilmentEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestFulfilmentEvidenceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>> = ({ signal }) => listHarvestFulfilmentEvidence(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHarvestFulfilmentEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>>
+export type ListHarvestFulfilmentEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useListHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHarvestFulfilmentEvidenceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestHarvestFulfilmentEvidenceUploadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments/${id}/evidence/uploads`
+}
+
+export const requestHarvestFulfilmentEvidenceUpload = async (id: string,
+    harvestFulfilmentEvidenceUploadInput: HarvestFulfilmentEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentEvidenceUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HarvestFulfilmentEvidenceUploadUrl>(getRequestHarvestFulfilmentEvidenceUploadUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(harvestFulfilmentEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestHarvestFulfilmentEvidenceUploadMutationKey = () => ['requestHarvestFulfilmentEvidenceUpload'] as const;
+
+export const getRequestHarvestFulfilmentEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>, TError,RequestHarvestFulfilmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>, TError,RequestHarvestFulfilmentEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestHarvestFulfilmentEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>, RequestHarvestFulfilmentEvidenceUploadMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestHarvestFulfilmentEvidenceUpload(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestHarvestFulfilmentEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>>
+    export type RequestHarvestFulfilmentEvidenceUploadMutationBody = BodyType<HarvestFulfilmentEvidenceUploadInput>
+    export type RequestHarvestFulfilmentEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestHarvestFulfilmentEvidenceUploadMutationVariables = {id: string;data: BodyType<HarvestFulfilmentEvidenceUploadInput>}
+
+    export const useRequestHarvestFulfilmentEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>, TError,RequestHarvestFulfilmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestHarvestFulfilmentEvidenceUpload>>,
+        TError,
+        RequestHarvestFulfilmentEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestHarvestFulfilmentEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteHarvestFulfilmentEvidenceUploadUrl = (id: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments/${id}/evidence/${evidenceId}/complete`
+}
+
+export const completeHarvestFulfilmentEvidenceUpload = async (id: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<HarvestFulfilmentEvidence> => {
+
+  return customFetch<HarvestFulfilmentEvidence>(getCompleteHarvestFulfilmentEvidenceUploadUrl(id,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteHarvestFulfilmentEvidenceUploadMutationKey = () => ['completeHarvestFulfilmentEvidenceUpload'] as const;
+
+export const getCompleteHarvestFulfilmentEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>, TError,CompleteHarvestFulfilmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>, TError,CompleteHarvestFulfilmentEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteHarvestFulfilmentEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>, CompleteHarvestFulfilmentEvidenceUploadMutationVariables> = (props) => {
+          const {id,evidenceId} = props ?? {};
+
+          return  completeHarvestFulfilmentEvidenceUpload(id,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteHarvestFulfilmentEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>>
+
+    export type CompleteHarvestFulfilmentEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteHarvestFulfilmentEvidenceUploadMutationVariables = {id: string;evidenceId: string}
+
+    export const useCompleteHarvestFulfilmentEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>, TError,CompleteHarvestFulfilmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeHarvestFulfilmentEvidenceUpload>>,
+        TError,
+        CompleteHarvestFulfilmentEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteHarvestFulfilmentEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadHarvestFulfilmentEvidenceUrl = (id: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/harvest/fulfilments/${id}/evidence/${evidenceId}/file`
+}
+
+export const downloadHarvestFulfilmentEvidence = async (id: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadHarvestFulfilmentEvidenceUrl(id,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadHarvestFulfilmentEvidenceQueryKey = (id: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/harvest/fulfilments/${id}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadHarvestFulfilmentEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(id: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadHarvestFulfilmentEvidenceQueryKey(id,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>> = ({ signal }) => downloadHarvestFulfilmentEvidence(id,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadHarvestFulfilmentEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>>
+export type DownloadHarvestFulfilmentEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadHarvestFulfilmentEvidence<TData = Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ id: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHarvestFulfilmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadHarvestFulfilmentEvidenceQueryOptions(id,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListMyHarvestFulfilmentsUrl = () => {
 

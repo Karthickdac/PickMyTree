@@ -2014,6 +2014,19 @@ export interface Article {
   readingMinutes?: number;
 }
 
+export interface PublicFaq {
+  id: string;
+  category: string;
+  /** @minLength 2 */
+  questionEn: string;
+  /** @minLength 10 */
+  answerEn: string;
+  /** @minLength 2 */
+  questionTa: string;
+  /** @minLength 10 */
+  answerTa: string;
+}
+
 export type EnquiryInputKind = typeof EnquiryInputKind[keyof typeof EnquiryInputKind];
 
 
@@ -2856,6 +2869,94 @@ export interface HarvestFulfilmentPage {
 
 export interface HarvestFulfilmentResponse {
   item: HarvestFulfilment;
+}
+
+export type HarvestFulfilmentEvidenceUploadInputContentType = typeof HarvestFulfilmentEvidenceUploadInputContentType[keyof typeof HarvestFulfilmentEvidenceUploadInputContentType];
+
+
+export const HarvestFulfilmentEvidenceUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type HarvestFulfilmentEvidenceUploadInputAction = typeof HarvestFulfilmentEvidenceUploadInputAction[keyof typeof HarvestFulfilmentEvidenceUploadInputAction];
+
+
+export const HarvestFulfilmentEvidenceUploadInputAction = {
+  packing: 'packing',
+  dispatch: 'dispatch',
+  delivery: 'delivery',
+  pickup: 'pickup',
+  exception: 'exception',
+  other: 'other',
+} as const;
+
+export interface HarvestFulfilmentEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 10485760
+     */
+  size: number;
+  contentType: HarvestFulfilmentEvidenceUploadInputContentType;
+  action: HarvestFulfilmentEvidenceUploadInputAction;
+}
+
+export interface HarvestFulfilmentEvidenceUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
+
+export type HarvestFulfilmentEvidenceAction = typeof HarvestFulfilmentEvidenceAction[keyof typeof HarvestFulfilmentEvidenceAction];
+
+
+export const HarvestFulfilmentEvidenceAction = {
+  packing: 'packing',
+  dispatch: 'dispatch',
+  delivery: 'delivery',
+  pickup: 'pickup',
+  exception: 'exception',
+  other: 'other',
+} as const;
+
+export type HarvestFulfilmentEvidenceStatus = typeof HarvestFulfilmentEvidenceStatus[keyof typeof HarvestFulfilmentEvidenceStatus];
+
+
+export const HarvestFulfilmentEvidenceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  rejected: 'rejected',
+} as const;
+
+export interface HarvestFulfilmentEvidence {
+  id: string;
+  action: HarvestFulfilmentEvidenceAction;
+  name: string;
+  status: HarvestFulfilmentEvidenceStatus;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  uploadedByName: string;
+  ownedByMe: boolean;
+  createdAt: string;
+  /** @nullable */
+  fileUrl: string | null;
+}
+
+export interface HarvestFulfilmentEvidencePage {
+  items: HarvestFulfilmentEvidence[];
+  canUpload: boolean;
 }
 
 export type HarvestLookupsFarmsItemTreesItem = {

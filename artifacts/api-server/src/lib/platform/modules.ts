@@ -127,6 +127,11 @@ export const modules: ModuleDefinition[] = [
     f("excerpt", "Short introduction", "textarea"), f("body", "Article content", "textarea"),
     f("readingMinutes", "Reading time in minutes", "number"),
   ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
+  definition("faqs", "Frequently asked questions", "Publish English and Tamil answers reviewed for accuracy.", [...admin, "content-manager"], [
+    f("category", "Topic", "select", true, ["Adoption", "Plans", "Harvest", "Payments", "Gifts", "Farm visits", "Privacy"]),
+    f("questionEn", "Question in English"), f("answerEn", "Answer in English", "textarea"),
+    f("questionTa", "Question in Tamil"), f("answerTa", "Answer in Tamil", "textarea"),
+  ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
   definition("privacy-requests", "Privacy requests", "Access, correction and closure requests subject to approved retention obligations.", [...admin, "support", "customer"], [
     f("kind", "Request type", "select", true, ["access", "correction", "account-closure", "deletion"]),
     f("details", "Request details", "textarea"),

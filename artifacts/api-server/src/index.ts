@@ -4,6 +4,7 @@ import { reconcilePendingPayments } from "./lib/platform/adoption-orders";
 import { escalateOverdueCases } from "./lib/platform/support";
 import { cleanupExpiredTaskEvidenceUploads } from "./lib/platform/field-task-evidence-cleanup";
 import { cleanupExpiredHarvestEvidenceUploads } from "./lib/platform/harvest-evidence-cleanup";
+import { cleanupExpiredFulfilmentEvidenceUploads } from "./lib/platform/harvest-fulfilment-evidence-cleanup";
 import { cleanupExpiredInventoryEvidenceUploads } from "./lib/platform/inventory-evidence-cleanup";
 import { cleanupExpiredObservationEvidenceUploads } from "./lib/platform/observation-evidence-cleanup";
 import { cleanupExpiredProductSafetyUploads } from "./lib/platform/product-safety-evidence-cleanup";
@@ -39,14 +40,15 @@ app.listen(port, (err) => {
   }, 60_000);
   supportEscalation.unref();
   const cleanEvidenceUploads = () => Promise.all([
-    cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(), cleanupExpiredInventoryEvidenceUploads(),
+    cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(), cleanupExpiredFulfilmentEvidenceUploads(), cleanupExpiredInventoryEvidenceUploads(),
     cleanupExpiredObservationEvidenceUploads(),
     cleanupExpiredProductSafetyUploads(),
     cleanupExpiredFarmAuthorityUploads(),
-  ]).then(([tasks, harvest, inventory, observations, products, farmAuthority]) => {
+  ]).then(([tasks, harvest, fulfilment, inventory, observations, products, farmAuthority]) => {
     const result = {
       taskUploadsExpired: tasks.expired, taskSourcesCleaned: tasks.cleaned,
       harvestUploadsExpired: harvest.expired, harvestSourcesCleaned: harvest.cleaned,
+      fulfilmentUploadsExpired: fulfilment.expired, fulfilmentSourcesCleaned: fulfilment.cleaned,
       inventoryUploadsExpired: inventory.expired, inventorySourcesCleaned: inventory.cleaned,
       observationUploadsExpired: observations.expired, observationSourcesCleaned: observations.cleaned,
       productUploadsExpired: products.expired, productSourcesCleaned: products.cleaned,

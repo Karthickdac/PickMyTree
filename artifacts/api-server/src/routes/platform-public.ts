@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, asc, eq, ilike, or } from "drizzle-orm";
 import { db, workflowRecords, consentEvents } from "@workspace/db";
 import {
   ListPublicTreesQueryParams, ListPublicTreesResponse, GetPublicTreeResponse, ListPublicPlansResponse,
-  ListPublicFarmsResponse, ListArticlesResponse, SubmitEnquiryBody, SubmitEnquiryResponse, GetReadinessResponse,
+  ListPublicFarmsResponse, ListArticlesResponse, ListPublicFaqsResponse, SubmitEnquiryBody, SubmitEnquiryResponse, GetReadinessResponse,
 } from "@workspace/api-zod";
 import { PlatformError } from "../lib/platform/access";
 import { isPublicFarm, isPublicTree, farmDTO, photos } from "../lib/platform/catalogue";
@@ -68,6 +68,20 @@ router.get("/v1/public/articles", async (_req, res): Promise<void> => {
   const articles = await db.select().from(workflowRecords).where(and(eq(workflowRecords.module, "articles"), eq(workflowRecords.status, "published")));
   res.json(ListArticlesResponse.parse(articles.map(a => ({ id: a.id, title: a.title, category: a.data.category,
     excerpt: a.data.excerpt, body: a.data.body, readingMinutes: a.data.readingMinutes }))));
+});
+router.get("/v1/public/faqs", async (_req, res): Promise<void> => {
+  const records = await db.select().from(workflowRecords).where(and(
+    eq(workflowRecords.module, "faqs"), eq(workflowRecords.status, "published"),
+  )).orderBy(asc(workflowRecords.createdAt), asc(workflowRecords.id));
+  const faqs = records.map(record => ({
+    id: record.id,
+    category: String(record.data.category ?? ""),
+    questionEn: String(record.data.questionEn ?? ""),
+    answerEn: String(record.data.answerEn ?? ""),
+    questionTa: String(record.data.questionTa ?? ""),
+    answerTa: String(record.data.answerTa ?? ""),
+  })).filter(item => item.category && item.questionEn && item.answerEn && item.questionTa && item.answerTa);
+  res.json(ListPublicFaqsResponse.parse(faqs));
 });
 router.post("/v1/public/enquiries", async (req, res): Promise<void> => {
   const input = SubmitEnquiryBody.parse(req.body);

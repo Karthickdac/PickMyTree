@@ -3371,6 +3371,27 @@ export const ListArticlesResponseItem = zod.object({
 export const ListArticlesResponse = zod.array(ListArticlesResponseItem)
 
 
+export const listPublicFaqsResponseQuestionEnMin = 2;
+
+export const listPublicFaqsResponseAnswerEnMin = 10;
+
+export const listPublicFaqsResponseQuestionTaMin = 2;
+
+export const listPublicFaqsResponseAnswerTaMin = 10;
+
+
+
+export const ListPublicFaqsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "category": zod.string(),
+  "questionEn": zod.string().min(listPublicFaqsResponseQuestionEnMin),
+  "answerEn": zod.string().min(listPublicFaqsResponseAnswerEnMin),
+  "questionTa": zod.string().min(listPublicFaqsResponseQuestionTaMin),
+  "answerTa": zod.string().min(listPublicFaqsResponseAnswerTaMin)
+})
+export const ListPublicFaqsResponse = zod.array(ListPublicFaqsResponseItem)
+
+
 export const submitEnquiryBodyNameMin = 2;
 export const submitEnquiryBodyNameMax = 120;
 
@@ -5851,6 +5872,85 @@ export const TransitionHarvestFulfilmentResponse = zod.object({
 }))
 })
 })
+
+
+export const ListHarvestFulfilmentEvidenceParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const listHarvestFulfilmentEvidenceResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ListHarvestFulfilmentEvidenceResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other']),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(listHarvestFulfilmentEvidenceResponseItemsItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "fileUrl": zod.string().nullable()
+})),
+  "canUpload": zod.boolean()
+})
+
+
+export const RequestHarvestFulfilmentEvidenceUploadParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const requestHarvestFulfilmentEvidenceUploadBodyNameMax = 180;
+
+export const requestHarvestFulfilmentEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestHarvestFulfilmentEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestHarvestFulfilmentEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestHarvestFulfilmentEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other'])
+})
+
+export const RequestHarvestFulfilmentEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteHarvestFulfilmentEvidenceUploadParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const completeHarvestFulfilmentEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteHarvestFulfilmentEvidenceUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other']),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'rejected']),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeHarvestFulfilmentEvidenceUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "fileUrl": zod.string().nullable()
+})
+
+
+export const DownloadHarvestFulfilmentEvidenceParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadHarvestFulfilmentEvidenceResponse = zod.unknown()
 
 
 

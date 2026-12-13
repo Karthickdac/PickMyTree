@@ -14,6 +14,7 @@ import { AgreementText } from '@/components/adoption/agreement';
 import { Fact, GiltRule, ModeChip, TestBanner, giftBtn, giftBtn2, giftInput } from '@/components/gift/gift-bits';
 import { errorMessage, errorStatus, formatDate, formatPaise, IMAGES, useSeo } from '@/lib/brand';
 import { clearAdoptionRequest, consumeAdoptionPayment, prepareAdoptionRequest, requestAdoptionPayment } from '@/lib/adoption-flow';
+import { parseGiftRecipientCsv } from '@/lib/gift-recipient-csv';
 import { batches, giftFulfilments, loadPrinted, MODE_LINE, savePdf, savePrinted } from '@/lib/gift-flow';
 import { loadRazorpay } from '@/pages/checkout';
 import { cn } from '@/lib/utils';
@@ -404,6 +405,7 @@ function GiftOrderView({ order, refetch, refetching }: { order: GiftOrder; refet
 function RecipientNamesEditor({ order }: { order: GiftOrder }) {
   const qc = useQueryClient();
   const save = useUpdateGiftRecipients();
+  const csvInput = useRef<HTMLInputElement>(null);
   const [names, setNames] = useState(() => [...order.certificates].sort((a, b) => a.sequence - b.sequence)
     .map(certificate => certificate.recipientName).join('\n'));
   const [message, setMessage] = useState('');
@@ -417,8 +419,25 @@ function RecipientNamesEditor({ order }: { order: GiftOrder }) {
     <p className="eyebrow text-gift">Bulk certificate list</p>
     <h2 className="mt-1 text-2xl font-light text-emerald">Add recipient names</h2>
     <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-      Use one name per line in certificate order, starting at 1. These names are printed on the matching certificate. Leave a line blank to keep its current name. Do not enter phone numbers or email addresses.
+      Use one name per line in certificate order, starting at 1, or import a CSV with name or sequence,name columns. These names are printed on the matching certificate. Leave a line blank to keep its current name. Do not enter phone numbers or email addresses.
     </p>
+    <input ref={csvInput} type="file" accept=".csv,text/csv" className="sr-only" data-testid="input-recipient-csv"
+      onChange={async event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        try {
+          const imported = parseGiftRecipientCsv(await file.text(), order.quantity);
+          const updatedNames = names.split(/\r?\n/);
+          for (const item of imported) updatedNames[item.sequence - 1] = item.recipientName;
+          setNames(updatedNames.slice(0, order.quantity).join('\n'));
+          setMessage(`Loaded ${imported.length} recipient names. Review the list before saving.`);
+        } catch (error) {
+          setMessage(errorMessage(error));
+        } finally {
+          event.target.value = '';
+        }
+      }} />
+    <button type="button" onClick={() => csvInput.current?.click()} className={`${giftBtn2} mt-4`} data-testid="button-import-recipient-csv">Import names from CSV</button>
     <label className="mt-4 block text-sm font-semibold">Recipient names
       <textarea value={names} onChange={event => { setNames(event.target.value); setMessage(''); }} rows={Math.min(Math.max(order.quantity, 4), 12)}
         maxLength={order.quantity * 102} className={`${giftInput} mt-2 resize-y font-mono text-sm`}

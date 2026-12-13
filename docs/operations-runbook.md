@@ -14,9 +14,10 @@ The full remaining-work register is `docs/implementation-status.md`.
 - `/gift` displays the applicable price break and updated tax estimate as the
   purchaser changes quantity. The final amount is recalculated before payment.
 - After a verified gift payment, the purchaser can add one recipient name per
-  certificate number on the order page. The list contains names only, not phone
-  numbers or email addresses. Claimed certificate names cannot be changed;
-  download the certificate batches again to print updated names.
+  certificate number on the order page or import a CSV with `name` or
+  `sequence,name` columns. The import accepts names only, not phone numbers or
+  email addresses. Claimed certificate names cannot be changed; download the
+  certificate batches again to print updated names.
 - Actual authority/inspection/agreement reviews: `/manage/adoption-readiness`.
 - Support staff: `/workspace/support`; customers: `/portal/support`.
 - Private notifications: `/portal/notifications`.
@@ -55,11 +56,15 @@ The full remaining-work register is `docs/implementation-status.md`.
   portions without exceeding the measured allocation, mark packages ready,
   dispatch delivery with carrier/tracking details, record pickup or delivery
   proof references, raise/resolve exceptions, or cancel packages that have not
-  left the farm. Each change is audited. Customers can confirm receipt from
+  left the farm. Staff can attach up to eight private JPEG, PNG or WebP proof
+  photos per package and label each photo by operational stage. The server
+  re-encodes photos, removes embedded location metadata, checks the stored
+  SHA-256 on retrieval and limits access to authorized staff for that farm.
+  Each status change and upload is audited. Customers can confirm receipt from
   `/portal/harvest` or `/portal/gifts`. These are operational records only:
-  proof references are text identifiers, not uploaded evidence, and no package
-  state confirms actual carrier acceptance, food-handling compliance, delivery
-  or sale settlement.
+  operator-entered references and photos are not independent carrier
+  confirmation; no package state proves carrier acceptance, food-handling
+  compliance, delivery or sale settlement.
 - The Passport timeline includes only approved observations linked to the tree,
   captured on or after that customer's activation and approved for the exact
   current version. It records the review timestamp separately from the field

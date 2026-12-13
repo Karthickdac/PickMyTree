@@ -145,3 +145,26 @@ export const harvestFulfilmentEvents = pgTable("pat_harvest_fulfilment_events", 
   check("pat_harvest_fulfilment_event_status", sql`${t.toStatus} IN ('packed','ready','dispatched','delivered','collected','received','exception','cancelled')`),
   check("pat_harvest_fulfilment_event_reason", sql`length(trim(${t.reason})) >= 5`),
 ]);
+
+export const harvestFulfilmentEvidence = pgTable("pat_harvest_fulfilment_evidence", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fulfilmentId: uuid("fulfilment_id").notNull().references(() => harvestFulfilments.id),
+  uploaderId: uuid("uploader_id").notNull().references(() => platformUsers.id),
+  action: text("action").notNull(),
+  name: text("name").notNull(),
+  status: text("status").notNull().default("pending"),
+  reviewReason: text("review_reason"),
+  sourcePath: text("source_path").notNull(),
+  originalContentType: text("original_content_type").notNull(),
+  originalByteSize: integer("original_byte_size").notNull(),
+  objectPath: text("object_path"),
+  byteSize: integer("byte_size"),
+  sha256: text("sha256"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => [
+  index("pat_harvest_fulfilment_evidence_history").on(t.fulfilmentId, t.createdAt),
+  index("pat_harvest_fulfilment_evidence_status").on(t.status, t.createdAt),
+  check("pat_harvest_fulfilment_evidence_action", sql`${t.action} IN ('packing','dispatch','delivery','pickup','exception','other')`),
+  check("pat_harvest_fulfilment_evidence_status_check", sql`${t.status} IN ('pending','ready','rejected')`),
+  check("pat_harvest_fulfilment_evidence_bytes", sql`${t.originalByteSize} BETWEEN 1 AND 10485760 AND (${t.byteSize} IS NULL OR ${t.byteSize} BETWEEN 1 AND 10485760)`),
+]);

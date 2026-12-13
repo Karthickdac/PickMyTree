@@ -784,6 +784,15 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Article" } }
+  /v1/public/faqs:
+    get:
+      operationId: listPublicFaqs
+      responses:
+        "200":
+          description: Published, bilingual FAQ entries
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PublicFaq" } }
   /v1/public/enquiries:
     post:
       operationId: submitEnquiry
@@ -1331,6 +1340,67 @@ paths:
               schema: { $ref: "#/components/schemas/HarvestFulfilmentResponse" }
         "403": { $ref: "#/components/responses/Failure" }
         "409": { $ref: "#/components/responses/Failure" }
+  /v1/harvest/fulfilments/{id}/evidence:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listHarvestFulfilmentEvidence
+      responses:
+        "200":
+          description: Farm-scoped private photo proof associated with a package
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentEvidencePage" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/harvest/fulfilments/{id}/evidence/uploads:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestHarvestFulfilmentEvidenceUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HarvestFulfilmentEvidenceUploadInput" }
+      responses:
+        "201":
+          description: Private upload URL for sanitized package evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentEvidenceUploadUrl" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/harvest/fulfilments/{id}/evidence/{evidenceId}/complete:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeHarvestFulfilmentEvidenceUpload
+      responses:
+        "200":
+          description: Sanitized private proof photo attached to the package record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HarvestFulfilmentEvidence" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/harvest/fulfilments/{id}/evidence/{evidenceId}/file:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadHarvestFulfilmentEvidence
+      responses:
+        "200":
+          description: Private sanitized fulfilment proof photo
+          content:
+            image/webp: { schema: { type: string, format: binary } }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
   /v1/me/harvest-fulfilments:
     get:
       operationId: listMyHarvestFulfilments
@@ -3286,6 +3356,16 @@ components:
         body: { type: string }
         image: { type: string }
         readingMinutes: { type: integer }
+    PublicFaq:
+      type: object
+      required: [id, category, questionEn, answerEn, questionTa, answerTa]
+      properties:
+        id: { type: string, format: uuid }
+        category: { type: string }
+        questionEn: { type: string, minLength: 2 }
+        answerEn: { type: string, minLength: 10 }
+        questionTa: { type: string, minLength: 2 }
+        answerTa: { type: string, minLength: 10 }
     EnquiryInput:
       type: object
       required: [kind, name, email, message, consent]
@@ -3829,6 +3909,42 @@ components:
       required: [item]
       properties:
         item: { $ref: "#/components/schemas/HarvestFulfilment" }
+    HarvestFulfilmentEvidenceUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, size, contentType, action]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        action: { type: string, enum: [packing, dispatch, delivery, pickup, exception, other] }
+    HarvestFulfilmentEvidenceUploadUrl:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    HarvestFulfilmentEvidence:
+      type: object
+      required: [id, action, name, status, byteSize, sha256, reviewReason, uploadedByName, ownedByMe, createdAt, fileUrl]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, enum: [packing, dispatch, delivery, pickup, exception, other] }
+        name: { type: string }
+        status: { type: string, enum: [pending, ready, rejected] }
+        byteSize: { type: ["integer", "null"] }
+        sha256: { type: ["string", "null"], pattern: "^[a-f0-9]{64}$" }
+        reviewReason: { type: ["string", "null"] }
+        uploadedByName: { type: string }
+        ownedByMe: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        fileUrl: { type: ["string", "null"] }
+    HarvestFulfilmentEvidencePage:
+      type: object
+      required: [items, canUpload]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/HarvestFulfilmentEvidence" } }
+        canUpload: { type: boolean }
     HarvestLookups:
       type: object
       required: [farms, canCreate, canReview]
