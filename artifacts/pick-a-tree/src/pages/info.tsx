@@ -1,8 +1,8 @@
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, Heart, Mail, MapPin, QrCode, Sprout, Tractor } from 'lucide-react';
-import { useListArticles, useListPublicFarms } from '@workspace/api-client-react';
+import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, Heart, Mail, MapPin, QrCode, Sprout, Tractor, TreeDeciduous } from 'lucide-react';
+import { useListArticles, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, useSeo } from '@/lib/brand';
-import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section } from '@/components/site/bits';
+import { AvailabilityNote, EmptyState, ErrorState, Eyebrow, IllustrativeImage, PageHero, Reveal, Section, StatusPill } from '@/components/site/bits';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -77,7 +77,7 @@ export function FarmsPage() {
                   <div className="flex flex-wrap items-center gap-2"><p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{f.location ? `${f.location}, ` : ''}{f.district}</p></div>
                   <h3 className="mt-2 font-display text-3xl text-emerald">{f.name}</h3>
                   <p className="mt-3 leading-relaxed text-muted-foreground">{f.description}</p>
-                  <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs text-muted-foreground">{f.areaAcres !== undefined && <span>{f.areaAcres} acres</span>}{f.treeCount !== undefined && <span>{f.treeCount} listed trees</span>}<Link href="/adopt" className="font-sans text-sm font-semibold text-emerald underline underline-offset-4" data-testid={`link-farm-trees-${f.id}`}>Browse trees</Link></div>
+                  <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs text-muted-foreground">{f.areaAcres !== undefined && f.areaAcres > 0 && <span>{f.areaAcres} acres</span>}{f.treeCount !== undefined && <span>{f.treeCount} listed trees</span>}<Link href={`/farms/${f.id}`} className="font-sans text-sm font-semibold text-emerald underline underline-offset-4" data-testid={`link-farm-detail-${f.id}`}>Explore this farm</Link><Link href="/adopt" className="font-sans text-sm font-semibold text-emerald underline underline-offset-4" data-testid={`link-farm-trees-${f.id}`}>Browse trees</Link></div>
                   {f.practices && f.practices.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{f.practices.map((p) => <span key={p} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-emerald">{p}</span>)}</div>}
                 </div>
               </article>
@@ -102,6 +102,97 @@ export function FarmsPage() {
       </Section>
     </>
   );
+}
+
+export function FarmDetailPage() {
+  const { id = '' } = useParams<{ id: string }>();
+  const { locale, t } = useSiteLanguage();
+  const farmsQuery = useListPublicFarms();
+  const treesQuery = useListPublicTrees({});
+  const farm = farmsQuery.data?.find((entry) => entry.id === id);
+  const trees = (treesQuery.data ?? []).filter((tree) => tree.farmId === id);
+  const title = farm?.name ? `${farm.name} farm` : 'Farm profile';
+  const description = farm?.description || 'Explore this Pick My Tree orchard and the trees currently listed from it.';
+  useSeo(title, description.slice(0, 160));
+
+  if (farmsQuery.isLoading) return <Section className="pt-8"><Skeleton className="h-10 w-1/2" /><Skeleton className="mt-6 h-80 rounded-[1.5rem]" /></Section>;
+  if (farmsQuery.isError) return <Section><ErrorState message={errorMessage(farmsQuery.error)} onRetry={() => farmsQuery.refetch()} /></Section>;
+  if (!farm) return <Section>
+    <EmptyState icon={<Tractor className="h-6 w-6" />} title={t('This farm is not listed right now.')}
+      body={t('Return to farms to explore the public orchard directory.')}>
+      <Link href="/farms" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-return-farms">{t('Return to farms')}</Link>
+    </EmptyState>
+  </Section>;
+
+  const cover = farm.images?.[0];
+  return <>
+    <section className="border-b border-border/60 bg-background">
+      <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 md:px-8">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Link href="/" className="hover:text-emerald" data-testid="link-farm-home">{t('Home')}</Link>
+          <span aria-hidden>/</span><Link href="/farms" className="hover:text-emerald" data-testid="link-farm-directory">{t('Our farms')}</Link>
+          <span aria-hidden>/</span><span aria-current="page" className="font-medium text-emerald">{farm.name}</span>
+        </nav>
+      </div>
+    </section>
+    <Section className="grid items-start gap-8 pt-7 md:pt-10 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="relative overflow-hidden rounded-[1.5rem] bg-secondary">
+        {cover?.url || farm.image ? (
+          <img src={cover?.url ?? farm.image} alt={cover?.name ?? farm.name} className="aspect-[4/3] w-full object-cover" width={1200} height={900} fetchPriority="high" data-testid={`img-farm-cover-${farm.id}`} />
+        ) : (
+          <IllustrativeImage src={IMAGES.farmLandscape} alt={t('Orchard landscape')} className="aspect-[4/3]" />
+        )}
+        {cover?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/90 px-3 py-1.5 text-xs text-soil" data-testid="label-farm-illustrative">{t('Orchard image')}</span>}
+      </div>
+      <div className="pt-1">
+        <Eyebrow>{t('Farm profile')}</Eyebrow>
+        <h1 className="mt-3 font-display text-4xl leading-tight text-emerald md:text-5xl" data-testid="text-farm-title">{farm.name}</h1>
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="text-farm-location">
+          <MapPin className="h-4 w-4 shrink-0 text-leaf" />{farm.location ? `${farm.location}, ` : ''}{farm.district}
+        </p>
+        <p className="mt-5 text-base leading-relaxed text-foreground/80" data-testid="text-farm-description">{farm.description}</p>
+        <dl className="mt-7 grid grid-cols-2 gap-3">
+          {farm.areaAcres !== undefined && farm.areaAcres > 0 && <div className="rounded-xl border border-border bg-card p-4"><dt className="eyebrow text-[10px] text-muted-foreground">{t('Orchard area')}</dt><dd className="mt-1 text-lg font-semibold text-emerald">{farm.areaAcres} {t('acres')}</dd></div>}
+          <div className="rounded-xl border border-border bg-card p-4"><dt className="eyebrow text-[10px] text-muted-foreground">{t('Listed trees')}</dt><dd className="mt-1 text-lg font-semibold text-emerald">{treesQuery.isError ? '—' : trees.length}</dd></div>
+        </dl>
+        <a href="#farm-trees" className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald px-5 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90" data-testid="link-view-farm-trees">
+          {t('See trees from this farm')}<ArrowRight className="h-4 w-4" />
+        </a>
+        {farm.practices?.length ? <div className="mt-7">
+          <h2 className="text-sm font-semibold text-emerald">{t('Farm practices')}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">{farm.practices.map((practice) => <li key={practice} className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-emerald">{practice}</li>)}</ul>
+        </div> : null}
+      </div>
+    </Section>
+    <Section id="farm-trees" className="pt-0">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+        <div><Eyebrow>{t('From this orchard')}</Eyebrow><h2 className="mt-2 font-display text-3xl text-emerald">{locale === 'ta' ? 'இந்தப் பண்ணையின் மரங்கள்' : `Trees from ${farm.name}`}</h2></div>
+        <Link href="/adopt" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald underline underline-offset-4" data-testid="link-full-catalogue">{t('Browse trees')}<ArrowRight className="h-4 w-4" /></Link>
+      </div>
+      {treesQuery.isError ? <ErrorState message={errorMessage(treesQuery.error)} onRetry={() => treesQuery.refetch()} />
+        : treesQuery.isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((index) => <Skeleton key={index} className="aspect-[4/3] rounded-[1.5rem]" />)}</div>
+        : trees.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {trees.map((tree) => <Link key={tree.id} href={`/adopt/${tree.id}`} className="group overflow-hidden rounded-[1.5rem] border border-border bg-card transition-shadow hover:shadow-lg" data-testid={`card-farm-tree-${tree.id}`}>
+            <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
+              {tree.images?.[0]?.url || tree.image ? <img src={tree.images?.[0]?.url ?? tree.image} alt={tree.images?.[0]?.name ?? tree.name} loading="lazy" width={900} height={675} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                : <div className="flex h-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>}
+              {tree.images?.[0]?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/90 px-3 py-1 text-[11px] text-soil">{t('Species & orchard imagery')}</span>}
+            </div>
+            <div className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-xs text-harvest">{tree.treeCode}</span><StatusPill status={tree.status} /></div>
+              <h3 className="mt-2 font-display text-2xl text-emerald">{tree.name}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{tree.variety} · {tree.species}{tree.zone ? ` · ${tree.zone}` : ''}</p>
+              {tree.description && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{tree.description}</p>}
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald">{t('View tree details')}<ArrowRight className="h-4 w-4" /></span>
+            </div>
+          </Link>)}
+        </div> : <EmptyState icon={<Sprout className="h-6 w-6" />} title={t('No trees are currently listed from this farm.')}
+          body={t('Browse the full tree catalogue or contact the team with a question.')}>
+          <Link href="/adopt" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-empty-farm-catalogue">{t('Browse trees')}</Link>
+          <Link href="/contact" className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald" data-testid="link-empty-farm-contact">{t('Contact')}</Link>
+        </EmptyState>}
+    </Section>
+  </>;
 }
 
 export function PassportPage() {

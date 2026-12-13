@@ -1,7 +1,8 @@
-import { and, eq, count, sql, gte, lt, inArray, type SQL } from "drizzle-orm";
+import { and, eq, count, sql, gte, lt, inArray, isNotNull, type SQL } from "drizzle-orm";
 import {
   db, workflowRecords, adoptionOrders, supportCases, harvestLots, harvestLotRevisions,
-  harvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements,
+  harvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements, adoptionRefundRequests,
+  giftOrders, giftCertificates,
 } from "@workspace/db";
 import { type Actor, can, PlatformError, visibleScope } from "./access";
 import { moduleByKey } from "./modules";
@@ -163,6 +164,77 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
       { key: "tax", group: "Commerce", label: "Tax component collected", value: Number(result?.tax ?? 0), unit: "paise", definition: "Tax component recorded in captured adoption orders, not a tax filing or statutory invoice." },
       { key: "delivery", group: "Commerce", label: "Delivery component collected", value: Number(result?.delivery ?? 0), unit: "paise", definition: "Delivery fees in captured adoption orders; actual fulfilment costs are not recorded by this metric." },
     );
+    const [giftCreated] = await db.select({ total: count() }).from(giftOrders).where(and(
+      eq(giftOrders.mode, mode),
+      start ? gte(giftOrders.createdAt, start) : undefined,
+      end ? lt(giftOrders.createdAt, end) : undefined,
+    ));
+    const [giftPaid] = await db.select({
+      total: count(),
+      amount: sql<string>`COALESCE(SUM(${giftOrders.totalPaise}), 0)`,
+    }).from(giftOrders).where(and(
+      eq(giftOrders.mode, mode), eq(giftOrders.state, "active"), isNotNull(giftOrders.paidAt),
+      start ? gte(giftOrders.paidAt, start) : undefined,
+      end ? lt(giftOrders.paidAt, end) : undefined,
+    ));
+    const [giftCertificatesSummary] = await db.select({
+      issued: count(),
+      redeemed: sql<number>`count(*) FILTER (WHERE ${giftCertificates.claimedAt} IS NOT NULL)`,
+    }).from(giftCertificates).innerJoin(giftOrders, eq(giftOrders.id, giftCertificates.orderId))
+      .where(and(
+        eq(giftOrders.mode, mode), eq(giftOrders.state, "active"), isNotNull(giftOrders.paidAt),
+        start ? gte(giftOrders.paidAt, start) : undefined,
+        end ? lt(giftOrders.paidAt, end) : undefined,
+      ));
+    const issued = Number(giftCertificatesSummary?.issued ?? 0);
+    const redeemed = Number(giftCertificatesSummary?.redeemed ?? 0);
+    const giftCollectionPaise = BigInt(giftPaid?.amount ?? "0");
+    metrics.push(
+      { key: "gift-batch-orders", group: "Gifting", label: "Gift batch orders", value: Number(giftCreated?.total ?? 0), unit: "count",
+        definition: `${mode === "test" ? "Non-live" : "Live"} gift batch reservations created in the selected period, including unpaid and expired orders.` },
+      { key: "gift-paid-batches", group: "Gifting", label: "Paid gift batches", value: Number(giftPaid?.total ?? 0), unit: "count",
+        definition: `Gift batches in ${mode === "test" ? "non-live" : "live"} mode with a verified active state and payment date in the selected period.` },
+      { key: "gift-collections", group: "Gifting", label: "Gift collections", value: giftCollectionPaise <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(giftCollectionPaise) : null, unit: "paise",
+        definition: "Exact prepaid amounts for active gift batches, filtered by payment date and mode. Not bank settlement, revenue or profit." },
+      { key: "gift-certificates-issued", group: "Gifting", label: "Gift certificates issued", value: issued, unit: "count",
+        definition: "Individual redeemable certificates in paid gift batches whose payment date falls in the selected period." },
+      { key: "gift-certificates-redeemed", group: "Gifting", label: "Certificates claimed", value: redeemed, unit: "count",
+        definition: "Current claimed count among certificates issued in paid gift batches from the selected period; claim date may be later." },
+      { key: "gift-claim-rate", group: "Gifting", label: "Gift certificate claim rate", value: issued ? Math.round((redeemed / issued) * 10000) / 100 : null, unit: "percent",
+        definition: "Current claimed share of certificates in paid gift batches from the selected period. This cohort rate is not harvest delivery." },
+    );
+    if (mode === "live") {
+      const [requests] = await db.select({
+        total: count(),
+        open: sql<number>`count(*) FILTER (WHERE ${adoptionRefundRequests.status} IN ('requested','approved','submitting','provider-pending','review-required'))`,
+      }).from(adoptionRefundRequests).innerJoin(adoptionOrders, eq(adoptionOrders.id, adoptionRefundRequests.orderId))
+        .where(and(
+          eq(adoptionOrders.mode, "live"),
+          start ? gte(adoptionRefundRequests.requestedAt, start) : undefined,
+          end ? lt(adoptionRefundRequests.requestedAt, end) : undefined,
+        ));
+      const [processed] = await db.select({
+        total: count(),
+        amount: sql<string>`COALESCE(SUM(${adoptionRefundRequests.amountPaise}), 0)`,
+      }).from(adoptionRefundRequests).innerJoin(adoptionOrders, eq(adoptionOrders.id, adoptionRefundRequests.orderId))
+        .where(and(
+          eq(adoptionOrders.mode, "live"), eq(adoptionRefundRequests.status, "processed"),
+          isNotNull(adoptionRefundRequests.providerRefundId), isNotNull(adoptionRefundRequests.processedAt),
+          start ? gte(adoptionRefundRequests.processedAt, start) : undefined,
+          end ? lt(adoptionRefundRequests.processedAt, end) : undefined,
+        ));
+      const processedPaise = BigInt(processed?.amount ?? "0");
+      metrics.push(
+        { key: "refund-requests", group: "Commerce", label: "Refund requests", value: Number(requests?.total ?? 0), unit: "count",
+          definition: "Customer refund requests created in the selected India calendar period for live adoption orders, regardless of current decision." },
+        { key: "refunds-awaiting-action", group: "Commerce", label: "Refund requests still open", value: Number(requests?.open ?? 0), unit: "count",
+          definition: "Requests created in the selected period that still need staff action, provider response or manual reconciliation. This reflects current status." },
+        { key: "refunds-confirmed", group: "Commerce", label: "Provider-confirmed refunds", value: Number(processed?.total ?? 0), unit: "count",
+          definition: "Refunds with a provider-confirmed processed status and saved refund ID, filtered by their recorded processing date." },
+        { key: "refunds-confirmed-paise", group: "Commerce", label: "Provider-confirmed refund amount", value: processedPaise <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(processedPaise) : null, unit: "paise",
+          definition: "Exact requested amounts for provider-confirmed processed refunds, filtered by processing date. This is not bank settlement, revenue or profit." },
+      );
+    }
   }
   if (!metrics.length) throw new PlatformError(403, "Your role does not have reporting access.");
   metrics.sort((a, b) => a.group.localeCompare(b.group) || a.key.localeCompare(b.key));
@@ -171,7 +243,9 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     limitations: [
       "Date filters use India calendar days and record creation date, not fulfilment or bank settlement date.",
       "Non-live and live adoption payments are always reported separately. Inventory and support counts are not payment-mode-specific.",
-       "Packing/delivery, refunds, realised sale proceeds, visit attendance and margin are unavailable until their source workflows are recorded. They are not estimated from measured harvest or draft documents.",
+      "Packing/delivery, realised sale proceeds, visit attendance and margin remain unavailable until their source workflows are recorded. They are not estimated from measured harvest or draft documents.",
+      ...(mode === "test" ? ["Refund KPIs are omitted in non-live reports because customer refund processing is disabled for test orders."] : ["Refund amounts reflect provider-confirmed refund records, not bank settlement."]),
+      "Gift certificate claims measure recipient account redemption, not harvest packing, delivery or fulfilment.",
       "Current status counts can change after the selected period. Unavailable averages are shown as not recorded, not as zero.",
     ],
   };

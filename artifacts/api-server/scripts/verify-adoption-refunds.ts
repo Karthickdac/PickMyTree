@@ -6,6 +6,8 @@ import {
   adoptionApprovals, adoptionOrders, adoptionRefundRequests, db, platformUsers, pool, roleGrants, workflowRecords,
 } from "@workspace/db";
 import { PlatformError } from "../src/lib/platform/errors";
+import { operationsReport, reportCSV } from "../src/lib/platform/reports";
+import type { Actor } from "../src/lib/platform/access";
 import refunds, { recordAdoptionRefundWebhook } from "../src/routes/adoption-refunds";
 
 if (process.env.RAZORPAY_KEY_ID !== "rzp_live_verification" || process.env.RAZORPAY_KEY_SECRET !== "verification_secret") {
@@ -172,6 +174,23 @@ try {
   const [saved] = await db.select().from(adoptionRefundRequests).where(eq(adoptionRefundRequests.id, next.id));
   assert.equal(saved.status, "provider-pending");
   console.log("PASS uncertain provider outcomes require manual reconciliation before one explicit retry");
+
+  const financeActor: Actor = {
+    id: person("finance").id, authId: `${issuer}|${person("finance").subject}`,
+    displayName: "Refund finance verifier", profile: {}, recentMfa: true,
+    grants: [{ role: "finance", scope: "*" }],
+  };
+  const liveReport = await operationsReport(financeActor, { mode: "live" });
+  const metric = (key: string) => liveReport.metrics.find((item) => item.key === key)?.value;
+  assert.equal(metric("refund-requests"), 2);
+  assert.equal(metric("refunds-awaiting-action"), 1);
+  assert.equal(metric("refunds-confirmed"), 1);
+  assert.equal(metric("refunds-confirmed-paise"), 50000);
+  assert.match(reportCSV(liveReport), /Provider-confirmed refund amount/);
+  const testReport = await operationsReport(financeActor, { mode: "test" });
+  assert.equal(testReport.metrics.some((item) => item.key.startsWith("refund")), false);
+  assert(testReport.limitations.some((item) => item.includes("Refund KPIs are omitted")));
+  console.log("PASS finance reports separate live refunds, current review queue and provider-confirmed amount");
 } finally {
   globalThis.fetch = realFetch;
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

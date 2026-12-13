@@ -10,8 +10,9 @@ import { db, pool, platformUsers, workflowRecords, adoptionOrders, razorpayTestO
 import checkout from "../src/routes/adoption-checkout";
 import tests from "../src/routes/razorpay-test-orders";
 import gifts from "../src/routes/tree-gifts";
-import { PlatformError } from "../src/lib/platform/access";
+import { PlatformError, type Actor } from "../src/lib/platform/access";
 import { logger } from "../src/lib/logger";
+import { operationsReport } from "../src/lib/platform/reports";
 import { renderCertificateSvg } from "../src/lib/platform/certificates/certificate-artwork";
 import { certificatePreview } from "../src/lib/platform/certificates/certificate-files";
 import { giftUrl, hashGiftCode, makeGiftCode, verificationUrl } from "../src/lib/platform/certificates/qr-codes";
@@ -181,6 +182,23 @@ try {
     encryptedToken: token.encryptedToken, entitlementSnapshot: { benefit: agreement.benefit,
       schemeName: agreement.name, allocationMode: "shared-tree", groupTreeCode: "PMT-MANGO-001", farmName: "Vaigai Orchard" },
   });
+  const liveGiftOrderId = randomUUID();
+  const liveGiftCodes = [makeGiftCode(), makeGiftCode()];
+  await db.insert(giftOrders).values({
+    id: liveGiftOrderId, campaignId: giftCampaignId, customerId: customer, idempotencyKey: randomUUID(),
+    customerName: "Tree Adopter", verifiedPhone: "+919000001001", quantity: 2, mode: "live", state: "active",
+    totalPaise: 1977600, unitFeePaise: 988800, unitTaxPaise: 0,
+    campaignSnapshot: { title: "Personal harvest gift", version: 1, occasion: "Anniversary", message: "With warm wishes",
+      allocationMode: "shared-tree", redemptionDays: 30, farmName: "Vaigai Orchard", groupTreeCode: "PMT-MANGO-001" },
+    agreement: { ...agreement, fulfilmentMethods: ["pickup"] }, providerOrderId: "order_LiveGiftReport",
+    paymentId: "pay_LiveGiftReport", expiresAt: new Date(Date.now() + 600000), paidAt: issued,
+  });
+  await db.insert(giftCertificates).values(liveGiftCodes.map((code, index) => ({
+    orderId: liveGiftOrderId, sequence: index + 1, tokenHash: code.tokenHash, encryptedToken: code.encryptedToken,
+    entitlementSnapshot: { benefit: agreement.benefit, schemeName: agreement.name, allocationMode: "shared-tree",
+      groupTreeCode: "PMT-MANGO-001", farmName: "Vaigai Orchard" },
+    ...(index === 0 ? { claimedBy: other, claimedAt: issued, recipientName: "Gift Recipient" } : {}),
+  })));
   const redemptionUrl = giftUrl(token.encryptedToken, true);
   assert.match(redemptionUrl, /^https:\/\/private-certificate-test\.invalid\/redeem#code=/);
   const giftPdfResponse = await response(`/v1/gift-orders/${giftOrderId}/certificates.pdf?from=1&count=1`);
@@ -215,6 +233,23 @@ try {
   })).json();
   assert.equal(testPurchase.status, "test"); assert.equal(testPurchase.testOnly, true);
   assert.equal(JSON.stringify(testPurchase).includes("+919000001001"), false);
+  const financeActor: Actor = {
+    id: customer, authId: `https://verification.invalid/|sms|private-${customer}`,
+    displayName: "Private finance verifier", profile: {}, recentMfa: true,
+    grants: [{ role: "finance", scope: "*" }],
+  };
+  const liveReport = await operationsReport(financeActor, { mode: "live" });
+  const liveMetric = (key: string) => liveReport.metrics.find((item) => item.key === key)?.value;
+  assert.equal(liveMetric("gift-batch-orders"), 1);
+  assert.equal(liveMetric("gift-paid-batches"), 1);
+  assert.equal(liveMetric("gift-collections"), 1977600);
+  assert.equal(liveMetric("gift-certificates-issued"), 2);
+  assert.equal(liveMetric("gift-certificates-redeemed"), 1);
+  assert.equal(liveMetric("gift-claim-rate"), 50);
+  const nonLiveReport = await operationsReport(financeActor, { mode: "test" });
+  assert.equal(nonLiveReport.metrics.find((item) => item.key === "gift-batch-orders")?.value, 1);
+  assert.equal(nonLiveReport.metrics.find((item) => item.key === "gift-claim-rate")?.value, 100);
+  console.log("PASS gift reports separate payment modes and reconcile paid batches, issued certificates and claims without exposing recipient details");
   console.log("PASS public QR purchase checks reveal no purchaser contact details; unique gift codes inspect, claim once, support same-account retry and distinguish test entitlements");
   const output = path.resolve("../../generated-artifacts/certificates");
   await mkdir(output, { recursive: true });
@@ -223,7 +258,7 @@ try {
   await writeFile(path.join(output, "certificate-tamil-layout.png"), new Resvg(tamil, { fitTo: { mode: "width", value: 1400 } }).render().asPng());
   const testSvg = await (await response(test + "/preview.svg")).text();
   await writeFile(path.join(output, "test-certificate-layout.png"), new Resvg(testSvg, { fitTo: { mode: "width", value: 1400 } }).render().asPng());
-  console.log("Three certificate verification groups passed. Generated layout evidence contains only private fixtures. No gateway calls or real certificates were issued.");
+  console.log("Four certificate verification groups passed. Generated layout evidence contains only private fixtures. No gateway calls or real certificates were issued.");
 } finally {
   await new Promise<void>(resolve => server.close(() => resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);

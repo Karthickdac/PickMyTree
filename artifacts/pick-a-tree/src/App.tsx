@@ -13,7 +13,7 @@ import NotFound from '@/pages/not-found';
 import HomePage from '@/pages/home';
 import { AdoptPage, TreeDetailPage } from '@/pages/adopt';
 import {
-  ArticlePage, ContactPage, CorporatePage, FaqPage, FarmsPage, HowItWorksPage, LearnPage, LegalPage, NourishPage, PassportPage, TransparencyPage,
+  ArticlePage, ContactPage, CorporatePage, FaqPage, FarmDetailPage, FarmsPage, HowItWorksPage, LearnPage, LegalPage, NourishPage, PassportPage, TransparencyPage,
 } from '@/pages/info';
 import SignInPage from '@/pages/sign-in';
 import PortalPage from '@/pages/portal';
@@ -70,6 +70,7 @@ function Router() {
         <Route path="/adopt/:id"><Public><TreeDetailPage /></Public></Route>
         <Route path="/how-it-works"><Public><HowItWorksPage /></Public></Route>
         <Route path="/farms"><Public><FarmsPage /></Public></Route>
+        <Route path="/farms/:id"><Public><FarmDetailPage /></Public></Route>
         <Route path="/tree-passport"><Public><PassportPage /></Public></Route>
         <Route path="/transparency"><Public><TransparencyPage /></Public></Route>
         <Route path="/learn"><Public><LearnPage /></Public></Route>
