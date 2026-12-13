@@ -38,7 +38,7 @@ function Hero() {
   return (
     <section className="relative overflow-hidden bg-background">
       <div className="absolute inset-0 hero-paper" aria-hidden="true" />
-      <div className="relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 lg:min-h-[700px] lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-16">
+      <div className="relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 xl:min-h-[700px] xl:grid-cols-[0.92fr_1.08fr] xl:gap-12 xl:px-16">
         <div className="relative z-10 max-w-2xl">
           <motion.p initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease }} className="eyebrow mb-6 flex items-center gap-2 text-leaf">
             <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
