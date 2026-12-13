@@ -7474,6 +7474,64 @@ export const CreateSalesBookingIntentResponse = zod.object({
 })
 
 
+
+export const listSalesBookingsResponseCommissionRateBpsMin = 0;
+export const listSalesBookingsResponseCommissionRateBpsMax = 10000;
+
+export const listSalesBookingsResponseAgentShareBpsMin = 0;
+export const listSalesBookingsResponseAgentShareBpsMax = 10000;
+
+export const listSalesBookingsResponsePoolPaiseMin = 0;
+
+export const listSalesBookingsResponseAgentPaiseMin = 0;
+
+export const listSalesBookingsResponseTeamHeadPaiseMin = 0;
+
+
+
+export const ListSalesBookingsResponseItem = zod.object({
+  "orderId": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "agentName": zod.string(),
+  "treeName": zod.string(),
+  "schemeName": zod.string(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "paymentMode": zod.enum(['live', 'test']),
+  "totalPaise": zod.number().int().min(1),
+  "commissionRateBps": zod.number().int().min(listSalesBookingsResponseCommissionRateBpsMin).max(listSalesBookingsResponseCommissionRateBpsMax),
+  "agentShareBps": zod.number().int().min(listSalesBookingsResponseAgentShareBpsMin).max(listSalesBookingsResponseAgentShareBpsMax),
+  "poolPaise": zod.number().int().min(listSalesBookingsResponsePoolPaiseMin),
+  "agentPaise": zod.number().int().min(listSalesBookingsResponseAgentPaiseMin),
+  "teamHeadPaise": zod.number().int().min(listSalesBookingsResponseTeamHeadPaiseMin).nullable(),
+  "createdAt": zod.coerce.date(),
+  "paymentId": zod.string().nullable()
+})
+export const ListSalesBookingsResponse = zod.array(ListSalesBookingsResponseItem)
+
+
+export const ExportSalesBookingsResponse = zod.unknown()
+
+
+export const ListSalesTeamCommissionsResponseItem = zod.object({
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "userId": zod.string().uuid(),
+  "userName": zod.string(),
+  "role": zod.enum(['team-head', 'sales-agent']),
+  "status": zod.enum(['active', 'suspended']),
+  "earnedPaise": zod.number().int(),
+  "pendingPaise": zod.number().int(),
+  "availablePaise": zod.number().int(),
+  "reservedPaise": zod.number().int(),
+  "paidPaise": zod.number().int()
+})
+export const ListSalesTeamCommissionsResponse = zod.array(ListSalesTeamCommissionsResponseItem)
+
+
+export const ExportSalesTeamCommissionsResponse = zod.unknown()
+
+
 export const GetSalesCommissionResponse = zod.object({
   "earnedPaise": zod.number().int(),
   "pendingPaise": zod.number().int(),
@@ -7482,7 +7540,7 @@ export const GetSalesCommissionResponse = zod.object({
   "paidPaise": zod.number().int(),
   "entries": zod.array(zod.object({
   "id": zod.string().uuid(),
-  "kind": zod.enum(['earned', 'reversal']),
+  "kind": zod.enum(['earned', 'reversal', 'withdrawn']),
   "amountPaise": zod.number().int(),
   "availableAt": zod.coerce.date(),
   "reason": zod.string(),
@@ -7542,6 +7600,9 @@ export const RequestSalesWithdrawalResponse = zod.object({
   "reviewedAt": zod.coerce.date().nullable(),
   "paidAt": zod.coerce.date().nullable()
 })
+
+
+export const ExportSalesWithdrawalsResponse = zod.unknown()
 
 
 

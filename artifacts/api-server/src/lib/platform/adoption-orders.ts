@@ -39,7 +39,6 @@ export async function ownOrder(id: string, customerId: string) {
 export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<typeof ReserveAdoptionBody>) {
   const availability = paymentAvailability();
   if (!availability.acceptingPayments || availability.mode === "unconfigured") throw new PlatformError(503, "Payment collection is not enabled. No reservation or order was created.");
-  if (input.salesBookingToken && availability.mode !== "live") throw new PlatformError(409, "Agent-assisted bookings require live checkout. Test payments never create commissions.");
   if (!input.acceptedTerms || input.name.trim().length < 2) throw new PlatformError(400, "Enter your name and explicitly accept the displayed scheme agreement.");
   if (input.fulfilment === "delivery" && (input.deliveryAddress?.trim().length ?? 0) < 10) throw new PlatformError(400, "Enter the complete delivery address.");
   return db.transaction(async tx => {
@@ -164,11 +163,10 @@ export async function applyCapturedPayment(order: AdoptionOrderRecord, payment: 
     await tx.execute(commerceLock);
     const [current] = await tx.select().from(adoptionOrders).where(eq(adoptionOrders.id, order.id)).for("update");
     if (!current) throw new PlatformError(404, "Adoption order not found.");
-    if (current.state === "active") {
+    if (current.paymentId) {
       if (current.paymentId !== payment.id) throw new PlatformError(409, "This order already has a recorded payment.");
       return current;
     }
-    if (current.state === "payment-review" && current.paymentId === payment.id) return current;
     if (payment.order_id !== current.providerOrderId || payment.amount !== current.totalPaise || payment.currency !== "INR" || payment.status !== "captured" || payment.captured !== true) {
       throw new PlatformError(409, "Payment has not been captured for the exact reserved order and amount. No adoption has been activated.");
     }

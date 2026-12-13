@@ -116,7 +116,7 @@ export const salesCommissionLedger = pgTable("pat_sales_commission_ledger", {
   id: uuid("id").defaultRandom().primaryKey(),
   teamId: uuid("team_id").notNull().references(() => salesTeams.id),
   userId: uuid("user_id").notNull().references(() => platformUsers.id),
-  orderId: uuid("order_id").notNull().references(() => adoptionOrders.id),
+  orderId: uuid("order_id").references(() => adoptionOrders.id),
   kind: text("kind").notNull(),
   amountPaise: integer("amount_paise").notNull(),
   availableAt: timestamp("available_at", { withTimezone: true }).notNull(),
@@ -127,7 +127,7 @@ export const salesCommissionLedger = pgTable("pat_sales_commission_ledger", {
   uniqueIndex("pat_sales_commission_source_unique").on(t.sourceKey, t.userId),
   index("pat_sales_commission_user_idx").on(t.userId, t.availableAt, t.createdAt),
   index("pat_sales_commission_team_idx").on(t.teamId, t.createdAt),
-  check("pat_sales_commission_kind", sql`${t.kind} IN ('earned','reversal')`),
+  check("pat_sales_commission_kind", sql`${t.kind} IN ('earned','reversal','withdrawn')`),
   check("pat_sales_commission_amount_nonzero", sql`${t.amountPaise} <> 0`),
 ]);
 

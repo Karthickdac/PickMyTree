@@ -146,6 +146,7 @@ import type {
   SalesAgentInviteCreated,
   SalesAgentInviteInput,
   SalesAgentUpdate,
+  SalesBooking,
   SalesBookingIntent,
   SalesBookingIntentCreated,
   SalesBookingIntentInput,
@@ -154,6 +155,7 @@ import type {
   SalesSettings,
   SalesSettingsInput,
   SalesTeam,
+  SalesTeamCommission,
   SalesTeamInput,
   SalesTeamUpdate,
   SalesWithdrawal,
@@ -13448,6 +13450,386 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCreateSalesBookingIntentMutationOptions(options), queryClient);
     }
 
+export const getListSalesBookingsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/bookings`
+}
+
+export const listSalesBookings = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesBooking[]> => {
+
+  return customFetch<SalesBooking[]>(getListSalesBookingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSalesBookingsQueryKey = () => {
+    return [
+    `/api/v1/sales/bookings`
+    ] as const;
+    }
+
+
+export const getListSalesBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSalesBookingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesBookings>>> = ({ signal }) => listSalesBookings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSalesBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof listSalesBookings>>>
+export type ListSalesBookingsQueryError = ErrorType<unknown>
+
+
+export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSalesBookingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportSalesBookingsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/bookings.csv`
+}
+
+export const exportSalesBookings = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportSalesBookingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSalesBookingsQueryKey = () => {
+    return [
+    `/api/v1/sales/bookings.csv`
+    ] as const;
+    }
+
+
+export const getExportSalesBookingsQueryOptions = <TData = Awaited<ReturnType<typeof exportSalesBookings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSalesBookingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSalesBookings>>> = ({ signal }) => exportSalesBookings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportSalesBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof exportSalesBookings>>>
+export type ExportSalesBookingsQueryError = ErrorType<unknown>
+
+
+export function useExportSalesBookings<TData = Awaited<ReturnType<typeof exportSalesBookings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesBookings>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesBookings<TData = Awaited<ReturnType<typeof exportSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesBookings>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesBookings<TData = Awaited<ReturnType<typeof exportSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useExportSalesBookings<TData = Awaited<ReturnType<typeof exportSalesBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportSalesBookingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSalesTeamCommissionsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/team-commissions`
+}
+
+export const listSalesTeamCommissions = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesTeamCommission[]> => {
+
+  return customFetch<SalesTeamCommission[]>(getListSalesTeamCommissionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSalesTeamCommissionsQueryKey = () => {
+    return [
+    `/api/v1/sales/team-commissions`
+    ] as const;
+    }
+
+
+export const getListSalesTeamCommissionsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSalesTeamCommissionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesTeamCommissions>>> = ({ signal }) => listSalesTeamCommissions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSalesTeamCommissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listSalesTeamCommissions>>>
+export type ListSalesTeamCommissionsQueryError = ErrorType<unknown>
+
+
+export function useListSalesTeamCommissions<TData = Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesTeamCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesTeamCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesTeamCommissions<TData = Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesTeamCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesTeamCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesTeamCommissions<TData = Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListSalesTeamCommissions<TData = Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSalesTeamCommissionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportSalesTeamCommissionsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/team-commissions.csv`
+}
+
+export const exportSalesTeamCommissions = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportSalesTeamCommissionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSalesTeamCommissionsQueryKey = () => {
+    return [
+    `/api/v1/sales/team-commissions.csv`
+    ] as const;
+    }
+
+
+export const getExportSalesTeamCommissionsQueryOptions = <TData = Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSalesTeamCommissionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSalesTeamCommissions>>> = ({ signal }) => exportSalesTeamCommissions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportSalesTeamCommissionsQueryResult = NonNullable<Awaited<ReturnType<typeof exportSalesTeamCommissions>>>
+export type ExportSalesTeamCommissionsQueryError = ErrorType<unknown>
+
+
+export function useExportSalesTeamCommissions<TData = Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesTeamCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesTeamCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesTeamCommissions<TData = Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesTeamCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesTeamCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesTeamCommissions<TData = Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useExportSalesTeamCommissions<TData = Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesTeamCommissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportSalesTeamCommissionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetSalesCommissionUrl = () => {
 
 
@@ -13719,6 +14101,101 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getRequestSalesWithdrawalMutationOptions(options), queryClient);
     }
+
+export const getExportSalesWithdrawalsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/withdrawals.csv`
+}
+
+export const exportSalesWithdrawals = async ( options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getExportSalesWithdrawalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSalesWithdrawalsQueryKey = () => {
+    return [
+    `/api/v1/sales/withdrawals.csv`
+    ] as const;
+    }
+
+
+export const getExportSalesWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSalesWithdrawalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSalesWithdrawals>>> = ({ signal }) => exportSalesWithdrawals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportSalesWithdrawalsQueryResult = NonNullable<Awaited<ReturnType<typeof exportSalesWithdrawals>>>
+export type ExportSalesWithdrawalsQueryError = ErrorType<unknown>
+
+
+export function useExportSalesWithdrawals<TData = Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesWithdrawals>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesWithdrawals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesWithdrawals<TData = Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSalesWithdrawals>>,
+          TError,
+          Awaited<ReturnType<typeof exportSalesWithdrawals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useExportSalesWithdrawals<TData = Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useExportSalesWithdrawals<TData = Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportSalesWithdrawalsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListAdminSalesWithdrawalsUrl = () => {
 

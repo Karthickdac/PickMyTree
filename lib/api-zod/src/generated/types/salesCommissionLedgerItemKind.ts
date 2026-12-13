@@ -12,4 +12,5 @@ export type SalesCommissionLedgerItemKind = typeof SalesCommissionLedgerItemKind
 export const SalesCommissionLedgerItemKind = {
   earned: 'earned',
   reversal: 'reversal',
+  withdrawn: 'withdrawn',
 } as const;

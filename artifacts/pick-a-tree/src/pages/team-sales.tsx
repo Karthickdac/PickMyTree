@@ -4,12 +4,12 @@ import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, BadgeIndianRupee, Copy, Loader2, ShieldCheck, Users } from "lucide-react";
 import {
-  getGetSalesCommissionQueryKey, getGetSalesDashboardQueryKey, getListAdminSalesWithdrawalsQueryKey,
-  getListAccessUsersQueryKey, getListSalesBookingIntentsQueryKey, getListSalesWithdrawalsQueryKey, getListSalesTeamsQueryKey,
+  getGetSalesCommissionQueryKey, getGetSalesDashboardQueryKey, getListAdminSalesWithdrawalsQueryKey, getListSalesTeamCommissionsQueryKey,
+  getListAccessUsersQueryKey, getListSalesBookingIntentsQueryKey, getListSalesBookingsQueryKey, getListSalesWithdrawalsQueryKey, getListSalesTeamsQueryKey,
   useAddSalesAgent, useClaimSalesAgentInvite, useCreateSalesAgentInvite, useCreateSalesBookingIntent, useCreateSalesTeam, useDecideSalesWithdrawal,
   useGetAdoptionCheckout, getGetAdoptionCheckoutQueryKey, useGetSalesCommission,
   useGetSalesDashboard, useGetSalesSettings, useListAdminSalesWithdrawals, useListAccessUsers,
-  useListSalesBookingIntents, useListSalesWithdrawals, useListPublicTrees,
+  useListSalesBookingIntents, useListSalesBookings, useListSalesTeamCommissions, useListSalesWithdrawals, useListPublicTrees,
   useRequestSalesWithdrawal, useUpdateSalesAgent, useUpdateSalesSettings, useUpdateSalesTeam,
   type SalesTeam, type SalesWithdrawal,
 } from "@workspace/api-client-react";
@@ -233,11 +233,12 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
   });
   return <Card title="Book for a customer">
     <p className="mb-4 text-sm text-muted-foreground">Choose an approved plan and share the private checkout link. The customer signs in, reviews the agreement and pays directly. The link expires after seven days.</p>
-    {checkout.data?.payment.mode !== "live" && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="sales-link-live-gate">Agent links require live checkout. Test Mode orders never create commissions.</p>}
+    {checkout.data?.payment.mode === "test" && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="sales-link-test-note">Test Mode links let you verify customer consent and checkout. Test payments never create commissions.</p>}
+    {!checkout.data?.payment.acceptingPayments && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="sales-link-payment-gate">Booking links are unavailable until customer checkout is enabled.</p>}
     <Form {...form}><form onSubmit={submit} className="space-y-3">
       <FormField label="Tree"><select className={control} {...form.register("treeId", { required: true })} onChange={(event) => { form.setValue("treeId", event.target.value); form.setValue("offerId", ""); setCreatedLink(""); }} data-testid="select-sales-tree"><option value="">Choose a listed tree</option>{trees.map((tree) => <option value={tree.id} key={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></FormField>
       <FormField label="Approved scheme"><select className={control} {...form.register("offerId", { required: true })} disabled={!treeId || checkout.isLoading} data-testid="select-sales-offer"><option value="">Choose a current plan</option>{offers.map((offer) => <option value={offer.id} key={offer.id}>{offer.name}</option>)}</select></FormField>
-      <button type="submit" disabled={!treeId || !offerId || create.isPending || checkout.data?.payment.mode !== "live" || !checkout.data?.payment.acceptingPayments} className={primary} data-testid="button-create-sales-link">
+      <button type="submit" disabled={!treeId || !offerId || create.isPending || !checkout.data?.payment.acceptingPayments} className={primary} data-testid="button-create-sales-link">
         {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Create customer checkout link</button>
     </form></Form>
     {createdLink && <div className="mt-4 rounded-xl border border-leaf/40 bg-leaf/5 p-4" data-testid="panel-sales-link">
@@ -264,6 +265,8 @@ function CommissionPanel() {
     onError: (e) => toast({ title: "Could not request withdrawal", description: errorMessage(e), variant: "destructive" }),
   }));
   const available = data?.availablePaise ?? 0;
+  const minimumWithdrawal = dashboard?.settings.minimumWithdrawalPaise ?? null;
+  const withdrawalEligible = dashboard?.settings.configured === true && minimumWithdrawal !== null && available >= minimumWithdrawal;
   if (isLoading) return <Card title="Commission balance"><Skeleton className="h-40 rounded-xl" /></Card>;
   if (isError) return <Card title="Commission balance"><ErrorState message={errorMessage(error)} onRetry={() => refetch()} /></Card>;
   return <div className="grid gap-5 xl:grid-cols-2">
@@ -275,17 +278,22 @@ function CommissionPanel() {
         <Balance label="Already paid" value={data?.paidPaise ?? 0} />
       </div>
       {dashboard?.settings.configured && <p className="mt-4 text-xs text-muted-foreground">Minimum withdrawal {formatPaise(dashboard.settings.minimumWithdrawalPaise ?? 0)} · Funds available after {dashboard.settings.availabilityDays} days.</p>}
+      {!withdrawalEligible && <p className="mt-2 text-xs text-muted-foreground" data-testid="text-sales-withdrawal-unavailable">
+        {dashboard?.settings.configured
+          ? `A request unlocks when at least ${formatPaise(minimumWithdrawal ?? 0)} is available after the waiting period.`
+          : "Withdrawal rules are not configured yet."}
+      </p>}
       <Form {...form}><form onSubmit={submit} className="mt-5 space-y-3 border-t border-border pt-4">
-        <FormField label="Request amount (₹)"><Input type="number" min="1" step="1" {...form.register("amountRupees", { valueAsNumber: true, min: 1 })} data-testid="input-sales-withdrawal-amount" /></FormField>
+        <FormField label="Request amount (₹)"><Input type="number" min={minimumWithdrawal ? minimumWithdrawal / 100 : 1} max={available / 100} step="0.01" {...form.register("amountRupees", { valueAsNumber: true, min: minimumWithdrawal ? minimumWithdrawal / 100 : 1, max: available / 100 })} data-testid="input-sales-withdrawal-amount" /></FormField>
         <FormField label="Reason (optional)"><Input {...form.register("requestReason", { maxLength: 500 })} data-testid="input-sales-withdrawal-reason" /></FormField>
-        <button type="submit" disabled={createWithdrawal.isPending || available <= 0} className={primary} data-testid="button-request-sales-withdrawal">
+        <button type="submit" disabled={createWithdrawal.isPending || !withdrawalEligible} className={primary} data-testid="button-request-sales-withdrawal">
           {createWithdrawal.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Request manual payout</button>
       </form></Form>
       <div className="mt-5 border-t border-border pt-4">
         <p className="mb-2 text-sm font-semibold text-emerald">Commission ledger</p>
         <div className="max-h-72 space-y-2 overflow-y-auto">
           {(data?.entries ?? []).map((entry) => <div key={entry.id} className="flex justify-between gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-xs" data-testid={`row-commission-${entry.id}`}>
-            <div><p>{entry.reason}</p><p className="mt-1 text-muted-foreground">{formatDate(entry.createdAt)} · {entry.kind === "reversal" ? "Reversed" : new Date(entry.availableAt).getTime() > Date.now() ? `Available ${formatDate(entry.availableAt)}` : "Available"}</p></div>
+            <div><p>{entry.reason}</p><p className="mt-1 text-muted-foreground">{formatDate(entry.createdAt)} · {entry.kind === "reversal" ? "Reversed" : entry.kind === "withdrawn" ? "Paid out" : new Date(entry.availableAt).getTime() > Date.now() ? `Available ${formatDate(entry.availableAt)}` : "Available"}</p></div>
             <strong className={entry.amountPaise < 0 ? "text-destructive" : "text-emerald"}>{formatPaise(entry.amountPaise)}</strong>
           </div>)}
           {data?.entries.length === 0 && <p className="text-xs text-muted-foreground">No verified live sales have earned commission yet.</p>}
@@ -293,6 +301,7 @@ function CommissionPanel() {
       </div>
     </Card>
     <Card title="Withdrawal history">
+      <a className={`${secondary} mb-3`} href={`${basePath}/api/v1/sales/withdrawals.csv`} download data-testid="link-export-sales-withdrawals">Export history CSV</a>
       <div className="space-y-2">{(withdrawals ?? []).map((item) => <div key={item.id} className="rounded-xl border border-border p-3" data-testid={`row-sales-withdrawal-${item.id}`}>
         <div className="flex justify-between gap-3"><strong className="text-emerald">{formatPaise(item.amountPaise)}</strong><StatusBadge status={item.status} /></div>
         <p className="mt-1 text-xs text-muted-foreground">{formatDate(item.requestedAt)} · {item.teamName}</p>
@@ -306,6 +315,33 @@ function CommissionPanel() {
 
 function Balance({ label, value }: { label: string; value: number }) {
   return <div className="rounded-xl bg-secondary/50 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-semibold text-emerald">{formatPaise(value)}</p></div>;
+}
+
+function TeamCommissionPanel() {
+  const { data, isLoading, isError, error, refetch } = useListSalesTeamCommissions({
+    query: { queryKey: getListSalesTeamCommissionsQueryKey(), refetchInterval: 30000 },
+  });
+  return <Card title="Team commission balances">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-muted-foreground">Balances include pending funds, reversals and amounts reserved for manual payouts.</p>
+      <a className={secondary} href={`${basePath}/api/v1/sales/team-commissions.csv`} download data-testid="link-export-team-commissions">Export balances CSV</a>
+    </div>
+    {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
+      {(data ?? []).map((member) => <article key={`${member.teamId}-${member.userId}`} className="rounded-xl border border-border p-4" data-testid={`row-team-commission-${member.userId}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p className="font-semibold text-emerald">{member.userName}</p><p className="text-xs text-muted-foreground">{member.teamName} · {member.role.replaceAll("-", " ")} · {member.status}</p></div>
+          <p className="text-sm font-semibold text-emerald">Available {formatPaise(member.availablePaise)}</p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+          <p>Earned <strong>{formatPaise(member.earnedPaise)}</strong></p>
+          <p>Waiting <strong>{formatPaise(member.pendingPaise)}</strong></p>
+          <p>Reserved <strong>{formatPaise(member.reservedPaise)}</strong></p>
+          <p>Paid <strong>{formatPaise(member.paidPaise)}</strong></p>
+        </div>
+      </article>)}
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">No Team Head or Agent balances are available yet.</p>}
+    </div>}
+  </Card>;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -362,14 +398,43 @@ function WithdrawalReviewRow({ item, decide, onSaved, refetch }: {
 }
 
 function BookingHistory() {
-  const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents({ query: { queryKey: getListSalesBookingIntentsQueryKey() } });
-  return <Card title="Agent booking links">
+  const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents({ query: { queryKey: getListSalesBookingIntentsQueryKey(), refetchInterval: 30000 } });
+  return <Card title="Customer booking links">
     {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
       {(data ?? []).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3" data-testid={`row-sales-intent-${item.id}`}>
         <div><p className="text-sm font-semibold text-emerald">{item.treeName} · {item.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.createdAt)} · expires {formatDate(item.expiresAt)}</p></div>
         <StatusBadge status={item.status} />
       </div>)}
       {data?.length === 0 && <p className="text-sm text-muted-foreground">No booking links created yet.</p>}
+    </div>}
+  </Card>;
+}
+
+function SalesBookingsPanel() {
+  const { data, isLoading, isError, error, refetch } = useListSalesBookings({
+    query: { queryKey: getListSalesBookingsQueryKey(), refetchInterval: 30000 },
+  });
+  const exportHref = `${basePath}/api/v1/sales/bookings.csv`;
+  return <Card title="Attributed bookings">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-muted-foreground">Customer names and contact details are not included. Commission shares use the booking-time snapshot.</p>
+      <a className={secondary} href={exportHref} download data-testid="link-export-sales-bookings">Export CSV</a>
+    </div>
+    {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
+      {(data ?? []).map((booking) => <article key={booking.orderId} className="rounded-xl border border-border p-4" data-testid={`row-sales-booking-${booking.orderId}`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div><p className="font-semibold text-emerald">{booking.treeName} · {booking.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.teamName} · {booking.agentName} · {formatDate(booking.createdAt)}</p></div>
+          <StatusBadge status={booking.status} />
+        </div>
+        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <p>Collected total <strong>{formatPaise(booking.totalPaise)}</strong></p>
+          <p>Commission pool <strong>{formatPaise(booking.poolPaise)}</strong> ({(booking.commissionRateBps / 100).toFixed(2)}%)</p>
+          <p>Agent share <strong>{formatPaise(booking.agentPaise)}</strong> ({(booking.agentShareBps / 100).toFixed(2)}% of pool)</p>
+          {booking.teamHeadPaise !== null && <p>Team Head share <strong>{formatPaise(booking.teamHeadPaise)}</strong></p>}
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">Payment environment: {booking.paymentMode === "live" ? "Live" : "Test"}</p>
+      </article>)}
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">No customer bookings have used this team’s links yet.</p>}
     </div>}
   </Card>;
 }
@@ -390,6 +455,9 @@ export default function TeamSalesPage() {
     void qc.invalidateQueries({ queryKey: getListAdminSalesWithdrawalsQueryKey() });
     void qc.invalidateQueries({ queryKey: getListSalesWithdrawalsQueryKey() });
     void qc.invalidateQueries({ queryKey: getGetSalesCommissionQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListSalesBookingsQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListSalesBookingIntentsQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListSalesTeamCommissionsQueryKey() });
   };
   if (invitationToken) {
     return <AppShell nav={NAV} zone="Sales">
@@ -425,9 +493,12 @@ export default function TeamSalesPage() {
     </div>
     {dashboard.data.canCreateTeam && <SuperAdminControls onSaved={refresh} />}
     {dashboard.data.teams.map((team) => <div key={team.id} className="mt-5"><TeamCard team={team} onSaved={refresh} canManageTeamSettings={dashboard.data.canManageSettings} canManageAgents={dashboard.data.role === "super-administrator" || dashboard.data.role === "team-head"} canAddExistingAgents={dashboard.data.role === "super-administrator"} /></div>)}
+    {(dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><TeamCommissionPanel /></div>}
     {dashboard.data.role === "sales-agent" && <div className="mt-5"><AgentBookingPanel onSaved={refresh} /></div>}
     {dashboard.data.canRequestWithdrawal && <div className="mt-5"><CommissionPanel /></div>}
-    {dashboard.data.role === "sales-agent" && <div className="mt-5"><BookingHistory /></div>}
+    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head") && <div className="mt-5"><SalesBookingsPanel /></div>}
+    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head") && <div className="mt-5"><BookingHistory /></div>}
+    {dashboard.data.role === "super-administrator" && <div className="mt-5"><SalesBookingsPanel /></div>}
     {canReview && <div className="mt-5"><WithdrawalReview onSaved={refresh} /></div>}
     {dashboard.data.role === "finance" && dashboard.data.teams.length === 0 && <p className="mt-5 text-sm text-muted-foreground">Finance users can review manual withdrawals without seeing customer or Team Head contact information.</p>}
     <Link href="/portal" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald underline" data-testid="link-sales-customer-portal">Customer portal <ArrowUpRight className="h-4 w-4" /></Link>

@@ -1025,12 +1025,68 @@ export interface SalesBookingIntent {
   orderId: string | null;
 }
 
+export type SalesBookingStatus = typeof SalesBookingStatus[keyof typeof SalesBookingStatus];
+
+
+export const SalesBookingStatus = {
+  reserved: 'reserved',
+  'creating-payment': 'creating-payment',
+  'payment-pending': 'payment-pending',
+  active: 'active',
+  expired: 'expired',
+  'payment-review': 'payment-review',
+} as const;
+
+export type SalesBookingPaymentMode = typeof SalesBookingPaymentMode[keyof typeof SalesBookingPaymentMode];
+
+
+export const SalesBookingPaymentMode = {
+  live: 'live',
+  test: 'test',
+} as const;
+
+export interface SalesBooking {
+  orderId: string;
+  teamId: string;
+  teamName: string;
+  agentName: string;
+  treeName: string;
+  schemeName: string;
+  status: SalesBookingStatus;
+  paymentMode: SalesBookingPaymentMode;
+  /** @minimum 1 */
+  totalPaise: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  commissionRateBps: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  agentShareBps: number;
+  /** @minimum 0 */
+  poolPaise: number;
+  /** @minimum 0 */
+  agentPaise: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  teamHeadPaise: number | null;
+  createdAt: string;
+  /** @nullable */
+  paymentId: string | null;
+}
+
 export type SalesCommissionLedgerItemKind = typeof SalesCommissionLedgerItemKind[keyof typeof SalesCommissionLedgerItemKind];
 
 
 export const SalesCommissionLedgerItemKind = {
   earned: 'earned',
   reversal: 'reversal',
+  withdrawn: 'withdrawn',
 } as const;
 
 export interface SalesCommissionLedgerItem {
@@ -1049,6 +1105,36 @@ export interface SalesCommissionSummary {
   reservedPaise: number;
   paidPaise: number;
   entries: SalesCommissionLedgerItem[];
+}
+
+export type SalesTeamCommissionRole = typeof SalesTeamCommissionRole[keyof typeof SalesTeamCommissionRole];
+
+
+export const SalesTeamCommissionRole = {
+  'team-head': 'team-head',
+  'sales-agent': 'sales-agent',
+} as const;
+
+export type SalesTeamCommissionStatus = typeof SalesTeamCommissionStatus[keyof typeof SalesTeamCommissionStatus];
+
+
+export const SalesTeamCommissionStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface SalesTeamCommission {
+  teamId: string;
+  teamName: string;
+  userId: string;
+  userName: string;
+  role: SalesTeamCommissionRole;
+  status: SalesTeamCommissionStatus;
+  earnedPaise: number;
+  pendingPaise: number;
+  availablePaise: number;
+  reservedPaise: number;
+  paidPaise: number;
 }
 
 export type SalesWithdrawalStatus = typeof SalesWithdrawalStatus[keyof typeof SalesWithdrawalStatus];

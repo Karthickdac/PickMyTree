@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
-import { db, pool, platformUsers, roleGrants, workflowRecords, catalogueImages, adoptionOrders, adoptionApprovals, auditEvents, farmAuthorityEvidence } from "@workspace/db";
+import { db, pool, platformUsers, roleGrants, workflowRecords, catalogueImages, adoptionOrders, adoptionApprovals, auditEvents, farmAuthorityEvidence, salesAgents, salesOrderAttributions, salesTeams } from "@workspace/db";
 import approvals from "../src/routes/adoption-approvals";
 import checkout from "../src/routes/adoption-checkout";
 import schemes from "../src/routes/scheme-management";
 import account from "../src/routes/platform-account";
+import teamSales from "../src/routes/team-sales";
 import { PlatformError } from "../src/lib/platform/errors";
 import { paymentAvailability, validSignature } from "../src/lib/platform/razorpay";
 import { applyCapturedPayment, ownOrder } from "../src/lib/platform/adoption-orders";
@@ -43,7 +44,7 @@ app.use((req, _res, next) => {
   req.log = logger;
   next();
 });
-app.use("/api", approvals, checkout, schemes, account);
+app.use("/api", approvals, checkout, schemes, account, teamSales);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500)
     .json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
@@ -148,6 +149,34 @@ try {
   const lateResult = await applyCapturedPayment(late, { ...captured, id: "pay_UnitLateVerification", order_id: late.providerOrderId! });
   assert.equal(lateResult.state, "payment-review"); assert.equal(lateResult.activatedAt, null);
   console.log("PASS simulated capture activation, duplicate-event idempotency, wrong-amount rejection, customer dashboard and late-payment review");
+  await db.update(adoptionOrders).set({ state: "expired" }).where(eq(adoptionOrders.id, orderId));
+  const teamId = randomUUID();
+  await db.insert(salesTeams).values({
+    id: teamId, teamHeadId: people.find(person => person.key === "other")!.id,
+    name: "Private checkout verification team", commissionRateBps: 500, createdBy: editor.id,
+  });
+  const salesAgent = people.find(person => person.key === "reviewer")!;
+  await db.insert(salesAgents).values({
+    teamId, userId: salesAgent.id, shareBps: 4000, createdBy: people.find(person => person.key === "other")!.id,
+  });
+  await db.insert(roleGrants).values({
+    userId: salesAgent.id, role: "sales-agent", scope: teamId, grantedBy: people.find(person => person.key === "other")!.id,
+    reason: "Private sales checkout verification",
+  });
+  const link = await request("/v1/sales/booking-intents", "POST", { treeId, offerId: approval.id }, 201, "reviewer");
+  const bookingToken = new URL(link.checkoutUrl, "https://verification.invalid").searchParams.get("sales");
+  assert(bookingToken);
+  const salesCheckoutInput = {
+    ...input, idempotencyKey: randomUUID(), salesBookingToken: bookingToken,
+  };
+  await request("/v1/adoption-orders", "POST", { ...salesCheckoutInput, acceptedTerms: false }, 400, "customer");
+  const salesOrder = await request("/v1/adoption-orders", "POST", salesCheckoutInput, 201, "customer");
+  const [salesAttribution] = await db.select().from(salesOrderAttributions).where(eq(salesOrderAttributions.orderId, salesOrder.id));
+  assert.equal(salesAttribution.teamId, teamId);
+  assert.equal(salesAttribution.agentId, (await db.select().from(salesAgents).where(eq(salesAgents.userId, salesAgent.id)))[0]!.id);
+  assert.equal(salesAttribution.commissionRateBps, 500);
+  assert.equal(salesAttribution.agentShareBps, 4000);
+  console.log("PASS Agent checkout link preserves attribution while the customer must accept the agreement");
   await request(`/v1/management/schemes/${schemeId}`, "PATCH", { name: scheme!.title, configuration, version: 1, status: "archived", reason: "Archived reviewed offer without rewriting accepted contracts" }, 200, "editor");
   const afterArchive = await ownOrder(orderId, original.customerId);
   assert.equal(afterArchive.agreement.feePaise, 988800);

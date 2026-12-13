@@ -2037,6 +2037,42 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesBookingIntentCreated" }
+  /v1/sales/bookings:
+    get:
+      operationId: listSalesBookings
+      responses:
+        "200":
+          description: Attributed bookings scoped to the current Agent, Team Head, or Super Admin
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SalesBooking" } }
+  /v1/sales/bookings.csv:
+    get:
+      operationId: exportSalesBookings
+      responses:
+        "200":
+          description: CSV export of the same permission-scoped attributed bookings
+          content:
+            text/csv:
+              schema: { type: string }
+  /v1/sales/team-commissions:
+    get:
+      operationId: listSalesTeamCommissions
+      responses:
+        "200":
+          description: Team Head or Super Admin commission balances within their authorized teams
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SalesTeamCommission" } }
+  /v1/sales/team-commissions.csv:
+    get:
+      operationId: exportSalesTeamCommissions
+      responses:
+        "200":
+          description: CSV export of the same team-scoped commission balances
+          content:
+            text/csv:
+              schema: { type: string }
   /v1/sales/commission:
     get:
       operationId: getSalesCommission
@@ -2070,6 +2106,15 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesWithdrawal" }
+  /v1/sales/withdrawals.csv:
+    get:
+      operationId: exportSalesWithdrawals
+      responses:
+        "200":
+          description: CSV export of the current Agent or Team Head withdrawal history
+          content:
+            text/csv:
+              schema: { type: string }
   /v1/administration/sales-withdrawals:
     get:
       operationId: listAdminSalesWithdrawals
@@ -2722,12 +2767,32 @@ components:
         expiresAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         orderId: { type: ["string", "null"], format: uuid }
+    SalesBooking:
+      type: object
+      required: [orderId, teamId, teamName, agentName, treeName, schemeName, status, paymentMode, totalPaise, commissionRateBps, agentShareBps, poolPaise, agentPaise, teamHeadPaise, createdAt, paymentId]
+      properties:
+        orderId: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        teamName: { type: string }
+        agentName: { type: string }
+        treeName: { type: string }
+        schemeName: { type: string }
+        status: { type: string, enum: [reserved, creating-payment, payment-pending, active, expired, payment-review] }
+        paymentMode: { type: string, enum: [live, test] }
+        totalPaise: { type: integer, minimum: 1 }
+        commissionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        agentShareBps: { type: integer, minimum: 0, maximum: 10000 }
+        poolPaise: { type: integer, minimum: 0 }
+        agentPaise: { type: integer, minimum: 0 }
+        teamHeadPaise: { type: ["integer", "null"], minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        paymentId: { type: ["string", "null"] }
     SalesCommissionLedgerItem:
       type: object
       required: [id, kind, amountPaise, availableAt, reason, createdAt]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [earned, reversal] }
+        kind: { type: string, enum: [earned, reversal, withdrawn] }
         amountPaise: { type: integer }
         availableAt: { type: string, format: date-time }
         reason: { type: string }
@@ -2742,6 +2807,21 @@ components:
         reservedPaise: { type: integer }
         paidPaise: { type: integer }
         entries: { type: array, items: { $ref: "#/components/schemas/SalesCommissionLedgerItem" } }
+    SalesTeamCommission:
+      type: object
+      required: [teamId, teamName, userId, userName, role, status, earnedPaise, pendingPaise, availablePaise, reservedPaise, paidPaise]
+      properties:
+        teamId: { type: string, format: uuid }
+        teamName: { type: string }
+        userId: { type: string, format: uuid }
+        userName: { type: string }
+        role: { type: string, enum: [team-head, sales-agent] }
+        status: { type: string, enum: [active, suspended] }
+        earnedPaise: { type: integer }
+        pendingPaise: { type: integer }
+        availablePaise: { type: integer }
+        reservedPaise: { type: integer }
+        paidPaise: { type: integer }
     SalesWithdrawal:
       type: object
       required: [id, userId, userName, teamId, teamName, amountPaise, status, requestReason, decisionReason, payoutReference, requestedAt, reviewedAt, paidAt]
