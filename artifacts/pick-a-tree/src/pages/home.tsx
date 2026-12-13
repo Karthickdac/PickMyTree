@@ -1,25 +1,23 @@
-import { useRef } from 'react';
 import { Link } from 'wouter';
-import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Route, Scale, Tractor, TreeDeciduous, Truck } from 'lucide-react';
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Route, Scale, Tractor, TreeDeciduous, Truck, Sparkles } from 'lucide-react';
 import { useGetPublicHomeBanner, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
 import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
+import campaignFamily from '@assets/WhatsApp_Image_2026-12-10_at_7.06.32_PM_1797058901375.jpeg';
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
 function Hero() {
-  const ref = useRef<HTMLDivElement>(null);
   const { locale } = useSiteLanguage();
   const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '18%']);
-  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const bannerQuery = useGetPublicHomeBanner();
   const trees = useListPublicTrees({});
   const farms = useListPublicFarms();
+  const treeCount = trees.data?.length ?? 0;
+  const farmCount = farms.data?.length ?? 0;
   const banner = bannerQuery.data;
   const words = banner
     ? locale === 'ta'
@@ -38,48 +36,62 @@ function Hero() {
       : 'Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.';
 
   return (
-    <section ref={ref} className="relative min-h-[calc(100dvh-72px)] overflow-hidden bg-emerald">
-      <motion.div style={{ y: reducedMotion ? 0 : y }} className="absolute inset-0">
-        <img src={IMAGES.heroOrchard} alt="Illustrative orchard landscape at golden hour" className={`${reducedMotion ? '' : 'animate-slowzoom '}h-full w-full object-cover`} fetchPriority="high" decoding="async" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[hsl(160_62%_8%/0.65)] via-[hsl(160_62%_10%/0.48)] to-[hsl(160_62%_9%/0.94)]" />
-        <div className="absolute -right-32 -top-32 h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle,hsl(38_95%_70%/0.35),transparent_65%)]" />
-      </motion.div>
-      <motion.div style={{ opacity: reducedMotion ? 1 : fade }} className="relative z-10 mx-auto flex min-h-[calc(100dvh-72px)] max-w-7xl flex-col justify-end px-5 pb-28 pt-12 md:px-8 md:pb-32 md:pt-16">
-        <motion.p initial={{ y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }} className="eyebrow mb-6 flex items-center gap-2 text-ivory/85">
-          <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
-        </motion.p>
-        <h1 className="font-display text-[3rem] font-light leading-[0.95] text-ivory sm:text-7xl md:text-[6.5rem] lg:text-[7.5rem]">
-          {words.map((w, i) => (
-            <motion.span key={w} className="block" initial={{ y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.15 + i * 0.14, ease }}>
-              {i === 1 ? <em className="text-harvest">{w}</em> : w}
-            </motion.span>
-          ))}
-        </h1>
-        <motion.div initial={{ y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.65, ease }}
-          className="mt-10 grid gap-8 border-t border-ivory/20 pt-8 md:grid-cols-12">
-          <div className="md:col-span-6">
-            <p className="text-lg leading-relaxed text-ivory/90 md:text-xl">
-              {description}
-            </p>
-            <p className="mt-4 font-mono text-xs uppercase tracking-widest text-ivory/60" data-testid="text-hero-counts">
-              {trees.isLoading || farms.isLoading ? 'Opening the orchard gate…'
-                : trees.isError || farms.isError ? 'Browse the catalogue for current trees'
+    <section className="relative overflow-hidden bg-background">
+      <div className="absolute inset-0 hero-paper" aria-hidden="true" />
+      <div className="relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 lg:min-h-[700px] lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-16">
+        <div className="relative z-10 max-w-2xl">
+          <motion.p initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease }} className="eyebrow mb-6 flex items-center gap-2 text-leaf">
+            <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
+          </motion.p>
+          <h1 className="font-display text-[3.2rem] font-light leading-[1.03] tracking-[-0.055em] text-emerald sm:text-6xl md:text-7xl lg:text-[5.6rem]" data-testid="text-home-hero-title">
+            {words.map((w, i) => (
+              <motion.span key={`${w}-${i}`} className="block" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, delay: reducedMotion ? 0 : 0.08 + i * 0.12, ease }}>
+                {i === 1 ? <em className="font-light text-harvest">{w}</em> : w}
+              </motion.span>
+            ))}
+          </h1>
+          <motion.div initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.28, ease }}>
+            <p className="mt-7 max-w-xl text-base leading-8 text-foreground/75 md:text-lg">{description}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/adopt" className="group inline-flex items-center gap-3 rounded-full bg-emerald px-6 py-4 font-semibold text-ivory shadow-lg shadow-emerald/15 transition-all hover:-translate-y-0.5 hover:bg-leaf" data-testid="link-hero-adopt">
+                {locale === 'ta' ? 'உங்கள் மரத்தைத் தேர்வு செய்யுங்கள்' : 'Choose your tree'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-emerald/20 bg-card/75 px-6 py-4 font-semibold text-emerald transition-colors hover:border-emerald/50 hover:bg-card" data-testid="link-hero-how">
+                {locale === 'ta' ? 'எப்படிச் செயல்படுகிறது' : 'How it works'}
+              </Link>
+            </div>
+            <p className="mt-6 flex items-center gap-2 text-xs font-medium text-muted-foreground" data-testid="text-hero-counts">
+              <Sparkles className="h-3.5 w-3.5 text-harvest" />
+              {trees.isLoading || farms.isLoading ? (locale === 'ta' ? 'தோட்ட விவரங்கள் ஏற்றப்படுகின்றன…' : 'Opening the orchard gate…')
+                : trees.isError || farms.isError ? (locale === 'ta' ? 'தற்போதைய மரங்களைப் பட்டியலில் பாருங்கள்' : 'Browse the catalogue for current trees')
                 : locale === 'ta'
-                  ? `${trees.data?.length ?? 0} மரங்கள் பட்டியலில் உள்ளன · ${farms.data?.length ?? 0} ${farms.data?.length === 1 ? 'பண்ணை' : 'பண்ணைகள்'}`
-                  : `${trees.data?.length ?? 0} trees listed · ${farms.data?.length ?? 0} ${farms.data?.length === 1 ? 'farm' : 'farms'}`}
+                  ? `${treeCount} ${treeCount === 1 ? 'மரம்' : 'மரங்கள்'} பட்டியலில் · ${farmCount} ${farmCount === 1 ? 'பண்ணை' : 'பண்ணைகள்'}`
+                  : `${treeCount} ${treeCount === 1 ? 'tree' : 'trees'} listed · ${farmCount} ${farmCount === 1 ? 'farm' : 'farms'}`}
             </p>
-          </div>
-          <div className="flex flex-wrap items-start gap-3 md:col-span-6 md:justify-end">
-            <Link href="/adopt" className="group inline-flex items-center gap-2 rounded-full bg-harvest px-7 py-4 font-semibold text-ivory shadow-lg transition-transform hover:-translate-y-0.5 active:translate-y-0" data-testid="link-hero-adopt">
-              {locale === 'ta' ? 'உங்கள் மரத்தைத் தேர்வு செய்யுங்கள்' : 'Choose your tree'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-ivory/40 px-7 py-4 font-semibold text-ivory transition-colors hover:bg-ivory/10" data-testid="link-hero-how">
-              {locale === 'ta' ? 'எப்படிச் செயல்படுகிறது' : 'How it works'}
-            </Link>
+          </motion.div>
+        </div>
+        <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.985, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.12, ease }} className="relative mx-auto w-full max-w-3xl lg:ml-auto">
+          <div className="absolute -inset-3 rotate-[-2deg] rounded-[2.5rem] border border-harvest/25 md:-inset-5" aria-hidden="true" />
+          <figure className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-2xl shadow-emerald/15 md:rounded-[2.5rem]">
+            <img src={campaignFamily} alt={locale === 'ta' ? 'Pick My Tree பரிசுப் பெட்டியை குடும்பம் பெறும் விளம்பரக் காட்சி' : 'Campaign image of a family receiving a Pick My Tree gift box'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
+            <div className="absolute inset-0 bg-gradient-to-t from-emerald/80 via-transparent to-transparent" />
+            <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-ivory md:p-8">
+              <div>
+                <p className="eyebrow text-harvest">{locale === 'ta' ? 'ஒரு மரம் · ஒரு குடும்பப் பயணம்' : 'One tree · a family journey'}</p>
+                <p className="mt-2 max-w-md font-display text-xl leading-snug md:text-2xl">{locale === 'ta' ? 'உங்கள் குடும்பத்துடன் வளரும் ஒரு கதை.' : 'A story that grows with your family.'}</p>
+              </div>
+              <span className="hidden rounded-full border border-ivory/35 bg-emerald/35 px-3 py-2 text-[10px] font-medium text-ivory/85 backdrop-blur sm:block">
+                {locale === 'ta' ? 'பிராண்ட் காட்சிப் படம்' : 'Campaign imagery'}
+              </span>
+            </figcaption>
+          </figure>
+          <div className="absolute -bottom-7 left-5 flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xl md:-left-8 md:bottom-8 md:px-5 md:py-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-emerald"><TreeDeciduous className="h-5 w-5" /></span>
+            <div><p className="font-display text-lg leading-tight text-emerald">{locale === 'ta' ? 'பெயருடன் பட்டியலிட்ட மரங்கள்' : 'A tree with a name'}</p><p className="mt-1 text-xs text-muted-foreground">{locale === 'ta' ? 'தேர்வு செய்வதற்கு முன் விவரங்களைப் பாருங்கள்' : 'Details before decisions'}</p></div>
           </div>
         </motion.div>
-        <p className="mt-8 text-[11px] text-ivory/55">{locale === 'ta' ? 'இன மற்றும் தோட்டப் படங்கள்' : 'Species &amp; orchard imagery'}</p>
-      </motion.div>
+      </div>
+      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'விளம்பரக் காட்சி; குறிப்பிட்ட பண்ணை அல்லது அறுவடையின் பதிவு அல்ல.' : 'Campaign image, not a record of a specific farm or harvest.'}</p>
     </section>
   );
 }

@@ -75,21 +75,21 @@
   --elevate-1: rgba(10, 50, 35, 0.04);
   --elevate-2: rgba(10, 50, 35, 0.09);
 
-  --emerald: 160 62% 15%;
-  --leaf: 146 38% 36%;
-  --ivory: 42 50% 95%;
-  --harvest: 24 86% 52%;
+  --emerald: 157 53% 14%;
+  --leaf: 151 31% 35%;
+  --ivory: 42 48% 96%;
+  --harvest: 27 76% 48%;
   --soil: 14 48% 36%;
   --sage: 100 18% 84%;
   --gift: 348 58% 34%;
   --gilt: 38 58% 50%;
 
-  --background: 42 50% 95%;
-  --foreground: 160 45% 11%;
-  --border: 70 18% 82%;
-  --card: 44 60% 98%;
-  --card-foreground: 160 45% 11%;
-  --card-border: 70 20% 85%;
+  --background: 42 42% 95%;
+  --foreground: 157 42% 12%;
+  --border: 55 18% 81%;
+  --card: 45 48% 98%;
+  --card-foreground: 157 42% 12%;
+  --card-border: 55 20% 84%;
   --sidebar: 160 62% 13%;
   --sidebar-foreground: 42 45% 90%;
   --sidebar-border: 160 40% 20%;
@@ -294,8 +294,24 @@ body::after {
   text-transform: uppercase;
 }
 .topo-bg {
-  background-image: radial-gradient(circle at 20% 10%, hsl(var(--sage) / 0.6), transparent 45%),
-    radial-gradient(circle at 90% 80%, hsl(var(--harvest) / 0.09), transparent 40%);
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(circle at 18% 0%, hsl(var(--sage) / 0.52), transparent 42%),
+    radial-gradient(circle at 92% 78%, hsl(var(--harvest) / 0.08), transparent 40%);
+}
+.hero-paper {
+  background:
+    radial-gradient(ellipse at 0% 10%, hsl(var(--sage) / .48), transparent 34%),
+    radial-gradient(ellipse at 98% 85%, hsl(var(--harvest) / .08), transparent 30%),
+    linear-gradient(120deg, hsl(var(--background)), hsl(var(--ivory)));
+}
+.hero-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .18;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(0deg, transparent 0 47px, hsl(var(--emerald) / .04) 48px);
+  mask-image: linear-gradient(90deg, black, transparent 74%);
 }
 .ring-lines {
   background-image: repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, hsl(var(--ivory) / 0.06) 22px 23px);
@@ -340,3 +356,7 @@ body::after {
 @keyframes gift-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .gift-rise { animation: gift-rise .6s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .gift-rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-sway, .animate-marquee, .animate-slowzoom { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
