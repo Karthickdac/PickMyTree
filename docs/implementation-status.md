@@ -174,3 +174,16 @@ Software gaps and external dependencies are deliberately distinguished.
 
 No production database was migrated by app startup. No real farm proof, expert
 approval, live charge, customer payout or external notification was fabricated.
+
+## Owner-directed disposition — 2026-12-13
+
+At the user's request, the remaining software scope in C01–C20 is marked
+**skipped**, not implemented or verified. Existing functionality and its
+evidence above remain unchanged. Task #1 stays **incomplete**; this disposition
+is not a production-readiness sign-off.
+
+The external dependencies listed above are **not** waived. Real farm authority,
+inspections and approved terms, qualified/legal/business reviews, actual
+privileged MFA, paid sandbox and webhook acceptance, operational readiness and
+explicit publication approval remain launch gates. Do not bypass adoption or
+live-payment eligibility to make the skipped scope appear complete.
