@@ -152,13 +152,22 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     const [result] = await db.select({
       orders: count(), active: sql<number>`count(*) FILTER (WHERE ${adoptionOrders.state} = 'active')`,
       review: sql<number>`count(*) FILTER (WHERE ${adoptionOrders.state} = 'payment-review')`,
+      expired: sql<number>`count(*) FILTER (WHERE ${adoptionOrders.state} = 'expired')`,
+      capturedOrders: sql<number>`count(*) FILTER (WHERE ${adoptionOrders.paymentId} IS NOT NULL)`,
       collected: sql<string>`coalesce(sum(${adoptionOrders.totalPaise}) FILTER (WHERE ${adoptionOrders.paymentId} IS NOT NULL), 0)`,
       tax: sql<string>`coalesce(sum(${adoptionOrders.taxPaise}) FILTER (WHERE ${adoptionOrders.paymentId} IS NOT NULL), 0)`,
       delivery: sql<string>`coalesce(sum(${adoptionOrders.deliveryFeePaise}) FILTER (WHERE ${adoptionOrders.paymentId} IS NOT NULL), 0)`,
     }).from(adoptionOrders).where(and(eq(adoptionOrders.mode, mode), ...range(adoptionOrders.createdAt)));
+    const orderCount = Number(result?.orders ?? 0);
+    const activeCount = Number(result?.active ?? 0);
+    const capturedOrderCount = Number(result?.capturedOrders ?? 0);
     metrics.push(
-      { key: "orders", group: "Commerce", label: "Adoption checkout orders", value: result?.orders ?? 0, unit: "count", definition: `${mode === "test" ? "Non-live" : "Live"} adoption reservations created in the period, including expired holds and unpaid orders.` },
-      { key: "active-adoptions", group: "Commerce", label: "Activated adoptions", value: Number(result?.active ?? 0), unit: "count", definition: "Orders created in the period currently in active state after captured-payment verification. This is not a measure of reconciled harvest fulfilment." },
+      { key: "orders", group: "Commerce", label: "Adoption checkout orders", value: orderCount, unit: "count", definition: `${mode === "test" ? "Non-live" : "Live"} adoption reservations created in the period, including expired holds and unpaid orders.` },
+      { key: "captured-orders", group: "Commerce", label: "Captured adoption orders", value: capturedOrderCount, unit: "count", definition: "Orders created in the period with a server-verified captured payment ID, including orders still awaiting activation review." },
+      { key: "checkout-capture-rate", group: "Commerce", label: "Checkout capture rate", value: orderCount ? Math.round((capturedOrderCount / orderCount) * 10000) / 100 : null, unit: "percent", definition: "Captured adoption orders divided by checkout reservations created in the same period and payment mode. No reservations means not recorded." },
+      { key: "adoption-activation-rate", group: "Commerce", label: "Captured-to-active rate", value: capturedOrderCount ? Math.round((activeCount / capturedOrderCount) * 10000) / 100 : null, unit: "percent", definition: "Orders currently active divided by captured orders created in the same period and payment mode. This is not harvest fulfilment." },
+      { key: "expired-holds", group: "Commerce", label: "Expired adoption holds", value: Number(result?.expired ?? 0), unit: "count", definition: "Orders created in the period whose current reservation state is expired." },
+      { key: "active-adoptions", group: "Commerce", label: "Activated adoptions", value: activeCount, unit: "count", definition: "Orders created in the period currently in active state after captured-payment verification. This is not a measure of reconciled harvest fulfilment." },
       { key: "payment-review", group: "Commerce", label: "Orders requiring payment review", value: Number(result?.review ?? 0), unit: "count", definition: "Orders created in the period requiring payment/setup review; not all necessarily have captured funds." },
       { key: "captured", group: "Commerce", label: "Verified captured collections", value: Number(result?.collected ?? 0), unit: "paise", definition: "Gross order amounts with a server-verified captured payment ID. Includes funds awaiting adoption review; not provider settlements, revenue or profit." },
       { key: "tax", group: "Commerce", label: "Tax component collected", value: Number(result?.tax ?? 0), unit: "paise", definition: "Tax component recorded in captured adoption orders, not a tax filing or statutory invoice." },

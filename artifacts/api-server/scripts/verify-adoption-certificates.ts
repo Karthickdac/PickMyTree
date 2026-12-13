@@ -246,6 +246,9 @@ try {
   assert.equal(liveMetric("gift-certificates-issued"), 2);
   assert.equal(liveMetric("gift-certificates-redeemed"), 1);
   assert.equal(liveMetric("gift-claim-rate"), 50);
+  const nextDayReport = await operationsReport(financeActor, { mode: "live", from: "2026-11-19", to: "2026-11-19" });
+  assert.equal(nextDayReport.metrics.find((item) => item.key === "gift-paid-batches")?.value, 0);
+  assert.equal(nextDayReport.metrics.find((item) => item.key === "gift-certificates-issued")?.value, 0);
   const nonLiveReport = await operationsReport(financeActor, { mode: "test" });
   assert.equal(nonLiveReport.metrics.find((item) => item.key === "gift-batch-orders")?.value, 1);
   assert.equal(nonLiveReport.metrics.find((item) => item.key === "gift-claim-rate")?.value, 100);

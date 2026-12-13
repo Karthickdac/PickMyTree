@@ -393,6 +393,10 @@ try {
   const nonlive = await request("/v1/operations/report?mode=test", "GET", undefined, 200, "owner");
   assert.equal(live.metrics.find((m: any) => m.key === "captured").value, 0);
   assert.equal(nonlive.metrics.find((m: any) => m.key === "captured").value, 988800);
+  assert.equal(nonlive.metrics.find((m: any) => m.key === "captured-orders").value, 1);
+  assert.equal(nonlive.metrics.find((m: any) => m.key === "checkout-capture-rate").value, 100);
+  assert.equal(nonlive.metrics.find((m: any) => m.key === "adoption-activation-rate").value, 100);
+  assert.equal(live.metrics.find((m: any) => m.key === "checkout-capture-rate").value, null);
   const supportReport = await request("/v1/operations/report?mode=test", "GET", undefined, 200, "support");
   assert(!supportReport.metrics.some((m: any) => m.group === "Commerce"));
   await request("/v1/operations/report?from=2026-02-30", "GET", undefined, 400, "owner");
@@ -403,9 +407,28 @@ try {
   assert(!exported.csv.includes(person("customer").phone));
   assert.equal((await db.select({ n: count() }).from(auditEvents).where(eq(auditEvents.action, "operations-report-exported")))[0]!.n, 1);
   console.log("PASS permission-scoped reporting, live/non-live separation, paise totals, date validation, MFA and audited contact-free CSV export");
+  const workspaceModules = await request("/v1/workspace/modules", "GET", undefined, 200, "owner");
+  const supplierModule = workspaceModules.find((module: any) => module.key === "suppliers");
+  assert(supplierModule?.canCreate);
+  const supplier = await request("/v1/workspace/suppliers/records", "POST", {
+    title: "Private supplier fixture",
+    data: { supplierType: "farm inputs", businessName: "Fixture Trading", contactName: "Private Contact",
+      contactMethod: "fixture@example.invalid", serviceArea: "Dindigul", productsAndServices: "Test-only catalogue entry" },
+  }, 201, "admin");
+  assert.equal(supplier.status, "draft");
+  const submittedSupplier = await request(`/v1/workspace/suppliers/records/${supplier.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Submit private supplier fixture" }, 200, "admin");
+  await request(`/v1/workspace/suppliers/records/${supplier.id}`, "PATCH",
+    { version: submittedSupplier.version, status: "approved", reason: "Creator cannot approve supplier" }, 403, "admin");
+  const approvedSupplier = await request(`/v1/workspace/suppliers/records/${supplier.id}`, "PATCH",
+    { version: submittedSupplier.version, status: "approved", reason: "Review private supplier fixture" }, 200, "owner");
+  assert.equal(approvedSupplier.status, "approved");
+  assert.match(supplierModule.description, /does not verify legal status/i);
+  await request("/v1/workspace/suppliers/records", "GET", undefined, 403, "customer");
+  console.log("PASS supplier directory draft, submission and approval are staff-only and do not claim external verification");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Thirteen customer-service, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Fourteen customer-service, supplier, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);

@@ -84,6 +84,16 @@ export const modules: ModuleDefinition[] = [
     f("packSize", "Pack size and unit"), f("storage", "Storage requirements"),
     f("safety", "Safety documentation reference"),
   ], review, expert, [...admin, "agronomist"]),
+  definition("suppliers", "Supplier directory", "Record business contacts and onboarding decisions. Internal approval does not verify legal status, product authorization or supplier claims.", admin, [
+    f("supplierType", "Supplier category", "select", true, ["farm inputs", "packaging", "transport", "nursery", "other"]),
+    f("businessName", "Legal or trading name"),
+    f("contactName", "Business contact name"),
+    f("contactMethod", "Business phone or email"),
+    f("serviceArea", "Service area"),
+    f("productsAndServices", "Products or services offered", "textarea"),
+    f("verificationReference", "External verification reference", "text", false),
+    f("onboardingNotes", "Internal onboarding notes", "textarea", false),
+  ], review, admin, admin),
   definition("batches", "Inventory ledger", "Receive products into quarantine, release by independent review, and trace every adjustment, application and recall.", [...farm, "farm-worker", "agronomist"], [
     f("farmId", "Assigned farm"), f("productId", "Approved product"), f("batchNumber", "Supplier batch number"),
     f("supplier", "Supplier"), f("receivedDate", "Date received", "date"), f("expiresDate", "Expiry date", "date"),
