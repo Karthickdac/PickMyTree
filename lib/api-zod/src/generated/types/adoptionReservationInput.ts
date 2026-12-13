@@ -22,4 +22,9 @@ export interface AdoptionReservationInput {
   /** @maxLength 2000 */
   deliveryAddress?: string;
   acceptedTerms: boolean;
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  salesBookingToken?: string;
 }

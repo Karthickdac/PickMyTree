@@ -1740,6 +1740,219 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AccessUserPage" }
+  /v1/sales/dashboard:
+    get:
+      operationId: getSalesDashboard
+      responses:
+        "200":
+          description: Role-scoped team, commission summary and management capabilities
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesDashboard" }
+  /v1/sales/teams:
+    get:
+      operationId: listSalesTeams
+      responses:
+        "200":
+          description: Teams visible to Super Admins and the current Team Head
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SalesTeam" } }
+    post:
+      operationId: createSalesTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesTeamInput" }
+      responses:
+        "201":
+          description: Team Head team and scoped role grant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesTeam" }
+  /v1/sales/teams/{teamId}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateSalesTeam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesTeamUpdate" }
+      responses:
+        "200":
+          description: Updated team rate or active status; existing bookings keep snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesTeam" }
+  /v1/sales/teams/{teamId}/agents:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addSalesAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesAgentInput" }
+      responses:
+        "201":
+          description: Agent added within the authorized team and assigned a share
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesAgent" }
+  /v1/sales/teams/{teamId}/agent-invites:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: createSalesAgentInvite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesAgentInviteInput" }
+      responses:
+        "201":
+          description: One-time agent invitation link, valid for seven days
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesAgentInviteCreated" }
+  /v1/sales/agent-invites/claim:
+    post:
+      operationId: claimSalesAgentInvite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesAgentInviteClaimInput" }
+      responses:
+        "200":
+          description: Authenticated mobile account joined the invited team
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesAgent" }
+  /v1/sales/agents/{agentId}:
+    parameters:
+      - { name: agentId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateSalesAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesAgentUpdate" }
+      responses:
+        "200":
+          description: Updated agent share or membership status; prior bookings retain their snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesAgent" }
+  /v1/administration/sales-settings:
+    get:
+      operationId: getSalesSettings
+      responses:
+        "200":
+          description: Global withdrawal rules; only Super Admins can update them
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesSettings" }
+    patch:
+      operationId: updateSalesSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesSettingsInput" }
+      responses:
+        "200":
+          description: Updated rules apply to commissions created after this change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesSettings" }
+  /v1/sales/booking-intents:
+    get:
+      operationId: listSalesBookingIntents
+      responses:
+        "200":
+          description: Booking links visible only to the creating Agent or authorized team
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SalesBookingIntent" } }
+    post:
+      operationId: createSalesBookingIntent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesBookingIntentInput" }
+      responses:
+        "201":
+          description: One-use, expiring booking link; the customer signs in and pays directly
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesBookingIntentCreated" }
+  /v1/sales/commission:
+    get:
+      operationId: getSalesCommission
+      responses:
+        "200":
+          description: Own commission ledger summary and authorized team breakdown
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesCommissionSummary" }
+  /v1/sales/withdrawals:
+    get:
+      operationId: listSalesWithdrawals
+      responses:
+        "200":
+          description: Own withdrawal requests; Team Heads may see requests from their team
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SalesWithdrawal" }
+    post:
+      operationId: requestSalesWithdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesWithdrawalInput" }
+      responses:
+        "201":
+          description: Manual withdrawal request; no money is transferred automatically
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesWithdrawal" }
+  /v1/administration/sales-withdrawals:
+    get:
+      operationId: listAdminSalesWithdrawals
+      responses:
+        "200":
+          description: Super Admin and Finance review queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SalesWithdrawal" }
+  /v1/administration/sales-withdrawals/{withdrawalId}/decision:
+    parameters:
+      - { name: withdrawalId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: decideSalesWithdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalesWithdrawalDecisionInput" }
+      responses:
+        "200":
+          description: Audited approval, rejection or confirmation of a completed manual payout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalesWithdrawal" }
   /v1/administration/grants:
     post:
       operationId: changeAccessGrant
@@ -2243,6 +2456,179 @@ components:
         name: { type: string, minLength: 2, maxLength: 120 }
         deliveryAddress: { type: string, maxLength: 2000 }
         acceptedTerms: { type: boolean }
+        salesBookingToken: { type: string, minLength: 40, maxLength: 120 }
+    SalesTeam:
+      type: object
+      required: [id, name, teamHeadId, teamHeadName, commissionRateBps, status, agents, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        teamHeadId: { type: string, format: uuid }
+        teamHeadName: { type: string }
+        commissionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        status: { type: string, enum: [active, suspended] }
+        agents: { type: array, items: { $ref: "#/components/schemas/SalesAgent" } }
+        createdAt: { type: string, format: date-time }
+    SalesTeamInput:
+      type: object
+      required: [name, teamHeadId, commissionRateBps, reason]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        teamHeadId: { type: string, format: uuid }
+        commissionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesTeamUpdate:
+      type: object
+      required: [commissionRateBps, status, reason]
+      properties:
+        commissionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        status: { type: string, enum: [active, suspended] }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesAgent:
+      type: object
+      required: [id, teamId, userId, displayName, shareBps, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        teamId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        shareBps: { type: integer, minimum: 0, maximum: 10000 }
+        status: { type: string, enum: [active, suspended] }
+        createdAt: { type: string, format: date-time }
+    SalesAgentInput:
+      type: object
+      required: [userId, shareBps, reason]
+      properties:
+        userId: { type: string, format: uuid }
+        shareBps: { type: integer, minimum: 0, maximum: 10000 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesAgentInviteInput:
+      type: object
+      required: [shareBps, reason]
+      properties:
+        shareBps: { type: integer, minimum: 0, maximum: 10000 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesAgentInviteClaimInput:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 40, maxLength: 120 }
+    SalesAgentInviteCreated:
+      type: object
+      required: [id, inviteUrl, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        inviteUrl: { type: string }
+        expiresAt: { type: string, format: date-time }
+    SalesAgentUpdate:
+      type: object
+      required: [shareBps, status, reason]
+      properties:
+        shareBps: { type: integer, minimum: 0, maximum: 10000 }
+        status: { type: string, enum: [active, suspended] }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesSettings:
+      type: object
+      required: [configured, minimumWithdrawalPaise, availabilityDays, updatedAt]
+      properties:
+        configured: { type: boolean }
+        minimumWithdrawalPaise: { type: ["integer", "null"], minimum: 1 }
+        availabilityDays: { type: ["integer", "null"], minimum: 0, maximum: 365 }
+        updatedAt: { type: ["string", "null"], format: date-time }
+    SalesSettingsInput:
+      type: object
+      required: [minimumWithdrawalPaise, availabilityDays, reason]
+      properties:
+        minimumWithdrawalPaise: { type: integer, minimum: 1, maximum: 1000000000 }
+        availabilityDays: { type: integer, minimum: 0, maximum: 365 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    SalesDashboard:
+      type: object
+      required: [role, teams, settings, canCreateTeam, canManageSettings, canRequestWithdrawal, canReviewWithdrawals]
+      properties:
+        role: { type: string, enum: [super-administrator, finance, team-head, sales-agent, none] }
+        teams: { type: array, items: { $ref: "#/components/schemas/SalesTeam" } }
+        settings: { $ref: "#/components/schemas/SalesSettings" }
+        canCreateTeam: { type: boolean }
+        canManageSettings: { type: boolean }
+        canRequestWithdrawal: { type: boolean }
+        canReviewWithdrawals: { type: boolean }
+    SalesBookingIntentInput:
+      type: object
+      required: [treeId, offerId]
+      properties:
+        treeId: { type: string, format: uuid }
+        offerId: { type: string, format: uuid }
+    SalesBookingIntentCreated:
+      type: object
+      required: [id, checkoutUrl, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        checkoutUrl: { type: string }
+        expiresAt: { type: string, format: date-time }
+    SalesBookingIntent:
+      type: object
+      required: [id, treeId, treeName, schemeName, status, expiresAt, createdAt, orderId]
+      properties:
+        id: { type: string, format: uuid }
+        treeId: { type: string, format: uuid }
+        treeName: { type: string }
+        schemeName: { type: string }
+        status: { type: string, enum: [open, claimed, expired, cancelled] }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        orderId: { type: ["string", "null"], format: uuid }
+    SalesCommissionLedgerItem:
+      type: object
+      required: [id, kind, amountPaise, availableAt, reason, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [earned, reversal] }
+        amountPaise: { type: integer }
+        availableAt: { type: string, format: date-time }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+    SalesCommissionSummary:
+      type: object
+      required: [earnedPaise, pendingPaise, availablePaise, reservedPaise, paidPaise, entries]
+      properties:
+        earnedPaise: { type: integer }
+        pendingPaise: { type: integer }
+        availablePaise: { type: integer }
+        reservedPaise: { type: integer }
+        paidPaise: { type: integer }
+        entries: { type: array, items: { $ref: "#/components/schemas/SalesCommissionLedgerItem" } }
+    SalesWithdrawal:
+      type: object
+      required: [id, userId, userName, teamId, teamName, amountPaise, status, requestReason, decisionReason, payoutReference, requestedAt, reviewedAt, paidAt]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        userName: { type: string }
+        teamId: { type: string, format: uuid }
+        teamName: { type: string }
+        amountPaise: { type: integer, minimum: 1 }
+        status: { type: string, enum: [requested, approved, rejected, paid] }
+        requestReason: { type: string }
+        decisionReason: { type: ["string", "null"] }
+        payoutReference: { type: ["string", "null"] }
+        requestedAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        paidAt: { type: ["string", "null"], format: date-time }
+    SalesWithdrawalInput:
+      type: object
+      required: [amountPaise, idempotencyKey, requestReason]
+      properties:
+        amountPaise: { type: integer, minimum: 1, maximum: 1000000000 }
+        idempotencyKey: { type: string, format: uuid }
+        requestReason: { type: string, maxLength: 500 }
+    SalesWithdrawalDecisionInput:
+      type: object
+      required: [action, reason]
+      properties:
+        action: { type: string, enum: [approve, reject, paid] }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+        payoutReference: { type: string, minLength: 3, maxLength: 160 }
     AdoptionOrder:
       type: object
       required: [id, treeId, treeName, treeCode, schemeName, schemeVersion, status, feePaise, taxPaise, deliveryFeePaise, totalPaise, fulfilment, expiresAt, createdAt, agreement, message, paymentMode]

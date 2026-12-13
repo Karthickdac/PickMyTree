@@ -1,6 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, isNotNull, sql } from "drizzle-orm";
-import { db, workflowRecords, adoptionApprovals, adoptionOrders, auditEvents, type AdoptionOrderRecord } from "@workspace/db";
+import {
+  db, workflowRecords, adoptionApprovals, adoptionOrders, auditEvents, type AdoptionOrderRecord,
+  salesAgents, salesBookingIntents, salesCommissionLedger, salesCommissionSettings,
+  salesOrderAttributions, salesTeams,
+} from "@workspace/db";
 import { CreateManagedSchemeBody, GetAdoptionOrderResponse, ReserveAdoptionBody } from "@workspace/api-zod";
 import type { z } from "zod";
 import { PlatformError, type Actor } from "./access";
@@ -35,6 +39,7 @@ export async function ownOrder(id: string, customerId: string) {
 export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<typeof ReserveAdoptionBody>) {
   const availability = paymentAvailability();
   if (!availability.acceptingPayments || availability.mode === "unconfigured") throw new PlatformError(503, "Payment collection is not enabled. No reservation or order was created.");
+  if (input.salesBookingToken && availability.mode !== "live") throw new PlatformError(409, "Agent-assisted bookings require live checkout. Test payments never create commissions.");
   if (!input.acceptedTerms || input.name.trim().length < 2) throw new PlatformError(400, "Enter your name and explicitly accept the displayed scheme agreement.");
   if (input.fulfilment === "delivery" && (input.deliveryAddress?.trim().length ?? 0) < 10) throw new PlatformError(400, "Enter the complete delivery address.");
   return db.transaction(async tx => {
@@ -43,7 +48,35 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
     if (existing) {
       if (existing.treeId !== input.treeId || existing.approvalId !== input.offerId || existing.fulfilment !== input.fulfilment ||
         existing.customerName !== input.name.trim() || existing.deliveryAddress !== (input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "")) throw new PlatformError(409, "This request reference was already used for different checkout details.");
+      const [attribution] = await tx.select().from(salesOrderAttributions).where(eq(salesOrderAttributions.orderId, existing.id));
+      if (input.salesBookingToken) {
+        const tokenHash = createHash("sha256").update(input.salesBookingToken).digest("hex");
+        const [intent] = await tx.select({ id: salesBookingIntents.id }).from(salesBookingIntents).where(and(
+          eq(salesBookingIntents.tokenHash, tokenHash), eq(salesBookingIntents.orderId, existing.id),
+          eq(salesBookingIntents.customerId, a.id),
+        ));
+        if (!intent || !attribution) throw new PlatformError(409, "This sales booking link was not used for this reservation.");
+      } else if (attribution) {
+        throw new PlatformError(409, "Continue checkout from the Agent's booking link to preserve its attribution.");
+      }
       return existing;
+    }
+    let salesIntent: typeof salesBookingIntents.$inferSelect | undefined;
+    if (input.salesBookingToken) {
+      if (input.salesBookingToken.length < 40 || input.salesBookingToken.length > 120) throw new PlatformError(400, "This booking link is invalid.");
+      const tokenHash = createHash("sha256").update(input.salesBookingToken).digest("hex");
+      [salesIntent] = await tx.select().from(salesBookingIntents).where(eq(salesBookingIntents.tokenHash, tokenHash)).for("update");
+      if (!salesIntent || salesIntent.status !== "open" || salesIntent.expiresAt.valueOf() <= Date.now() ||
+        salesIntent.treeId !== input.treeId || salesIntent.approvalId !== input.offerId) {
+        throw new PlatformError(409, "This Agent booking link has expired, was already used, or no longer matches this tree and plan.");
+      }
+      const [[team], [agent]] = await Promise.all([
+        tx.select().from(salesTeams).where(eq(salesTeams.id, salesIntent.teamId)),
+        tx.select().from(salesAgents).where(eq(salesAgents.id, salesIntent.agentId)),
+      ]);
+      if (!team || team.status !== "active" || !agent || agent.status !== "active" || agent.teamId !== team.id) {
+        throw new PlatformError(409, "This Agent booking link is no longer active.");
+      }
     }
     const [tree] = await tx.select().from(workflowRecords).where(and(eq(workflowRecords.id, input.treeId), eq(workflowRecords.module, "trees"))).for("update");
     if (!tree) throw new PlatformError(404, "Tree not found.");
@@ -66,6 +99,20 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
         farmName: farm?.title, species: tree.data.species, variety: tree.data.variety },
       agreement: { ...offer }, expiresAt: new Date(Date.now() + 10 * 60_000),
     }).returning();
+    if (salesIntent) {
+      await tx.update(salesBookingIntents).set({
+        status: "claimed", customerId: a.id, orderId: order!.id,
+      }).where(eq(salesBookingIntents.id, salesIntent.id));
+      await tx.insert(salesOrderAttributions).values({
+        orderId: order!.id, teamId: salesIntent.teamId, agentId: salesIntent.agentId,
+        commissionRateBps: salesIntent.commissionRateBps, agentShareBps: salesIntent.agentShareBps,
+      });
+      await tx.insert(auditEvents).values({
+        actorId: a.id, module: "sales", recordId: order!.id, action: "sales-booking-attributed",
+        reason: "Customer used an active Agent link and completed the required customer-controlled reservation steps",
+        after: { teamId: salesIntent.teamId, agentId: salesIntent.agentId },
+      });
+    }
     await tx.insert(auditEvents).values({ actorId: a.id, module: "adoptions", recordId: order!.id,
       action: "adoption-reserved", reason: "Customer accepted this exact approved scheme version and price",
       after: { treeId: tree.id, approvalId: approval.id, totalPaise: order!.totalPaise, mode: availability.mode } });
@@ -137,6 +184,42 @@ export async function applyCapturedPayment(order: AdoptionOrderRecord, payment: 
       endsAt: canActivate ? endOfTerm(now, Number(current.agreement.durationMonths)) : null,
       updatedAt: now, lastCheckedAt: now,
     }).where(eq(adoptionOrders.id, current.id)).returning();
+    if (current.mode === "live") {
+      const [attribution] = await tx.select().from(salesOrderAttributions)
+        .where(eq(salesOrderAttributions.orderId, current.id));
+      if (attribution) {
+        const [team] = await tx.select().from(salesTeams).where(eq(salesTeams.id, attribution.teamId));
+        const [agent] = await tx.select().from(salesAgents).where(eq(salesAgents.id, attribution.agentId));
+        const [settings] = await tx.select().from(salesCommissionSettings).where(eq(salesCommissionSettings.id, "default"));
+        if (!team || !agent) {
+          await tx.insert(auditEvents).values({
+            actorId: current.customerId, module: "sales", recordId: current.id, action: "sales-commission-needs-review",
+            reason: "Captured payment was preserved, but a sales attribution record requires staff review",
+            after: { teamId: attribution.teamId, agentId: attribution.agentId, paymentId: payment.id },
+          });
+        } else {
+          const poolPaise = Math.floor(current.totalPaise * attribution.commissionRateBps / 10000);
+          const agentPaise = Math.floor(poolPaise * attribution.agentShareBps / 10000);
+          const headPaise = poolPaise - agentPaise;
+          const availableAt = new Date(now.valueOf() + (settings?.availabilityDays ?? 0) * 86400_000);
+          if (headPaise > 0) await tx.insert(salesCommissionLedger).values({
+            teamId: team.id, userId: team.teamHeadId, orderId: current.id, kind: "earned",
+            amountPaise: headPaise, availableAt, sourceKey: `${payment.id}:team-head`,
+            reason: "Team Head share from a verified live adoption payment",
+          }).onConflictDoNothing();
+          if (agentPaise > 0) await tx.insert(salesCommissionLedger).values({
+            teamId: team.id, userId: agent.userId, orderId: current.id, kind: "earned",
+            amountPaise: agentPaise, availableAt, sourceKey: `${payment.id}:agent`,
+            reason: "Agent share from a verified live adoption payment",
+          }).onConflictDoNothing();
+          if (poolPaise > 0) await tx.insert(auditEvents).values({
+            actorId: current.customerId, module: "sales", recordId: current.id, action: "sales-commission-earned",
+            reason: "A verified live payment created commission using booking-time team and agent settings",
+            after: { teamId: team.id, agentId: agent.id, totalPaidPaise: current.totalPaise, poolPaise, headPaise, agentPaise },
+          });
+        }
+      }
+    }
     await tx.insert(auditEvents).values({ actorId: current.customerId, module: "adoptions", recordId: current.id,
       action: canActivate ? "adoption-activated" : "captured-payment-needs-review",
       reason: canActivate ? "Server verified the captured payment, accepted scheme version and available tree capacity" : "Captured payment requires review because the hold, verification or capacity changed",

@@ -26,14 +26,15 @@ const STEPS = ['Choose plan', 'Harvest & details', 'Review & pay'];
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-emerald hover:border-emerald';
 
-export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, retryPlans }: {
-  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; plansFailed: boolean; retryPlans: () => void;
+export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, plansFailed, retryPlans }: {
+  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; salesBookingToken?: string | null; plansFailed: boolean; retryPlans: () => void;
 }) {
   const { tree, payment, blockers } = data;
   const testMode = payment.mode === 'test' && (data.testOffers?.length ?? 0) > 0;
+  const agentLinkBlocked = !!salesBookingToken && testMode;
   const offers = testMode ? data.testOffers! : data.offers;
   const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, plans, schemes, offers }), [tree.id, tree.species, plans, schemes, offers]);
-  const open = offers.length > 0 && payment.acceptingPayments && (testMode || (tree.adoptionEligible === true && blockers.length === 0));
+  const open = !agentLinkBlocked && offers.length > 0 && payment.acceptingPayments && (testMode || (tree.adoptionEligible === true && blockers.length === 0));
 
   const [init] = useState(() => {
     const d = readDraft(tree.id);
@@ -109,7 +110,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
 
   async function pay() {
     if (step !== 2 || !signedIn || !offer || !canPay || reserve.isPending || submitted || submissionLock.current) return;
-    const payload = { treeId: tree.id, offerId: offer.id, offerVersion: offer.version, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), acceptedTerms: true as const };
+    const payload = { treeId: tree.id, offerId: offer.id, offerVersion: offer.version, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), ...(salesBookingToken ? { salesBookingToken } : {}), acceptedTerms: true as const };
     const fingerprint = JSON.stringify([testMode ? 'test-payment' : 'adoption', payload, offer.version, offer.agreementVersion]);
     submissionLock.current = true;
     setSubmitted(true); setPreparationError('');
@@ -133,9 +134,9 @@ export function GuidedCheckout({ data, plans, schemes, preferred, plansFailed, r
     }
   }
 
-  const returnTo = `/checkout/${tree.id}?offer=${offer?.id ?? selected}`;
+  const returnTo = `/checkout/${tree.id}?offer=${encodeURIComponent(offer?.id ?? selected)}${salesBookingToken ? `&sales=${encodeURIComponent(salesBookingToken)}` : ''}`;
   const unavailable = !open
-    ? 'Online adoption is not open for this tree right now. You can explore every plan and its options, then send us an enquiry.'
+    ? agentLinkBlocked ? 'This Agent booking link cannot be used in Razorpay Test Mode. Test payments never create commission.' : 'Online adoption is not open for this tree right now. You can explore every plan and its options, then send us an enquiry.'
     : plan && !offer ? 'This plan cannot be adopted online for this tree right now. Explore it, then send us an enquiry.' : '';
 
   const header = <div ref={topRef} className="scroll-mt-24">

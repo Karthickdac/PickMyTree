@@ -20,6 +20,7 @@ import fieldTaskEvidenceRouter from "./field-task-evidence";
 import farmAuthorityEvidenceRouter from "./farm-authority-evidence";
 import observationEvidenceRouter from "./observation-evidence";
 import productSafetyEvidenceRouter from "./product-safety-evidence";
+import teamSalesRouter from "./team-sales";
 
 const router: IRouter = Router();
 
@@ -34,6 +35,7 @@ router.use(productSafetyEvidenceRouter);
 router.use(publicRouter);
 router.use(accountRouter);
 router.use(customerServiceRouter);
+router.use(teamSalesRouter);
 router.use(accessManagementRouter);
 router.use(passportRouter);
 router.use(operationsReportsRouter);

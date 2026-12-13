@@ -23,6 +23,7 @@ import { SchemesPage, SchemeEditorPage, SchemeCheckoutPreviewPage } from '@/page
 import AdoptionReadinessPage from '@/pages/readiness';
 import { AdoptionOrderPage, CheckoutPage } from '@/pages/checkout';
 import AccessPage from '@/pages/access';
+import TeamSalesPage from '@/pages/team-sales';
 import PrivatePassportPage from '@/pages/private-passport';
 import ReportsPage from '@/pages/reports';
 import { GiftCataloguePage, GiftOrderPage, GiftOrdersPage } from '@/pages/gift';
@@ -97,6 +98,8 @@ function Router() {
         <Route path="/manage/farms/:id"><RequireSession><ManageFarmDetailPage /></RequireSession></Route>
         <Route path="/manage/adoption-readiness"><RequireSession><AdoptionReadinessPage /></RequireSession></Route>
         <Route path="/manage/access"><RequireSession><AccessPage /></RequireSession></Route>
+        <Route path="/manage/sales/claim"><RequireSession><TeamSalesPage /></RequireSession></Route>
+        <Route path="/manage/sales"><RequireSession><TeamSalesPage /></RequireSession></Route>
         <Route path="/manage/gifts"><RequireSession><ManageGiftsPage /></RequireSession></Route>
         <Route path="/manage/reports"><RequireSession><ReportsPage /></RequireSession></Route>
         <Route path="/checkout/:treeId"><Public><CheckoutPage /></Public></Route>

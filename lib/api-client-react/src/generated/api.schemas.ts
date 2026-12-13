@@ -780,6 +780,340 @@ export interface AdoptionReservationInput {
   /** @maxLength 2000 */
   deliveryAddress?: string;
   acceptedTerms: boolean;
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  salesBookingToken?: string;
+}
+
+export type SalesTeamStatus = typeof SalesTeamStatus[keyof typeof SalesTeamStatus];
+
+
+export const SalesTeamStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export type SalesAgentStatus = typeof SalesAgentStatus[keyof typeof SalesAgentStatus];
+
+
+export const SalesAgentStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface SalesAgent {
+  id: string;
+  teamId: string;
+  userId: string;
+  displayName: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  shareBps: number;
+  status: SalesAgentStatus;
+  createdAt: string;
+}
+
+export interface SalesTeam {
+  id: string;
+  name: string;
+  teamHeadId: string;
+  teamHeadName: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  commissionRateBps: number;
+  status: SalesTeamStatus;
+  agents: SalesAgent[];
+  createdAt: string;
+}
+
+export interface SalesTeamInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  teamHeadId: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  commissionRateBps: number;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type SalesTeamUpdateStatus = typeof SalesTeamUpdateStatus[keyof typeof SalesTeamUpdateStatus];
+
+
+export const SalesTeamUpdateStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface SalesTeamUpdate {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  commissionRateBps: number;
+  status: SalesTeamUpdateStatus;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface SalesAgentInput {
+  userId: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  shareBps: number;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface SalesAgentInviteInput {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  shareBps: number;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface SalesAgentInviteClaimInput {
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  token: string;
+}
+
+export interface SalesAgentInviteCreated {
+  id: string;
+  inviteUrl: string;
+  expiresAt: string;
+}
+
+export type SalesAgentUpdateStatus = typeof SalesAgentUpdateStatus[keyof typeof SalesAgentUpdateStatus];
+
+
+export const SalesAgentUpdateStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface SalesAgentUpdate {
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  shareBps: number;
+  status: SalesAgentUpdateStatus;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface SalesSettings {
+  configured: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  minimumWithdrawalPaise: number | null;
+  /**
+     * @minimum 0
+     * @maximum 365
+     * @nullable
+     */
+  availabilityDays: number | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface SalesSettingsInput {
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  minimumWithdrawalPaise: number;
+  /**
+     * @minimum 0
+     * @maximum 365
+     */
+  availabilityDays: number;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type SalesDashboardRole = typeof SalesDashboardRole[keyof typeof SalesDashboardRole];
+
+
+export const SalesDashboardRole = {
+  'super-administrator': 'super-administrator',
+  finance: 'finance',
+  'team-head': 'team-head',
+  'sales-agent': 'sales-agent',
+  none: 'none',
+} as const;
+
+export interface SalesDashboard {
+  role: SalesDashboardRole;
+  teams: SalesTeam[];
+  settings: SalesSettings;
+  canCreateTeam: boolean;
+  canManageSettings: boolean;
+  canRequestWithdrawal: boolean;
+  canReviewWithdrawals: boolean;
+}
+
+export interface SalesBookingIntentInput {
+  treeId: string;
+  offerId: string;
+}
+
+export interface SalesBookingIntentCreated {
+  id: string;
+  checkoutUrl: string;
+  expiresAt: string;
+}
+
+export type SalesBookingIntentStatus = typeof SalesBookingIntentStatus[keyof typeof SalesBookingIntentStatus];
+
+
+export const SalesBookingIntentStatus = {
+  open: 'open',
+  claimed: 'claimed',
+  expired: 'expired',
+  cancelled: 'cancelled',
+} as const;
+
+export interface SalesBookingIntent {
+  id: string;
+  treeId: string;
+  treeName: string;
+  schemeName: string;
+  status: SalesBookingIntentStatus;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  orderId: string | null;
+}
+
+export type SalesCommissionLedgerItemKind = typeof SalesCommissionLedgerItemKind[keyof typeof SalesCommissionLedgerItemKind];
+
+
+export const SalesCommissionLedgerItemKind = {
+  earned: 'earned',
+  reversal: 'reversal',
+} as const;
+
+export interface SalesCommissionLedgerItem {
+  id: string;
+  kind: SalesCommissionLedgerItemKind;
+  amountPaise: number;
+  availableAt: string;
+  reason: string;
+  createdAt: string;
+}
+
+export interface SalesCommissionSummary {
+  earnedPaise: number;
+  pendingPaise: number;
+  availablePaise: number;
+  reservedPaise: number;
+  paidPaise: number;
+  entries: SalesCommissionLedgerItem[];
+}
+
+export type SalesWithdrawalStatus = typeof SalesWithdrawalStatus[keyof typeof SalesWithdrawalStatus];
+
+
+export const SalesWithdrawalStatus = {
+  requested: 'requested',
+  approved: 'approved',
+  rejected: 'rejected',
+  paid: 'paid',
+} as const;
+
+export interface SalesWithdrawal {
+  id: string;
+  userId: string;
+  userName: string;
+  teamId: string;
+  teamName: string;
+  /** @minimum 1 */
+  amountPaise: number;
+  status: SalesWithdrawalStatus;
+  requestReason: string;
+  /** @nullable */
+  decisionReason: string | null;
+  /** @nullable */
+  payoutReference: string | null;
+  requestedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  paidAt: string | null;
+}
+
+export interface SalesWithdrawalInput {
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  amountPaise: number;
+  idempotencyKey: string;
+  /** @maxLength 500 */
+  requestReason: string;
+}
+
+export type SalesWithdrawalDecisionInputAction = typeof SalesWithdrawalDecisionInputAction[keyof typeof SalesWithdrawalDecisionInputAction];
+
+
+export const SalesWithdrawalDecisionInputAction = {
+  approve: 'approve',
+  reject: 'reject',
+  paid: 'paid',
+} as const;
+
+export interface SalesWithdrawalDecisionInput {
+  action: SalesWithdrawalDecisionInputAction;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  payoutReference?: string;
 }
 
 export type AdoptionCertificateCertificateKind = typeof AdoptionCertificateCertificateKind[keyof typeof AdoptionCertificateCertificateKind];

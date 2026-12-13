@@ -17,6 +17,7 @@ import { attachCertificateRoutes } from "../lib/platform/certificates/certificat
 import { checkGiftPayment } from "../lib/platform/gifts/payments";
 import rateLimit from "express-rate-limit";
 import { adoptionAgreementPdf } from "../lib/platform/certificates/agreement-pdf";
+import { recordSalesCommissionRefund } from "../lib/platform/team-sales-refunds";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -57,6 +58,19 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
         if (testOrder) await checkTestPayment(testOrder, p.id);
         }
       }
+    }
+  }
+  if (payload.event === "refund.processed") {
+    const parsed = z.object({
+      refund: z.object({ entity: z.object({
+        id: z.string().regex(/^rfnd_[A-Za-z0-9]+$/),
+        payment_id: z.string().regex(/^pay_[A-Za-z0-9]+$/),
+        amount: z.number().int().positive(),
+      }) }),
+    }).safeParse(payload.payload);
+    if (parsed.success) {
+      const refund = parsed.data.refund.entity;
+      await recordSalesCommissionRefund(refund.id, refund.payment_id, refund.amount);
     }
   }
   res.json({ received: true });

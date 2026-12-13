@@ -1009,6 +1009,9 @@ export const reserveAdoptionBodyNameMax = 120;
 
 export const reserveAdoptionBodyDeliveryAddressMax = 2000;
 
+export const reserveAdoptionBodySalesBookingTokenMin = 40;
+export const reserveAdoptionBodySalesBookingTokenMax = 120;
+
 
 
 export const ReserveAdoptionBody = zod.object({
@@ -1019,7 +1022,8 @@ export const ReserveAdoptionBody = zod.object({
   "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
   "name": zod.string().min(reserveAdoptionBodyNameMin).max(reserveAdoptionBodyNameMax),
   "deliveryAddress": zod.string().max(reserveAdoptionBodyDeliveryAddressMax).optional(),
-  "acceptedTerms": zod.boolean()
+  "acceptedTerms": zod.boolean(),
+  "salesBookingToken": zod.string().min(reserveAdoptionBodySalesBookingTokenMin).max(reserveAdoptionBodySalesBookingTokenMax).optional()
 })
 
 export const ReserveAdoptionResponse = zod.object({
@@ -1258,6 +1262,9 @@ export const createRazorpayTestOrderBodyNameMax = 120;
 
 export const createRazorpayTestOrderBodyDeliveryAddressMax = 2000;
 
+export const createRazorpayTestOrderBodySalesBookingTokenMin = 40;
+export const createRazorpayTestOrderBodySalesBookingTokenMax = 120;
+
 
 
 export const CreateRazorpayTestOrderBody = zod.object({
@@ -1268,7 +1275,8 @@ export const CreateRazorpayTestOrderBody = zod.object({
   "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
   "name": zod.string().min(createRazorpayTestOrderBodyNameMin).max(createRazorpayTestOrderBodyNameMax),
   "deliveryAddress": zod.string().max(createRazorpayTestOrderBodyDeliveryAddressMax).optional(),
-  "acceptedTerms": zod.boolean()
+  "acceptedTerms": zod.boolean(),
+  "salesBookingToken": zod.string().min(createRazorpayTestOrderBodySalesBookingTokenMin).max(createRazorpayTestOrderBodySalesBookingTokenMax).optional()
 })
 
 export const CreateRazorpayTestOrderResponse = zod.object({
@@ -6446,6 +6454,487 @@ export const ListAccessUsersResponse = zod.object({
   "page": zod.number().int(),
   "pageSize": zod.number().int(),
   "canManage": zod.boolean()
+})
+
+
+export const getSalesDashboardResponseTeamsItemCommissionRateBpsMin = 0;
+export const getSalesDashboardResponseTeamsItemCommissionRateBpsMax = 10000;
+
+export const getSalesDashboardResponseTeamsItemAgentsItemShareBpsMin = 0;
+export const getSalesDashboardResponseTeamsItemAgentsItemShareBpsMax = 10000;
+
+
+export const getSalesDashboardResponseSettingsAvailabilityDaysMin = 0;
+export const getSalesDashboardResponseSettingsAvailabilityDaysMax = 365;
+
+
+
+export const GetSalesDashboardResponse = zod.object({
+  "role": zod.enum(['super-administrator', 'finance', 'team-head', 'sales-agent', 'none']),
+  "teams": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "teamHeadId": zod.string().uuid(),
+  "teamHeadName": zod.string(),
+  "commissionRateBps": zod.number().int().min(getSalesDashboardResponseTeamsItemCommissionRateBpsMin).max(getSalesDashboardResponseTeamsItemCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "agents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMin).max(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date()
+})),
+  "settings": zod.object({
+  "configured": zod.boolean(),
+  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
+  "availabilityDays": zod.number().int().min(getSalesDashboardResponseSettingsAvailabilityDaysMin).max(getSalesDashboardResponseSettingsAvailabilityDaysMax).nullable(),
+  "updatedAt": zod.coerce.date().nullable()
+}),
+  "canCreateTeam": zod.boolean(),
+  "canManageSettings": zod.boolean(),
+  "canRequestWithdrawal": zod.boolean(),
+  "canReviewWithdrawals": zod.boolean()
+})
+
+
+export const listSalesTeamsResponseCommissionRateBpsMin = 0;
+export const listSalesTeamsResponseCommissionRateBpsMax = 10000;
+
+export const listSalesTeamsResponseAgentsItemShareBpsMin = 0;
+export const listSalesTeamsResponseAgentsItemShareBpsMax = 10000;
+
+
+
+export const ListSalesTeamsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "teamHeadId": zod.string().uuid(),
+  "teamHeadName": zod.string(),
+  "commissionRateBps": zod.number().int().min(listSalesTeamsResponseCommissionRateBpsMin).max(listSalesTeamsResponseCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "agents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(listSalesTeamsResponseAgentsItemShareBpsMin).max(listSalesTeamsResponseAgentsItemShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date()
+})
+export const ListSalesTeamsResponse = zod.array(ListSalesTeamsResponseItem)
+
+
+export const createSalesTeamBodyNameMin = 2;
+export const createSalesTeamBodyNameMax = 120;
+
+export const createSalesTeamBodyCommissionRateBpsMin = 0;
+export const createSalesTeamBodyCommissionRateBpsMax = 10000;
+
+export const createSalesTeamBodyReasonMin = 10;
+export const createSalesTeamBodyReasonMax = 1000;
+
+
+
+export const CreateSalesTeamBody = zod.object({
+  "name": zod.string().min(createSalesTeamBodyNameMin).max(createSalesTeamBodyNameMax),
+  "teamHeadId": zod.string().uuid(),
+  "commissionRateBps": zod.number().int().min(createSalesTeamBodyCommissionRateBpsMin).max(createSalesTeamBodyCommissionRateBpsMax),
+  "reason": zod.string().min(createSalesTeamBodyReasonMin).max(createSalesTeamBodyReasonMax)
+})
+
+export const createSalesTeamResponseCommissionRateBpsMin = 0;
+export const createSalesTeamResponseCommissionRateBpsMax = 10000;
+
+export const createSalesTeamResponseAgentsItemShareBpsMin = 0;
+export const createSalesTeamResponseAgentsItemShareBpsMax = 10000;
+
+
+
+export const CreateSalesTeamResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "teamHeadId": zod.string().uuid(),
+  "teamHeadName": zod.string(),
+  "commissionRateBps": zod.number().int().min(createSalesTeamResponseCommissionRateBpsMin).max(createSalesTeamResponseCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "agents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(createSalesTeamResponseAgentsItemShareBpsMin).max(createSalesTeamResponseAgentsItemShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const UpdateSalesTeamParams = zod.object({
+  "teamId": zod.coerce.string().uuid()
+})
+
+export const updateSalesTeamBodyCommissionRateBpsMin = 0;
+export const updateSalesTeamBodyCommissionRateBpsMax = 10000;
+
+export const updateSalesTeamBodyReasonMin = 10;
+export const updateSalesTeamBodyReasonMax = 1000;
+
+
+
+export const UpdateSalesTeamBody = zod.object({
+  "commissionRateBps": zod.number().int().min(updateSalesTeamBodyCommissionRateBpsMin).max(updateSalesTeamBodyCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "reason": zod.string().min(updateSalesTeamBodyReasonMin).max(updateSalesTeamBodyReasonMax)
+})
+
+export const updateSalesTeamResponseCommissionRateBpsMin = 0;
+export const updateSalesTeamResponseCommissionRateBpsMax = 10000;
+
+export const updateSalesTeamResponseAgentsItemShareBpsMin = 0;
+export const updateSalesTeamResponseAgentsItemShareBpsMax = 10000;
+
+
+
+export const UpdateSalesTeamResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "teamHeadId": zod.string().uuid(),
+  "teamHeadName": zod.string(),
+  "commissionRateBps": zod.number().int().min(updateSalesTeamResponseCommissionRateBpsMin).max(updateSalesTeamResponseCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "agents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(updateSalesTeamResponseAgentsItemShareBpsMin).max(updateSalesTeamResponseAgentsItemShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const AddSalesAgentParams = zod.object({
+  "teamId": zod.coerce.string().uuid()
+})
+
+export const addSalesAgentBodyShareBpsMin = 0;
+export const addSalesAgentBodyShareBpsMax = 10000;
+
+export const addSalesAgentBodyReasonMin = 10;
+export const addSalesAgentBodyReasonMax = 1000;
+
+
+
+export const AddSalesAgentBody = zod.object({
+  "userId": zod.string().uuid(),
+  "shareBps": zod.number().int().min(addSalesAgentBodyShareBpsMin).max(addSalesAgentBodyShareBpsMax),
+  "reason": zod.string().min(addSalesAgentBodyReasonMin).max(addSalesAgentBodyReasonMax)
+})
+
+export const addSalesAgentResponseShareBpsMin = 0;
+export const addSalesAgentResponseShareBpsMax = 10000;
+
+
+
+export const AddSalesAgentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(addSalesAgentResponseShareBpsMin).max(addSalesAgentResponseShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const CreateSalesAgentInviteParams = zod.object({
+  "teamId": zod.coerce.string().uuid()
+})
+
+export const createSalesAgentInviteBodyShareBpsMin = 0;
+export const createSalesAgentInviteBodyShareBpsMax = 10000;
+
+export const createSalesAgentInviteBodyReasonMin = 10;
+export const createSalesAgentInviteBodyReasonMax = 1000;
+
+
+
+export const CreateSalesAgentInviteBody = zod.object({
+  "shareBps": zod.number().int().min(createSalesAgentInviteBodyShareBpsMin).max(createSalesAgentInviteBodyShareBpsMax),
+  "reason": zod.string().min(createSalesAgentInviteBodyReasonMin).max(createSalesAgentInviteBodyReasonMax)
+})
+
+export const CreateSalesAgentInviteResponse = zod.object({
+  "id": zod.string().uuid(),
+  "inviteUrl": zod.string(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+export const claimSalesAgentInviteBodyTokenMin = 40;
+export const claimSalesAgentInviteBodyTokenMax = 120;
+
+
+
+export const ClaimSalesAgentInviteBody = zod.object({
+  "token": zod.string().min(claimSalesAgentInviteBodyTokenMin).max(claimSalesAgentInviteBodyTokenMax)
+})
+
+export const claimSalesAgentInviteResponseShareBpsMin = 0;
+export const claimSalesAgentInviteResponseShareBpsMax = 10000;
+
+
+
+export const ClaimSalesAgentInviteResponse = zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(claimSalesAgentInviteResponseShareBpsMin).max(claimSalesAgentInviteResponseShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const UpdateSalesAgentParams = zod.object({
+  "agentId": zod.coerce.string().uuid()
+})
+
+export const updateSalesAgentBodyShareBpsMin = 0;
+export const updateSalesAgentBodyShareBpsMax = 10000;
+
+export const updateSalesAgentBodyReasonMin = 10;
+export const updateSalesAgentBodyReasonMax = 1000;
+
+
+
+export const UpdateSalesAgentBody = zod.object({
+  "shareBps": zod.number().int().min(updateSalesAgentBodyShareBpsMin).max(updateSalesAgentBodyShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "reason": zod.string().min(updateSalesAgentBodyReasonMin).max(updateSalesAgentBodyReasonMax)
+})
+
+export const updateSalesAgentResponseShareBpsMin = 0;
+export const updateSalesAgentResponseShareBpsMax = 10000;
+
+
+
+export const UpdateSalesAgentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(updateSalesAgentResponseShareBpsMin).max(updateSalesAgentResponseShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})
+
+
+
+export const getSalesSettingsResponseAvailabilityDaysMin = 0;
+export const getSalesSettingsResponseAvailabilityDaysMax = 365;
+
+
+
+export const GetSalesSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
+  "availabilityDays": zod.number().int().min(getSalesSettingsResponseAvailabilityDaysMin).max(getSalesSettingsResponseAvailabilityDaysMax).nullable(),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+export const updateSalesSettingsBodyMinimumWithdrawalPaiseMax = 1000000000;
+
+export const updateSalesSettingsBodyAvailabilityDaysMin = 0;
+export const updateSalesSettingsBodyAvailabilityDaysMax = 365;
+
+export const updateSalesSettingsBodyReasonMin = 10;
+export const updateSalesSettingsBodyReasonMax = 1000;
+
+
+
+export const UpdateSalesSettingsBody = zod.object({
+  "minimumWithdrawalPaise": zod.number().int().min(1).max(updateSalesSettingsBodyMinimumWithdrawalPaiseMax),
+  "availabilityDays": zod.number().int().min(updateSalesSettingsBodyAvailabilityDaysMin).max(updateSalesSettingsBodyAvailabilityDaysMax),
+  "reason": zod.string().min(updateSalesSettingsBodyReasonMin).max(updateSalesSettingsBodyReasonMax)
+})
+
+
+export const updateSalesSettingsResponseAvailabilityDaysMin = 0;
+export const updateSalesSettingsResponseAvailabilityDaysMax = 365;
+
+
+
+export const UpdateSalesSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
+  "availabilityDays": zod.number().int().min(updateSalesSettingsResponseAvailabilityDaysMin).max(updateSalesSettingsResponseAvailabilityDaysMax).nullable(),
+  "updatedAt": zod.coerce.date().nullable()
+})
+
+
+export const ListSalesBookingIntentsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeName": zod.string(),
+  "schemeName": zod.string(),
+  "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "orderId": zod.string().uuid().nullable()
+})
+export const ListSalesBookingIntentsResponse = zod.array(ListSalesBookingIntentsResponseItem)
+
+
+export const CreateSalesBookingIntentBody = zod.object({
+  "treeId": zod.string().uuid(),
+  "offerId": zod.string().uuid()
+})
+
+export const CreateSalesBookingIntentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "checkoutUrl": zod.string(),
+  "expiresAt": zod.coerce.date()
+})
+
+
+export const GetSalesCommissionResponse = zod.object({
+  "earnedPaise": zod.number().int(),
+  "pendingPaise": zod.number().int(),
+  "availablePaise": zod.number().int(),
+  "reservedPaise": zod.number().int(),
+  "paidPaise": zod.number().int(),
+  "entries": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['earned', 'reversal']),
+  "amountPaise": zod.number().int(),
+  "availableAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+
+
+
+export const ListSalesWithdrawalsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "userName": zod.string(),
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "amountPaise": zod.number().int().min(1),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "payoutReference": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "paidAt": zod.coerce.date().nullable()
+})
+export const ListSalesWithdrawalsResponse = zod.array(ListSalesWithdrawalsResponseItem)
+
+
+export const requestSalesWithdrawalBodyAmountPaiseMax = 1000000000;
+
+export const requestSalesWithdrawalBodyRequestReasonMax = 500;
+
+
+
+export const RequestSalesWithdrawalBody = zod.object({
+  "amountPaise": zod.number().int().min(1).max(requestSalesWithdrawalBodyAmountPaiseMax),
+  "idempotencyKey": zod.string().uuid(),
+  "requestReason": zod.string().max(requestSalesWithdrawalBodyRequestReasonMax)
+})
+
+
+
+
+export const RequestSalesWithdrawalResponse = zod.object({
+  "id": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "userName": zod.string(),
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "amountPaise": zod.number().int().min(1),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "payoutReference": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "paidAt": zod.coerce.date().nullable()
+})
+
+
+
+
+
+export const ListAdminSalesWithdrawalsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "userName": zod.string(),
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "amountPaise": zod.number().int().min(1),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "payoutReference": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "paidAt": zod.coerce.date().nullable()
+})
+export const ListAdminSalesWithdrawalsResponse = zod.array(ListAdminSalesWithdrawalsResponseItem)
+
+
+export const DecideSalesWithdrawalParams = zod.object({
+  "withdrawalId": zod.coerce.string().uuid()
+})
+
+export const decideSalesWithdrawalBodyReasonMin = 10;
+export const decideSalesWithdrawalBodyReasonMax = 1000;
+
+export const decideSalesWithdrawalBodyPayoutReferenceMin = 3;
+export const decideSalesWithdrawalBodyPayoutReferenceMax = 160;
+
+
+
+export const DecideSalesWithdrawalBody = zod.object({
+  "action": zod.enum(['approve', 'reject', 'paid']),
+  "reason": zod.string().min(decideSalesWithdrawalBodyReasonMin).max(decideSalesWithdrawalBodyReasonMax),
+  "payoutReference": zod.string().min(decideSalesWithdrawalBodyPayoutReferenceMin).max(decideSalesWithdrawalBodyPayoutReferenceMax).optional()
+})
+
+
+
+
+export const DecideSalesWithdrawalResponse = zod.object({
+  "id": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "userName": zod.string(),
+  "teamId": zod.string().uuid(),
+  "teamName": zod.string(),
+  "amountPaise": zod.number().int().min(1),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "payoutReference": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "paidAt": zod.coerce.date().nullable()
 })
 
 
