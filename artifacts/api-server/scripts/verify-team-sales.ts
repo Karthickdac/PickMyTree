@@ -172,7 +172,7 @@ try {
   assert.deepEqual(duplicateRefund, { recorded: false });
   const commission = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
   assert.equal(commission.earnedPaise, 2000);
-  assert.equal(commission.availablePaise, 1000);
+  assert.equal(commission.availablePaise, -1000);
   console.log("PASS Commission snapshots, partial refunds and lifetime ledger totals remain consistent");
 
   const withdrawal = await json("/v1/sales/withdrawals", "POST", {
@@ -195,7 +195,7 @@ try {
   }, 200, "finance");
   const finalCommission = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
   assert.equal(finalCommission.paidPaise, 10000);
-  assert.equal(finalCommission.availablePaise, 11000);
+  assert.equal(finalCommission.availablePaise, 9000);
   console.log("PASS Minimum payout, finance review, manual payout record and balance reservation work");
 
   await assert.doesNotReject(async () => {

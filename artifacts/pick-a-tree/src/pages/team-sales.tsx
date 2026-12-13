@@ -11,7 +11,7 @@ import {
   useGetSalesDashboard, useGetSalesSettings, useListAdminSalesWithdrawals, useListAccessUsers,
   useListSalesBookingIntents, useListSalesWithdrawals, useListPublicTrees,
   useRequestSalesWithdrawal, useUpdateSalesAgent, useUpdateSalesSettings, useUpdateSalesTeam,
-  type SalesTeam,
+  type SalesTeam, type SalesWithdrawal,
 } from "@workspace/api-client-react";
 import { AppHeading, AppShell, type NavItem } from "@/components/app-shell";
 import { EmptyState, ErrorState } from "@/components/site/bits";
@@ -225,7 +225,7 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
     setCreatedLink(""); setCopied(false);
     create.mutate({ data: { treeId: selectedTree, offerId: selectedOffer } }, {
       onSuccess: (result) => {
-        const link = new URL(result.checkoutUrl, window.location.origin).toString();
+        const link = new URL(`${basePath}${result.checkoutUrl}`, window.location.origin).toString();
         setCreatedLink(link); onSaved();
       },
       onError: (error) => toast({ title: "Could not create booking link", description: errorMessage(error), variant: "destructive" }),
@@ -316,34 +316,49 @@ function StatusBadge({ status }: { status: string }) {
 function WithdrawalReview({ onSaved }: { onSaved: () => void }) {
   const enabledQuery = { enabled: true, queryKey: getListAdminSalesWithdrawalsQueryKey() };
   const { data, isLoading, isError, error, refetch } = useListAdminSalesWithdrawals({ query: enabledQuery });
-  const decide = useDecideSalesWithdrawal(), { toast } = useToast();
-  const [reason, setReason] = useState(""), [reference, setReference] = useState("");
+  const decide = useDecideSalesWithdrawal();
   if (isLoading) return <Card title="Manual payout review"><Skeleton className="h-40 rounded-xl" /></Card>;
   if (isError) return <Card title="Manual payout review"><ErrorState message={errorMessage(error)} onRetry={() => refetch()} /></Card>;
   return <Card title="Manual payout review">
-    <div className="space-y-3">{(data ?? []).map((item) => <div key={item.id} className="rounded-xl border border-border p-4" data-testid={`card-withdrawal-review-${item.id}`}>
-      <div className="flex flex-wrap justify-between gap-2"><strong className="text-emerald">{item.userName} · {item.teamName}</strong><StatusBadge status={item.status} /></div>
-      <p className="mt-1 text-sm">{formatPaise(item.amountPaise)} requested {formatDate(item.requestedAt)}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{item.requestReason || "No reason supplied."}</p>
-      {item.status === "requested" || item.status === "approved" ? <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for decision (10+ characters)" maxLength={1000} data-testid={`input-withdrawal-decision-reason-${item.id}`} />
-        {item.status === "approved" && <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Manual payout reference" maxLength={160} data-testid={`input-withdrawal-reference-${item.id}`} />}
-        <div className="flex flex-wrap gap-2">
-          {item.status === "requested" && <><button type="button" disabled={reason.trim().length < 10 || decide.isPending} className={secondary} onClick={() => act(item.id, "approve")}>Approve</button>
-            <button type="button" disabled={reason.trim().length < 10 || decide.isPending} className="rounded-full border border-destructive px-4 py-2 text-sm text-destructive disabled:opacity-40" onClick={() => act(item.id, "reject")}>Reject</button></>}
-          {item.status === "approved" && <button type="button" disabled={reason.trim().length < 10 || reference.trim().length < 3 || decide.isPending} className={primary} onClick={() => act(item.id, "paid")}>Mark paid</button>}
-        </div>
-      </div> : item.payoutReference && <p className="mt-2 text-xs font-mono">Payout reference: {item.payoutReference}</p>}
-    </div>)}
+    <div className="space-y-3">{(data ?? []).map((item) => <WithdrawalReviewRow key={item.id} item={item} decide={decide} onSaved={onSaved} refetch={refetch} />)}
     {data?.length === 0 && <p className="text-sm text-muted-foreground">No withdrawal requests.</p>}</div>
   </Card>;
+}
 
-  function act(withdrawalId: string, action: "approve" | "reject" | "paid") {
-    decide.mutate({ withdrawalId, data: { action, reason: reason.trim(), ...(action === "paid" ? { payoutReference: reference.trim() } : {}) } }, {
-      onSuccess: () => { toast({ title: action === "paid" ? "Manual payout recorded" : `Withdrawal ${action}d` }); setReason(""); setReference(""); onSaved(); void refetch(); },
-      onError: (e) => toast({ title: "Could not update withdrawal", description: errorMessage(e), variant: "destructive" }),
-    });
-  }
+function WithdrawalReviewRow({ item, decide, onSaved, refetch }: {
+  item: SalesWithdrawal;
+  decide: ReturnType<typeof useDecideSalesWithdrawal>;
+  onSaved: () => void;
+  refetch: () => Promise<unknown>;
+}) {
+  const { toast } = useToast();
+  const [reason, setReason] = useState(""), [reference, setReference] = useState("");
+  const act = (action: "approve" | "reject" | "paid") => decide.mutate({
+    withdrawalId: item.id,
+    data: { action, reason: reason.trim(), ...(action === "paid" ? { payoutReference: reference.trim() } : {}) },
+  }, {
+    onSuccess: () => {
+      toast({ title: action === "paid" ? "Manual payout recorded" : `Withdrawal ${action}d` });
+      setReason(""); setReference(""); onSaved(); void refetch();
+    },
+    onError: (error) => toast({ title: "Could not update withdrawal", description: errorMessage(error), variant: "destructive" }),
+  });
+  return <div className="rounded-xl border border-border p-4" data-testid={`card-withdrawal-review-${item.id}`}>
+    <div className="flex flex-wrap justify-between gap-2"><strong className="text-emerald">{item.userName} · {item.teamName}</strong><StatusBadge status={item.status} /></div>
+    <p className="mt-1 text-sm">{formatPaise(item.amountPaise)} requested {formatDate(item.requestedAt)}</p>
+    <p className="mt-1 text-xs text-muted-foreground">{item.requestReason || "No reason supplied."}</p>
+    {item.status === "requested" || item.status === "approved" ? <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for decision (10+ characters)" maxLength={1000} data-testid={`input-withdrawal-decision-reason-${item.id}`} />
+      {item.status === "approved" && <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Manual payout reference" maxLength={160} data-testid={`input-withdrawal-reference-${item.id}`} />}
+      <div className="flex flex-wrap gap-2">
+        {item.status === "requested" && <>
+          <button type="button" disabled={reason.trim().length < 10 || decide.isPending} className={secondary} onClick={() => act("approve")} data-testid={`button-approve-withdrawal-${item.id}`}>Approve</button>
+          <button type="button" disabled={reason.trim().length < 10 || decide.isPending} className="rounded-full border border-destructive px-4 py-2 text-sm text-destructive disabled:opacity-40" onClick={() => act("reject")} data-testid={`button-reject-withdrawal-${item.id}`}>Reject</button>
+        </>}
+        {item.status === "approved" && <button type="button" disabled={reason.trim().length < 10 || reference.trim().length < 3 || decide.isPending} className={primary} onClick={() => act("paid")} data-testid={`button-mark-withdrawal-paid-${item.id}`}>Mark paid</button>}
+      </div>
+    </div> : item.payoutReference && <p className="mt-2 text-xs font-mono">Payout reference: {item.payoutReference}</p>}
+  </div>;
 }
 
 function BookingHistory() {
