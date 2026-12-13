@@ -472,7 +472,7 @@ try {
   });
   await db.insert(giftAllocations).values({
     orderId: giftOrderId, treeId: giftTreeId, approvalId: giftFixed.approvalId, slots: 2,
-    capacityBps: 10000, certificateSequenceStart: 1,
+    capacityBps: 10000, certificateSequenceStart: null,
   });
   await db.insert(giftCertificates).values([1, 2].map(sequence => ({
     orderId: giftOrderId, sequence,
@@ -524,6 +524,7 @@ try {
   assert.equal(giftRun.allocatedGrams, 4000);
   assert.equal(giftRun.unallocatedGrams, 5000);
   assert.deepEqual(giftRun.giftItems.map((item: any) => item.allocatedGrams), [2000, 2000]);
+  assert.equal((await db.select().from(giftAllocations).where(eq(giftAllocations.orderId, giftOrderId)))[0]?.certificateSequenceStart, 1);
   assert.equal((await db.select().from(giftHarvestAllocations).where(eq(giftHarvestAllocations.giftOrderId, giftOrderId))).length, 2);
   const firstGiftCertificate = (await db.select().from(giftCertificates).where(eq(giftCertificates.orderId, giftOrderId)))[0]!;
   await db.update(giftCertificates).set({
@@ -541,6 +542,9 @@ try {
   }, { mode: "live", from: "2026-03-15", to: "2026-03-15" });
   assert.equal(giftCapReport.metrics.find(metric => metric.key === "harvest-customer-allocations")?.value, 4);
   assert.equal(giftCapReport.metrics.find(metric => metric.key === "harvest-allocated-grams")?.value, 10500);
+  await db.update(giftOrders).set({ campaignSnapshot: {
+    title: "Mango Harvest Gift", version: 1, occasion: "Celebration", message: "", allocationMode: "yield-pool",
+  } }).where(eq(giftOrders.id, giftOrderId));
   const giftNextLot = await createVerifiedLot(giftTreeId, "LOT-GIFT-ALLOC-02");
   const cappedGiftRun = await request(`/v1/harvest/lots/${giftNextLot}/allocate`, "POST", {
     reason: "Confirm each gift certificate's fixed quantity is capped across harvests.",

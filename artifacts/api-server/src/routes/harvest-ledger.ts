@@ -853,10 +853,22 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
         allocation => allocation.id === row.allocation.id,
       )?.certificateSequenceStart;
       if (!rangeStart) throw new PlatformError(409, "A gift certificate is not mapped to its backing tree.");
-      for (const certificate of orderCertificates) {
-        if (certificate.sequence >= rangeStart && certificate.sequence < rangeStart + row.allocation.slots) {
-          eligibleGiftAssignments.push({ order, allocation: row.allocation, certificate });
+      const assignedCertificates = orderCertificates.filter(certificate =>
+        certificate.sequence >= rangeStart && certificate.sequence < rangeStart + row.allocation.slots);
+      if (assignedCertificates.length !== row.allocation.slots) {
+        throw new PlatformError(409, "A gift tree allocation does not cover its saved certificate range.");
+      }
+      for (const certificate of assignedCertificates) {
+        if (!certificate.claimedBy) {
+          if (!order.redeemUntil) {
+            throw new PlatformError(409, "An unclaimed paid gift has no saved redemption deadline; resolve its terms before allocating yield.");
+          }
+          if (!eventAt && order.redeemUntil.valueOf() > start.valueOf() && order.redeemUntil.valueOf() < end.valueOf()) {
+            throw new PlatformError(409, "A gift redemption deadline falls within this date. Record the exact India-local harvest time before allocating.");
+          }
+          if (order.redeemUntil.valueOf() <= eligibilityStart.valueOf()) continue;
         }
+        eligibleGiftAssignments.push({ order, allocation: row.allocation, certificate });
       }
     }
     if (eligibleGiftAssignments.length !== giftRowsForTree.reduce((sum, row) => sum + row.allocation.slots, 0)) {
@@ -1011,11 +1023,16 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
         measurement.retainedGrams * allocation.capacityBps / 10000,
         configuration.roundingRule,
       );
-      const baseGrams = Math.floor(totalPlannedGrams / assignments.length);
-      const remainderGrams = totalPlannedGrams - baseGrams * assignments.length;
-      for (const [index, assignment] of assignments.entries()) {
+      const baseGrams = Math.floor(totalPlannedGrams / allocation.slots);
+      const remainderGrams = totalPlannedGrams - baseGrams * allocation.slots;
+      const firstSequence = allocation.certificateSequenceStart ?? giftOrderRows.find(
+        row => row.id === allocation.id,
+      )?.certificateSequenceStart;
+      if (!firstSequence) throw new PlatformError(409, "A gift harvest allocation is missing its saved certificate range.");
+      for (const assignment of assignments) {
         const previousAllocatedGrams = previousByCertificate.get(assignment.certificate.id) ?? 0;
-        const plannedGrams = baseGrams + (index < remainderGrams ? 1 : 0);
+        const slotIndex = assignment.certificate.sequence - firstSequence;
+        const plannedGrams = baseGrams + (slotIndex < remainderGrams ? 1 : 0);
         const allocated = entitlementGrams === null ? plannedGrams
           : Math.min(plannedGrams, Math.max(0, entitlementGrams - previousAllocatedGrams));
         if (allocated <= 0) continue;
