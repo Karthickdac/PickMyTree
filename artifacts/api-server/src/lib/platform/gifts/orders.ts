@@ -37,7 +37,7 @@ export async function giftOrderDTO(order: GiftOrderRecord) {
     baseUnitFeePaise, discountBps,
     status: expired ? "expired" : order.state,
     certificates: items.map(i => ({ id: i.id, number: giftNumber(i.id, order.mode === "test"), sequence: i.sequence,
-      status: giftState(order, Boolean(i.claimedBy)), claimedAt: i.claimedAt })),
+      status: giftState(order, Boolean(i.claimedBy)), claimedAt: i.claimedAt, recipientName: i.recipientName })),
   });
 }
 export async function reserveGift(a: Actor, verifiedPhone: string, input: z.infer<typeof ReserveGiftOrderBody>) {

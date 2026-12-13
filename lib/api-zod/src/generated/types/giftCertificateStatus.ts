@@ -14,4 +14,6 @@ export interface GiftCertificateStatus {
   status: GiftCertificateStatusStatus;
   /** @nullable */
   claimedAt: Date | null;
+  /** @maxLength 100 */
+  recipientName: string;
 }

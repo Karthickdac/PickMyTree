@@ -1502,6 +1502,29 @@ export interface GiftCertificateStatus {
   status: GiftCertificateStatusStatus;
   /** @nullable */
   claimedAt: string | null;
+  /** @maxLength 100 */
+  recipientName: string;
+}
+
+export interface GiftRecipientName {
+  /**
+     * @minimum 1
+     * @maximum 500
+     */
+  sequence: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  recipientName: string;
+}
+
+export interface UpdateGiftRecipientsInput {
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  recipients: GiftRecipientName[];
 }
 
 export type GiftOrderAllocationMode = typeof GiftOrderAllocationMode[keyof typeof GiftOrderAllocationMode];

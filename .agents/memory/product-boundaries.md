@@ -99,6 +99,12 @@ Gift campaigns cover individual, wedding, corporate and other occasions; do not 
 
 **How to apply:** Support quantity one through bulk batches where the scheme allows. Let the purchaser customise the occasion and message while keeping all recipient entitlements tied to the configured scheme.
 
+Pick My Tree belongs to Kavora Agro Ventures Private Limited.
+
+**Why:** The user stated this business affiliation.
+
+**How to apply:** Use the company name when identifying Pick My Tree's stated owner. Do not infer additional legal or payment roles from this statement alone.
+
 Sales teams use a commission pool per Team Head, with agent shares configured by that Team Head. Commission uses the full collected booking amount; customers confirm and pay agent-created bookings themselves. Withdrawals are requested and paid manually under Super Admin-configured minimum amount and waiting-day rules.
 
 **Why:** The user specified this team hierarchy and chose the full collected amount, customer-confirmed checkout, and manual withdrawals.

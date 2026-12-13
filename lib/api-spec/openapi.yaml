@@ -100,6 +100,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GiftOrder" }
+  /v1/gift-orders/{id}/recipients:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateGiftRecipients
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateGiftRecipientsInput" }
+      responses:
+        "200":
+          description: Updated purchaser-owned certificate names
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftOrder" }
   /v1/gift-orders/{id}/payment:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3024,13 +3040,25 @@ components:
         idempotencyKey: { type: string, format: uuid }
     GiftCertificateStatus:
       type: object
-      required: [id, number, sequence, status, claimedAt]
+      required: [id, number, sequence, status, claimedAt, recipientName]
       properties:
         id: { type: string, format: uuid }
         number: { type: string }
         sequence: { type: integer }
         status: { type: string, enum: [awaiting-payment, unclaimed, claimed, expired, unavailable] }
         claimedAt: { type: ["string", "null"], format: date-time }
+        recipientName: { type: string, maxLength: 100 }
+    GiftRecipientName:
+      type: object
+      required: [sequence, recipientName]
+      properties:
+        sequence: { type: integer, minimum: 1, maximum: 500 }
+        recipientName: { type: string, minLength: 1, maxLength: 100 }
+    UpdateGiftRecipientsInput:
+      type: object
+      required: [recipients]
+      properties:
+        recipients: { type: array, minItems: 1, maxItems: 500, items: { $ref: "#/components/schemas/GiftRecipientName" } }
     GiftOrder:
       type: object
       required: [id, title, occasion, message, allocationMode, groupTreeCode, schemeName, benefit, quantity, baseUnitFeePaise, discountBps, unitFeePaise, unitTaxPaise, totalPaise, testOnly, status, expiresAt, paidAt, endsAt, redeemUntil, createdAt, agreement, certificates]

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Clock, Download, FileText, Gift, Loader2, Printer, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   downloadGiftBatch, getGetGiftCatalogueQueryKey, getGetGiftOrderQueryKey, getGetMeQueryKey, getListGiftOrdersQueryKey,
-  useGetGiftCatalogue, useGetGiftOrder, useGetMe, useListGiftOrders, useReserveGiftOrder, useStartGiftPayment, useVerifyGiftPayment,
+  useGetGiftCatalogue, useGetGiftOrder, useGetMe, useListGiftOrders, useReserveGiftOrder, useStartGiftPayment, useUpdateGiftRecipients, useVerifyGiftPayment,
   type GiftCampaign, type GiftOrder,
 } from '@workspace/api-client-react';
 import { EmptyState, ErrorState, Section, StatusPill } from '@/components/site/bits';
@@ -386,18 +386,63 @@ function GiftOrderView({ order, refetch, refetching }: { order: GiftOrder; refet
       </aside>
     </div>
 
+    {order.status === 'active' && <RecipientNamesEditor order={order} />}
     {order.status === 'active' && <PrintBatches order={order} />}
 
     {order.certificates.length > 0 && <div className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="eyebrow text-gift">Redemption tracking</p><h2 className="mt-1 text-3xl font-light text-emerald">Certificates</h2></div>
         <div className="flex flex-wrap gap-2">{Object.entries(counts).map(([s, n]) => <span key={s} className="rounded-full bg-card px-3 py-1 text-xs" data-testid={`count-${s}`}><span className="font-mono font-semibold">{n}</span> {s.replace('-', ' ')}</span>)}</div></div>
-      <p className="mt-2 text-sm text-muted-foreground">Recipient names and contact details stay private to each recipient. You see only whether each certificate has been claimed.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Names you add for printing are shown here. Recipients’ phone numbers and claim details stay private.</p>
       <div className="mt-5 overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full text-sm"><thead className="bg-muted/60 text-left"><tr><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">#</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Number</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Status</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Claimed</th></tr></thead>
-          <tbody>{[...order.certificates].sort((a, b) => a.sequence - b.sequence).map(c => <tr key={c.id} className="border-t border-border" data-testid={`row-cert-${c.sequence}`}><td className="px-4 py-2.5 font-mono">{c.sequence}</td><td className="px-4 py-2.5 font-mono text-xs break-all">{c.number}</td><td className="px-4 py-2.5"><StatusPill status={c.status} /></td><td className="px-4 py-2.5 text-muted-foreground">{c.claimedAt ? formatDate(c.claimedAt) : '—'}</td></tr>)}</tbody></table>
+        <table className="w-full text-sm"><thead className="bg-muted/60 text-left"><tr><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">#</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Number</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Recipient label</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Status</th><th className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Claimed</th></tr></thead>
+          <tbody>{[...order.certificates].sort((a, b) => a.sequence - b.sequence).map(c => <tr key={c.id} className="border-t border-border" data-testid={`row-cert-${c.sequence}`}><td className="px-4 py-2.5 font-mono">{c.sequence}</td><td className="px-4 py-2.5 font-mono text-xs break-all">{c.number}</td><td className="px-4 py-2.5">{c.recipientName || '—'}</td><td className="px-4 py-2.5"><StatusPill status={c.status} /></td><td className="px-4 py-2.5 text-muted-foreground">{c.claimedAt ? formatDate(c.claimedAt) : '—'}</td></tr>)}</tbody></table>
       </div>
     </div>}
   </Section>;
+}
+
+function RecipientNamesEditor({ order }: { order: GiftOrder }) {
+  const qc = useQueryClient();
+  const save = useUpdateGiftRecipients();
+  const [names, setNames] = useState(() => [...order.certificates].sort((a, b) => a.sequence - b.sequence)
+    .map(certificate => certificate.recipientName).join('\n'));
+  const [message, setMessage] = useState('');
+  const lines = names.split(/\r?\n/);
+  const tooLong = lines.slice(0, order.quantity).some(name => name.trim().length > 100);
+  const tooMany = lines.length > order.quantity;
+  const recipients = lines.slice(0, order.quantity).map((recipientName, index) => ({ sequence: index + 1, recipientName: recipientName.trim() }))
+    .filter(item => item.recipientName.length > 0);
+
+  return <section className="mt-8 rounded-2xl border border-border bg-card p-5 md:p-7" data-testid="panel-recipient-names">
+    <p className="eyebrow text-gift">Bulk certificate list</p>
+    <h2 className="mt-1 text-2xl font-light text-emerald">Add recipient names</h2>
+    <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+      Use one name per line in certificate order, starting at 1. These names are printed on the matching certificate. Leave a line blank to keep its current name. Do not enter phone numbers or email addresses.
+    </p>
+    <label className="mt-4 block text-sm font-semibold">Recipient names
+      <textarea value={names} onChange={event => { setNames(event.target.value); setMessage(''); }} rows={Math.min(Math.max(order.quantity, 4), 12)}
+        maxLength={order.quantity * 102} className={`${giftInput} mt-2 resize-y font-mono text-sm`}
+        aria-describedby="recipient-name-help" data-testid="textarea-recipient-names" />
+    </label>
+    <p id="recipient-name-help" className="mt-1 text-xs text-muted-foreground">{order.quantity} certificates · each name up to 100 characters · claimed names cannot be changed</p>
+    {(tooLong || tooMany) && <p role="alert" className="mt-2 text-sm text-destructive">{tooMany ? `Enter no more than ${order.quantity} lines.` : 'Each recipient name must be 100 characters or fewer.'}</p>}
+    {message && <p role={save.isError ? 'alert' : 'status'} className={`mt-2 text-sm ${save.isError ? 'text-destructive' : 'text-emerald'}`}>{message}</p>}
+    <button type="button" disabled={save.isPending || tooLong || tooMany || recipients.length === 0}
+      onClick={() => {
+        setMessage('');
+        save.mutate({ id: order.id, data: { recipients } }, {
+          onSuccess: updated => {
+            qc.setQueryData(getGetGiftOrderQueryKey(order.id), updated);
+            setNames([...updated.certificates].sort((a, b) => a.sequence - b.sequence).map(certificate => certificate.recipientName).join('\n'));
+            setMessage('Recipient names saved. Download the certificates again to print the updated names.');
+          },
+          onError: error => setMessage(errorMessage(error)),
+        });
+      }}
+      className={`${giftBtn} mt-4 disabled:opacity-50`} data-testid="button-save-recipient-names">
+      {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Save names
+    </button>
+  </section>;
 }
 
 function PrintBatches({ order }: { order: GiftOrder }) {

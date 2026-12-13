@@ -15,6 +15,7 @@ import { logger } from "../src/lib/logger";
 import { operationsReport } from "../src/lib/platform/reports";
 import { renderCertificateSvg } from "../src/lib/platform/certificates/certificate-artwork";
 import { certificatePreview } from "../src/lib/platform/certificates/certificate-files";
+import { giftCertificateData } from "../src/lib/platform/gifts/certificates";
 import { giftUrl, hashGiftCode, makeGiftCode, verificationUrl } from "../src/lib/platform/certificates/qr-codes";
 import { giftPrice } from "../src/lib/platform/gifts/campaigns";
 
@@ -71,6 +72,11 @@ async function response(endpoint: string, expected = 200, user = customer) {
 }
 async function post(endpoint: string, body: unknown, expected = 200, user = "") {
   const r = await fetch(base + endpoint, { method: "POST", headers: { "Content-Type": "application/json", "x-private-customer": user }, body: JSON.stringify(body) });
+  assert.equal(r.status, expected, `Expected ${expected} for ${endpoint}, received ${r.status}: ${await r.clone().text()}`);
+  return r;
+}
+async function patch(endpoint: string, body: unknown, expected = 200, user = "") {
+  const r = await fetch(base + endpoint, { method: "PATCH", headers: { "Content-Type": "application/json", "x-private-customer": user }, body: JSON.stringify(body) });
   assert.equal(r.status, expected, `Expected ${expected} for ${endpoint}, received ${r.status}: ${await r.clone().text()}`);
   return r;
 }
@@ -193,6 +199,18 @@ try {
     encryptedToken: token.encryptedToken, entitlementSnapshot: { benefit: agreement.benefit,
       schemeName: agreement.name, allocationMode: "shared-tree", groupTreeCode: "PMT-MANGO-001", farmName: "Vaigai Orchard" },
   });
+  const namedResponse = await patch(`/v1/gift-orders/${giftOrderId}/recipients`, {
+    recipients: [{ sequence: 1, recipientName: "Maya & Arun" }],
+  }, 200, customer);
+  const namedOrder = await namedResponse.json() as { certificates: { sequence: number; recipientName: string }[] };
+  assert.equal(namedOrder.certificates[0]?.recipientName, "Maya & Arun");
+  await patch(`/v1/gift-orders/${giftOrderId}/recipients`, {
+    recipients: [{ sequence: 1, recipientName: "Not the purchaser" }],
+  }, 404, other);
+  const [namedCertificateRow] = await db.select().from(giftCertificates).where(eq(giftCertificates.id, giftCertificateId));
+  const [namedOrderRow] = await db.select().from(giftOrders).where(eq(giftOrders.id, giftOrderId));
+  assert.equal((await giftCertificateData(namedCertificateRow!, namedOrderRow!, true)).adopterName, "Maya & Arun");
+  console.log("PASS purchasers can name their own gift certificates, print personalized certificates and cannot edit another buyer's order");
   const liveGiftOrderId = randomUUID();
   const liveGiftCodes = [makeGiftCode(), makeGiftCode()];
   await db.insert(giftOrders).values({
@@ -210,6 +228,9 @@ try {
       groupTreeCode: "PMT-MANGO-001", farmName: "Vaigai Orchard" },
     ...(index === 0 ? { claimedBy: other, claimedAt: issued, recipientName: "Gift Recipient" } : {}),
   })));
+  await patch(`/v1/gift-orders/${liveGiftOrderId}/recipients`, {
+    recipients: [{ sequence: 1, recipientName: "Changed after claim" }],
+  }, 409, customer);
   const redemptionUrl = giftUrl(token.encryptedToken, true);
   assert.match(redemptionUrl, /^https:\/\/private-certificate-test\.invalid\/redeem#code=/);
   const giftPdfResponse = await response(`/v1/gift-orders/${giftOrderId}/certificates.pdf?from=1&count=1`);

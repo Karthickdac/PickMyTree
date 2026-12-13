@@ -183,6 +183,7 @@ import type {
   TreeDetail,
   TreeEditorInput,
   TreeEditorUpdate,
+  UpdateGiftRecipientsInput,
   WorkspaceSummary
 } from './api.schemas';
 
@@ -921,6 +922,89 @@ export function useGetGiftOrder<TData = Awaited<ReturnType<typeof getGiftOrder>>
 
 
 
+
+export const getUpdateGiftRecipientsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/gift-orders/${id}/recipients`
+}
+
+export const updateGiftRecipients = async (id: string,
+    updateGiftRecipientsInput: UpdateGiftRecipientsInput, options?: Parameters<typeof customFetch>[1]): Promise<GiftOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GiftOrder>(getUpdateGiftRecipientsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateGiftRecipientsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateGiftRecipientsMutationKey = () => ['updateGiftRecipients'] as const;
+
+export const getUpdateGiftRecipientsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftRecipients>>, TError,UpdateGiftRecipientsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGiftRecipients>>, TError,UpdateGiftRecipientsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateGiftRecipientsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGiftRecipients>>, UpdateGiftRecipientsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateGiftRecipients(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGiftRecipientsMutationResult = NonNullable<Awaited<ReturnType<typeof updateGiftRecipients>>>
+    export type UpdateGiftRecipientsMutationBody = BodyType<UpdateGiftRecipientsInput>
+    export type UpdateGiftRecipientsMutationError = ErrorType<unknown>
+    export type UpdateGiftRecipientsMutationVariables = {id: string;data: BodyType<UpdateGiftRecipientsInput>}
+
+    export const useUpdateGiftRecipients = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftRecipients>>, TError,UpdateGiftRecipientsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateGiftRecipients>>,
+        TError,
+        UpdateGiftRecipientsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateGiftRecipientsMutationOptions(options), queryClient);
+    }
 
 export const getStartGiftPaymentUrl = (id: string,) => {
 

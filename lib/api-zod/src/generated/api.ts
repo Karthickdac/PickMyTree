@@ -421,6 +421,8 @@ export const UpdateGiftCampaignResponse = zod.object({
 export const listGiftOrdersResponseDiscountBpsMin = 0;
 export const listGiftOrdersResponseDiscountBpsMax = 9999;
 
+export const listGiftOrdersResponseCertificatesItemRecipientNameMax = 100;
+
 
 
 export const ListGiftOrdersResponseItem = zod.object({
@@ -471,7 +473,8 @@ export const ListGiftOrdersResponseItem = zod.object({
   "number": zod.string(),
   "sequence": zod.number().int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
-  "claimedAt": zod.coerce.date().nullable()
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(listGiftOrdersResponseCertificatesItemRecipientNameMax)
 }))
 })
 export const ListGiftOrdersResponse = zod.array(ListGiftOrdersResponseItem)
@@ -505,6 +508,8 @@ export const ReserveGiftOrderBody = zod.object({
 
 export const reserveGiftOrderResponseDiscountBpsMin = 0;
 export const reserveGiftOrderResponseDiscountBpsMax = 9999;
+
+export const reserveGiftOrderResponseCertificatesItemRecipientNameMax = 100;
 
 
 
@@ -556,7 +561,8 @@ export const ReserveGiftOrderResponse = zod.object({
   "number": zod.string(),
   "sequence": zod.number().int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
-  "claimedAt": zod.coerce.date().nullable()
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(reserveGiftOrderResponseCertificatesItemRecipientNameMax)
 }))
 })
 
@@ -567,6 +573,8 @@ export const GetGiftOrderParams = zod.object({
 
 export const getGiftOrderResponseDiscountBpsMin = 0;
 export const getGiftOrderResponseDiscountBpsMax = 9999;
+
+export const getGiftOrderResponseCertificatesItemRecipientNameMax = 100;
 
 
 
@@ -618,7 +626,88 @@ export const GetGiftOrderResponse = zod.object({
   "number": zod.string(),
   "sequence": zod.number().int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
-  "claimedAt": zod.coerce.date().nullable()
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(getGiftOrderResponseCertificatesItemRecipientNameMax)
+}))
+})
+
+
+export const UpdateGiftRecipientsParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateGiftRecipientsBodyRecipientsItemSequenceMax = 500;
+
+export const updateGiftRecipientsBodyRecipientsItemRecipientNameMax = 100;
+
+export const updateGiftRecipientsBodyRecipientsMax = 500;
+
+
+
+export const UpdateGiftRecipientsBody = zod.object({
+  "recipients": zod.array(zod.object({
+  "sequence": zod.number().int().min(1).max(updateGiftRecipientsBodyRecipientsItemSequenceMax),
+  "recipientName": zod.string().min(1).max(updateGiftRecipientsBodyRecipientsItemRecipientNameMax)
+})).min(1).max(updateGiftRecipientsBodyRecipientsMax)
+})
+
+export const updateGiftRecipientsResponseDiscountBpsMin = 0;
+export const updateGiftRecipientsResponseDiscountBpsMax = 9999;
+
+export const updateGiftRecipientsResponseCertificatesItemRecipientNameMax = 100;
+
+
+
+export const UpdateGiftRecipientsResponse = zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string(),
+  "occasion": zod.string(),
+  "message": zod.string(),
+  "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
+  "groupTreeCode": zod.string().nullable(),
+  "schemeName": zod.string(),
+  "benefit": zod.string(),
+  "quantity": zod.number().int(),
+  "baseUnitFeePaise": zod.number().int(),
+  "discountBps": zod.number().int().min(updateGiftRecipientsResponseDiscountBpsMin).max(updateGiftRecipientsResponseDiscountBpsMax),
+  "unitFeePaise": zod.number().int(),
+  "unitTaxPaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "testOnly": zod.boolean(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
+  "expiresAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "endsAt": zod.coerce.date().nullable(),
+  "redeemUntil": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "agreement": zod.object({
+  "id": zod.string().uuid(),
+  "schemeId": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int(),
+  "feePaise": zod.number().int(),
+  "taxBps": zod.number().int(),
+  "deliveryFeePaise": zod.number().int(),
+  "durationMonths": zod.number().int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "certificates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.string(),
+  "sequence": zod.number().int(),
+  "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(updateGiftRecipientsResponseCertificatesItemRecipientNameMax)
 }))
 })
 
@@ -629,6 +718,8 @@ export const StartGiftPaymentParams = zod.object({
 
 export const startGiftPaymentResponseOrderDiscountBpsMin = 0;
 export const startGiftPaymentResponseOrderDiscountBpsMax = 9999;
+
+export const startGiftPaymentResponseOrderCertificatesItemRecipientNameMax = 100;
 
 
 
@@ -687,7 +778,8 @@ export const StartGiftPaymentResponse = zod.object({
   "number": zod.string(),
   "sequence": zod.number().int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
-  "claimedAt": zod.coerce.date().nullable()
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(startGiftPaymentResponseOrderCertificatesItemRecipientNameMax)
 }))
 })
 })
@@ -722,6 +814,8 @@ export const VerifyGiftPaymentBody = zod.object({
 
 export const verifyGiftPaymentResponseDiscountBpsMin = 0;
 export const verifyGiftPaymentResponseDiscountBpsMax = 9999;
+
+export const verifyGiftPaymentResponseCertificatesItemRecipientNameMax = 100;
 
 
 
@@ -773,7 +867,8 @@ export const VerifyGiftPaymentResponse = zod.object({
   "number": zod.string(),
   "sequence": zod.number().int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
-  "claimedAt": zod.coerce.date().nullable()
+  "claimedAt": zod.coerce.date().nullable(),
+  "recipientName": zod.string().max(verifyGiftPaymentResponseCertificatesItemRecipientNameMax)
 }))
 })
 

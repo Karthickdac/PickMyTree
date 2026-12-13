@@ -148,7 +148,7 @@ function Footer() {
           ))}
         </div>
         <div className="mt-14 flex flex-col justify-between gap-3 border-t border-ivory/15 pt-6 text-xs text-ivory/55 md:flex-row">
-          <span>One tree. A closer connection to your harvest. <Link href="/contact" className="underline underline-offset-4 hover:text-harvest">Talk to our team</Link><span className="mx-2">·</span><Link href="/manage/farms" className="underline underline-offset-4 hover:text-harvest" data-testid="link-footer-manage">Farm management</Link></span>
+          <span>One tree. A closer connection to your harvest. <Link href="/contact" className="underline underline-offset-4 hover:text-harvest">Talk to our team</Link><span className="mx-2">·</span><Link href="/manage/farms" className="underline underline-offset-4 hover:text-harvest" data-testid="link-footer-manage">Farm management</Link><span className="mt-2 block">Pick My Tree belongs to Kavora Agro Ventures Private Limited.</span></span>
           <span>Harvest benefits, fulfilment and costs follow your selected scheme. Yields vary with the season.</span>
         </div>
       </div>

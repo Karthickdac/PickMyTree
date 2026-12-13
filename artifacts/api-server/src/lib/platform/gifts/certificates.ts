@@ -17,7 +17,7 @@ export async function giftCertificateData(item: GiftCertificateRecord, order: Gi
   const testOnly = order.mode === "test", shared = order.campaignSnapshot.allocationMode === "shared-tree";
   return {
     id: giftNumber(item.id, testOnly), orderId: order.id, testOnly, certificateKind: shared ? "shared-tree-gift" : "yield-gift",
-    adopterName: redeemable ? order.customerName : item.recipientName,
+    adopterName: item.recipientName.trim() || order.customerName,
     treeName: shared ? "Shared harvest group" : "Scheme yield entitlement",
     treeCode: String(item.entitlementSnapshot.groupTreeCode ?? "Harvest pool"),
     farmName: String(item.entitlementSnapshot.farmName ?? ""),

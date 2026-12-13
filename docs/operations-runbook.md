@@ -13,6 +13,10 @@ The full remaining-work register is `docs/implementation-status.md`.
   paise and saves the chosen tier and unit price into the order snapshot.
 - `/gift` displays the applicable price break and updated tax estimate as the
   purchaser changes quantity. The final amount is recalculated before payment.
+- After a verified gift payment, the purchaser can add one recipient name per
+  certificate number on the order page. The list contains names only, not phone
+  numbers or email addresses. Claimed certificate names cannot be changed;
+  download the certificate batches again to print updated names.
 - Actual authority/inspection/agreement reviews: `/manage/adoption-readiness`.
 - Support staff: `/workspace/support`; customers: `/portal/support`.
 - Private notifications: `/portal/notifications`.

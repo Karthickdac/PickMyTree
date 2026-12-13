@@ -1,9 +1,10 @@
 import { Router, type IRouter, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db, giftCampaigns, giftOrders, giftCertificates, giftHarvestAllocations } from "@workspace/db";
+import { db, auditEvents, giftCampaigns, giftOrders, giftCertificates, giftHarvestAllocations } from "@workspace/db";
 import * as api from "@workspace/api-zod";
 import { actor, identify, PlatformError } from "../lib/platform/access";
+import { commerceLock } from "../lib/platform/adoption-orders";
 import { campaignDTO, catalogue, giftStaff, saveCampaign } from "../lib/platform/gifts/campaigns";
 import { reserveGift, ownGiftOrder, giftOrderDTO } from "../lib/platform/gifts/orders";
 import { startGiftPayment, checkGiftPayment } from "../lib/platform/gifts/payments";
@@ -57,6 +58,44 @@ router.get("/v1/gift-orders/:id", async (req, res): Promise<void> => {
     try { order = await checkGiftPayment(order); } catch { req.log.warn({ orderId: id }, "Gift payment status refresh deferred"); }
   }
   res.json(api.GetGiftOrderResponse.parse(await giftOrderDTO(order)));
+});
+router.patch("/v1/gift-orders/:id/recipients", async (req, res): Promise<void> => {
+  const { id } = api.GetGiftOrderParams.parse(req.params);
+  const input = api.UpdateGiftRecipientsBody.parse(req.body);
+  const sequences = input.recipients.map(item => item.sequence);
+  if (new Set(sequences).size !== sequences.length) throw new PlatformError(400, "Choose each certificate number only once.");
+  const order = await db.transaction(async tx => {
+    await tx.execute(commerceLock);
+    const [owned] = await tx.select().from(giftOrders)
+      .where(and(eq(giftOrders.id, id), eq(giftOrders.customerId, actor(req).id))).for("update");
+    if (!owned) throw new PlatformError(404, "Gift order not found.");
+    if (owned.state !== "active" || !owned.paymentId || !owned.paidAt) throw new PlatformError(409, "Names can be added after the gift payment is confirmed.");
+    if (!owned.redeemUntil || owned.redeemUntil.valueOf() <= Date.now()) throw new PlatformError(409, "The certificate claim window has ended.");
+    const certificates = await tx.select().from(giftCertificates).where(eq(giftCertificates.orderId, owned.id)).for("update");
+    const bySequence = new Map(certificates.map(item => [item.sequence, item]));
+    for (const item of input.recipients) {
+      const certificate = bySequence.get(item.sequence);
+      if (!certificate) throw new PlatformError(400, "A recipient number is outside this order.");
+      if (certificate.claimedBy && certificate.recipientName !== item.recipientName.trim()) {
+        throw new PlatformError(409, "A claimed certificate's recipient name can no longer be changed.");
+      }
+    }
+    const changed: number[] = [];
+    for (const item of input.recipients) {
+      const certificate = bySequence.get(item.sequence)!;
+      const recipientName = item.recipientName.trim();
+      if (!recipientName || recipientName === certificate.recipientName) continue;
+      await tx.update(giftCertificates).set({ recipientName }).where(eq(giftCertificates.id, certificate.id));
+      changed.push(certificate.sequence);
+    }
+    if (changed.length) await tx.insert(auditEvents).values({
+      actorId: actor(req).id, module: "gifts", recordId: owned.id, action: "gift-recipient-names-updated",
+      reason: "Purchaser added recipient names without providing recipient contact details.",
+      after: { sequences: changed },
+    });
+    return owned;
+  });
+  res.json(api.UpdateGiftRecipientsResponse.parse(await giftOrderDTO(order)));
 });
 router.post("/v1/gift-orders/:id/payment", async (req, res): Promise<void> => {
   const { id } = api.StartGiftPaymentParams.parse(req.params);
