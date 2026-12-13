@@ -17,7 +17,7 @@ import { attachCertificateRoutes } from "../lib/platform/certificates/certificat
 import { checkGiftPayment } from "../lib/platform/gifts/payments";
 import rateLimit from "express-rate-limit";
 import { adoptionAgreementPdf } from "../lib/platform/certificates/agreement-pdf";
-import { recordSalesCommissionRefund } from "../lib/platform/team-sales-refunds";
+import { recordAdoptionRefundWebhook } from "./adoption-refunds";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -60,7 +60,7 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
       }
     }
   }
-  if (payload.event === "refund.processed") {
+  if (["refund.created", "refund.processed", "refund.failed"].includes(payload.event)) {
     const parsed = z.object({
       refund: z.object({ entity: z.object({
         id: z.string().regex(/^rfnd_[A-Za-z0-9]+$/),
@@ -70,7 +70,9 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
     }).safeParse(payload.payload);
     if (parsed.success) {
       const refund = parsed.data.refund.entity;
-      await recordSalesCommissionRefund(refund.id, refund.payment_id, refund.amount);
+      const providerStatus = payload.event === "refund.processed" ? "processed"
+        : payload.event === "refund.failed" ? "failed" : "pending";
+      await recordAdoptionRefundWebhook(refund.id, refund.payment_id, refund.amount, providerStatus);
     }
   }
   res.json({ received: true });

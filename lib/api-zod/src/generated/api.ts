@@ -1127,6 +1127,174 @@ export const DownloadAdoptionAgreementParams = zod.object({
 export const DownloadAdoptionAgreementResponse = zod.unknown()
 
 
+export const ListOwnAdoptionRefundRequestsParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const ListOwnAdoptionRefundRequestsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+export const ListOwnAdoptionRefundRequestsResponse = zod.array(ListOwnAdoptionRefundRequestsResponseItem)
+
+
+export const RequestAdoptionRefundParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const requestAdoptionRefundBodyAmountPaiseMax = 1000000000;
+
+export const requestAdoptionRefundBodyRequestReasonMin = 10;
+export const requestAdoptionRefundBodyRequestReasonMax = 1000;
+
+
+
+export const RequestAdoptionRefundBody = zod.object({
+  "amountPaise": zod.number().int().min(1).max(requestAdoptionRefundBodyAmountPaiseMax),
+  "idempotencyKey": zod.string().uuid(),
+  "requestReason": zod.string().min(requestAdoptionRefundBodyRequestReasonMin).max(requestAdoptionRefundBodyRequestReasonMax)
+})
+
+export const RequestAdoptionRefundResponse = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+
+
+export const ListAdminAdoptionRefundRequestsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+export const ListAdminAdoptionRefundRequestsResponse = zod.array(ListAdminAdoptionRefundRequestsResponseItem)
+
+
+export const DecideAdoptionRefundRequestParams = zod.object({
+  "refundRequestId": zod.coerce.string().uuid()
+})
+
+export const decideAdoptionRefundRequestBodyReasonMin = 10;
+export const decideAdoptionRefundRequestBodyReasonMax = 1000;
+
+
+
+export const DecideAdoptionRefundRequestBody = zod.object({
+  "action": zod.enum(['approve', 'reject']),
+  "reason": zod.string().min(decideAdoptionRefundRequestBodyReasonMin).max(decideAdoptionRefundRequestBodyReasonMax)
+})
+
+export const DecideAdoptionRefundRequestResponse = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+
+
+export const ExecuteAdoptionRefundParams = zod.object({
+  "refundRequestId": zod.coerce.string().uuid()
+})
+
+export const ExecuteAdoptionRefundResponse = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+
+
+export const ReconcileAdoptionRefundParams = zod.object({
+  "refundRequestId": zod.coerce.string().uuid()
+})
+
+export const reconcileAdoptionRefundBodyProviderRefundIdMax = 80;
+
+
+export const reconcileAdoptionRefundBodyProviderRefundIdRegExp = new RegExp('^rfnd_[A-Za-z0-9]+$');
+export const reconcileAdoptionRefundBodyReasonMin = 10;
+export const reconcileAdoptionRefundBodyReasonMax = 1000;
+
+
+
+export const ReconcileAdoptionRefundBody = zod.object({
+  "action": zod.enum(['confirmed-not-created', 'provider-pending', 'processed', 'failed']),
+  "providerRefundId": zod.string().max(reconcileAdoptionRefundBodyProviderRefundIdMax).regex(reconcileAdoptionRefundBodyProviderRefundIdRegExp).optional(),
+  "reason": zod.string().min(reconcileAdoptionRefundBodyReasonMin).max(reconcileAdoptionRefundBodyReasonMax)
+})
+
+export const ReconcileAdoptionRefundResponse = zod.object({
+  "id": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "customerName": zod.string(),
+  "treeName": zod.string(),
+  "amountPaise": zod.number().int(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
+  "requestReason": zod.string(),
+  "decisionReason": zod.string().nullable(),
+  "providerStatus": zod.string().nullable(),
+  "providerRefundId": zod.string().nullable(),
+  "requestedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "processedAt": zod.coerce.date().nullable(),
+  "message": zod.string()
+})
+
+
 export const StartAdoptionPaymentParams = zod.object({
   "orderId": zod.coerce.string().uuid()
 })

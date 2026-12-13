@@ -258,6 +258,82 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
+  /v1/adoption-orders/{orderId}/refund-requests:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listOwnAdoptionRefundRequests
+      responses:
+        "200":
+          description: Refund requests for the authenticated customer's order
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdoptionRefundRequest" } }
+    post:
+      operationId: requestAdoptionRefund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionRefundRequestInput" }
+      responses:
+        "201":
+          description: Customer refund request awaiting independent staff review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionRefundRequest" }
+  /v1/administration/adoption-refunds:
+    get:
+      operationId: listAdminAdoptionRefundRequests
+      responses:
+        "200":
+          description: Refund review queue for authorized finance and administrators
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdoptionRefundRequest" } }
+  /v1/administration/adoption-refunds/{refundRequestId}/decision:
+    parameters:
+      - { name: refundRequestId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: decideAdoptionRefundRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionRefundDecisionInput" }
+      responses:
+        "200":
+          description: Refund request approved or rejected with reason
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionRefundRequest" }
+  /v1/administration/adoption-refunds/{refundRequestId}/execute:
+    parameters:
+      - { name: refundRequestId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: executeAdoptionRefund
+      responses:
+        "200":
+          description: Approved refund submitted once to the provider; provider status is reconciled separately
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionRefundRequest" }
+  /v1/administration/adoption-refunds/{refundRequestId}/reconcile:
+    parameters:
+      - { name: refundRequestId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: reconcileAdoptionRefund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdoptionRefundReconciliationInput" }
+      responses:
+        "200":
+          description: Staff reconciled the provider dashboard state with an audited reason
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionRefundRequest" }
   /v1/adoption-orders/{orderId}/payment:
     parameters:
       - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2653,6 +2729,47 @@ components:
         paymentMode: { type: string, enum: [test, live] }
         testOnly: { type: boolean }
         agreement: { $ref: "#/components/schemas/AdoptionOffer" }
+        message: { type: string }
+    AdoptionRefundRequestInput:
+      type: object
+      additionalProperties: false
+      required: [amountPaise, idempotencyKey, requestReason]
+      properties:
+        amountPaise: { type: integer, minimum: 1, maximum: 1000000000 }
+        idempotencyKey: { type: string, format: uuid }
+        requestReason: { type: string, minLength: 10, maxLength: 1000 }
+    AdoptionRefundDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [action, reason]
+      properties:
+        action: { type: string, enum: [approve, reject] }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    AdoptionRefundReconciliationInput:
+      type: object
+      additionalProperties: false
+      required: [action, reason]
+      properties:
+        action: { type: string, enum: [confirmed-not-created, provider-pending, processed, failed] }
+        providerRefundId: { type: string, pattern: "^rfnd_[A-Za-z0-9]+$", maxLength: 80 }
+        reason: { type: string, minLength: 10, maxLength: 1000 }
+    AdoptionRefundRequest:
+      type: object
+      required: [id, orderId, customerName, treeName, amountPaise, status, requestReason, decisionReason, providerStatus, providerRefundId, requestedAt, reviewedAt, processedAt, message]
+      properties:
+        id: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        customerName: { type: string }
+        treeName: { type: string }
+        amountPaise: { type: integer }
+        status: { type: string, enum: [requested, approved, rejected, submitting, provider-pending, processed, failed, review-required] }
+        requestReason: { type: string }
+        decisionReason: { type: ["string", "null"] }
+        providerStatus: { type: ["string", "null"] }
+        providerRefundId: { type: ["string", "null"] }
+        requestedAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        processedAt: { type: ["string", "null"], format: date-time }
         message: { type: string }
     AdoptionCertificate:
       type: object

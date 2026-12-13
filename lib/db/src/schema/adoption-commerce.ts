@@ -64,7 +64,36 @@ export const adoptionOrders = pgTable("pat_adoption_orders", {
   check("pat_adoption_state", sql`${t.state} IN ('reserved','creating-payment','payment-pending','active','expired','payment-review')`),
   check("pat_adoption_mode", sql`${t.mode} IN ('test','live')`),
 ]);
+
+export const adoptionRefundRequests = pgTable("pat_adoption_refund_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id").notNull().references(() => adoptionOrders.id),
+  customerId: uuid("customer_id").notNull().references(() => platformUsers.id),
+  amountPaise: integer("amount_paise").notNull(),
+  idempotencyKey: uuid("idempotency_key").notNull(),
+  requestReason: text("request_reason").notNull(),
+  status: text("status").notNull().default("requested"),
+  decisionReason: text("decision_reason"),
+  reviewerId: uuid("reviewer_id").references(() => platformUsers.id),
+  providerRefundId: text("provider_refund_id"),
+  providerStatus: text("provider_status"),
+  lastError: text("last_error"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("pat_refund_request_idempotency").on(t.customerId, t.idempotencyKey),
+  uniqueIndex("pat_refund_provider_id_unique").on(t.providerRefundId),
+  index("pat_refund_review_idx").on(t.status, t.requestedAt),
+  index("pat_refund_order_idx").on(t.orderId, t.requestedAt),
+  check("pat_refund_amount_positive", sql`${t.amountPaise} > 0`),
+  check("pat_refund_status", sql`${t.status} IN ('requested','approved','rejected','submitting','provider-pending','processed','failed','review-required')`),
+]);
+
 export const insertAdoptionApprovalSchema = createInsertSchema(adoptionApprovals).omit({ id: true, createdAt: true });
 export const insertAdoptionOrderSchema = createInsertSchema(adoptionOrders).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertAdoptionRefundRequestSchema = createInsertSchema(adoptionRefundRequests).omit({ id: true, requestedAt: true, reviewedAt: true, processedAt: true, updatedAt: true });
 export type AdoptionApproval = typeof adoptionApprovals.$inferSelect;
 export type AdoptionOrderRecord = typeof adoptionOrders.$inferSelect;
+export type AdoptionRefundRequest = typeof adoptionRefundRequests.$inferSelect;

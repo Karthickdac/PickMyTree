@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Printer, RefreshCw, TreeDeciduous } from 'lucide-react';
 import {
   getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetPublicTreeQueryKey, getListPublicPlansQueryKey,
+  getListOwnAdoptionRefundRequestsQueryKey, useListOwnAdoptionRefundRequests, useRequestAdoptionRefund,
   useGetAdoptionCheckout, useGetAdoptionOrder, useGetPublicTree, useListPublicPlans, useStartAdoptionPayment, useVerifyAdoptionPayment,
   useGetRazorpayTestOrder, getGetRazorpayTestOrderQueryKey, useStartRazorpayTestPayment, useVerifyRazorpayTestPayment,
   type AdoptionOrder,
@@ -28,6 +29,77 @@ function PaymentModeNote({ mode }: { mode: string }) {
   return <p className="rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="text-nonlive">Razorpay Test Mode. No real money is collected. Use Razorpay’s test payment methods only.</p>;
 }
 function Row({ k, v }: { k: string; v: string }) { return <div className="flex justify-between gap-4"><dt className="opacity-80">{k}</dt><dd>{v}</dd></div>; }
+
+function RefundRequestPanel({ order }: { order: AdoptionOrder }) {
+  const qc = useQueryClient();
+  const enabled = order.paymentMode === 'live' && ['active', 'payment-review'].includes(order.status);
+  const refunds = useListOwnAdoptionRefundRequests(order.id, {
+    query: { enabled, queryKey: getListOwnAdoptionRefundRequestsQueryKey(order.id) },
+  });
+  const create = useRequestAdoptionRefund();
+  const [amount, setAmount] = useState(''), [reason, setReason] = useState('');
+  const [notice, setNotice] = useState('');
+
+  function amountPaise(value: string) {
+    if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value.trim())) return null;
+    const [whole, fraction = ''] = value.trim().split('.');
+    return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const paise = amountPaise(amount);
+    if (!paise || paise < 1 || paise > order.totalPaise) {
+      setNotice(`Enter an amount from ₹0.01 up to ${formatPaise(order.totalPaise)}.`);
+      return;
+    }
+    if (reason.trim().length < 10) { setNotice('Please explain the request in at least 10 characters.'); return; }
+    setNotice('');
+    try {
+      await create.mutateAsync({
+        orderId: order.id,
+        data: { amountPaise: paise, idempotencyKey: crypto.randomUUID(), requestReason: reason.trim() },
+      });
+      setAmount(''); setReason('');
+      setNotice('Request submitted. It is not an approval or a completed refund.');
+      await qc.invalidateQueries({ queryKey: getListOwnAdoptionRefundRequestsQueryKey(order.id) });
+    } catch (error) { setNotice(errorMessage(error)); }
+  }
+
+  if (!enabled) return null;
+  return <section className="mt-8 border-t border-border pt-6" aria-labelledby="refund-title" data-testid="panel-refund-request">
+    <h2 id="refund-title" className="text-xl text-emerald">Refund request</h2>
+    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      A request is reviewed against your saved agreement and payment. Submitting it does not approve or issue a refund.
+    </p>
+    {refunds.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading refund status…</p>
+      : refunds.isError ? <ErrorState message={errorMessage(refunds.error)} onRetry={() => refunds.refetch()} />
+      : <div className="mt-4 space-y-3">
+        {(refunds.data ?? []).map((item) => <article key={item.id} className="rounded-xl border border-border p-4" data-testid={`refund-${item.id}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="font-semibold text-emerald">{formatPaise(item.amountPaise)} · {item.status.replaceAll('-', ' ')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.message}</p></div>
+            <time className="text-xs text-muted-foreground">{formatDate(item.requestedAt)}</time>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap text-sm">{item.requestReason}</p>
+          {item.decisionReason && <p className="mt-2 text-sm text-muted-foreground">Review note: {item.decisionReason}</p>}
+        </article>)}
+      </div>}
+    <form onSubmit={submit} className="mt-5 grid gap-3 rounded-xl bg-secondary/50 p-4 md:grid-cols-[180px_1fr_auto] md:items-end">
+      <label className="grid gap-1.5 text-sm font-medium">Amount (₹)
+        <input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" autoComplete="off"
+          placeholder="0.00" className="rounded-lg border border-border bg-background px-3 py-2.5" aria-label="Refund amount in rupees" />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">Reason
+        <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000}
+          placeholder="Tell us why you are requesting a refund" className="rounded-lg border border-border bg-background px-3 py-2.5" />
+      </label>
+      <button type="submit" disabled={create.isPending} className={btn2}>
+        {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Submit request
+      </button>
+    </form>
+    {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}
+  </section>;
+}
 
 /* ---------------- Checkout ---------------- */
 
@@ -173,6 +245,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       <div className="mt-6 max-w-sm">{totals}</div>
       {order.paymentMode === 'test' && <div className="mt-4"><PaymentModeNote mode="test" /></div>}
       <CertificatePanel orderId={order.id} testOnly={testOnly} />
+      {!testOnly && <RefundRequestPanel order={order} />}
       <h2 className="mt-8 text-xl text-emerald">{testOnly ? 'Test checkout details' : `Accepted agreement ${order.agreement.agreementVersion}`}</h2>
       <div className="mt-3"><AgreementText offer={order.agreement} /></div>
       <div className="mt-6 flex flex-wrap gap-2 print:hidden">
@@ -210,6 +283,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
         {notice && <p role="status" className="rounded-xl bg-ivory/10 p-3 text-sm" data-testid="text-payment-notice">{notice}</p>}
       </aside>
     </div>
+    {!testOnly && order.status === 'payment-review' && <div className="mt-6"><RefundRequestPanel order={order} /></div>}
   </Section>;
 }
 

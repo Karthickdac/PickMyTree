@@ -205,9 +205,19 @@ to eliminate a warning; obtain explicit owner approval and complete the actual
 commercial/provider readiness work.
 
 For payment review: ask the customer not to pay again, retain the order/provider
-reference, inspect provider records and follow an approved remedy. Changing a
-support status never performs a refund. A refund-execution ledger is not yet
-implemented; do not mark a case as refunded based on a note.
+reference, inspect provider records and follow an approved remedy. Customers can
+submit a refund request for a captured live adoption from its order page. A
+separate Finance or administrator reviewer with recent MFA must check the saved
+agreement and record a decision reason. An approved request still needs a
+separate, confirmed provider submission. Signed provider events reconcile the
+result; uncertain submissions are blocked from automatic retry until a separate
+MFA reviewer checks Razorpay and records the provider result with a reason.
+Changing a support status never performs a refund.
+
+The refund workflow is software-tested with a stubbed provider only. No actual
+paid refund, provider dashboard operation or live webhook has been accepted.
+The current environment is Test Mode, so do not describe refunds as operational
+for customers or enable live collection without the required owner approval.
 
 After a verified adoption activates, its owner can download the saved accepted
 agreement and payment record from the confirmation page. The endpoint checks

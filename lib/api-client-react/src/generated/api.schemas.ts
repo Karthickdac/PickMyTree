@@ -1116,6 +1116,97 @@ export interface SalesWithdrawalDecisionInput {
   payoutReference?: string;
 }
 
+export interface AdoptionRefundRequestInput {
+  /**
+     * @minimum 1
+     * @maximum 1000000000
+     */
+  amountPaise: number;
+  idempotencyKey: string;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  requestReason: string;
+}
+
+export type AdoptionRefundDecisionInputAction = typeof AdoptionRefundDecisionInputAction[keyof typeof AdoptionRefundDecisionInputAction];
+
+
+export const AdoptionRefundDecisionInputAction = {
+  approve: 'approve',
+  reject: 'reject',
+} as const;
+
+export interface AdoptionRefundDecisionInput {
+  action: AdoptionRefundDecisionInputAction;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type AdoptionRefundReconciliationInputAction = typeof AdoptionRefundReconciliationInputAction[keyof typeof AdoptionRefundReconciliationInputAction];
+
+
+export const AdoptionRefundReconciliationInputAction = {
+  'confirmed-not-created': 'confirmed-not-created',
+  'provider-pending': 'provider-pending',
+  processed: 'processed',
+  failed: 'failed',
+} as const;
+
+export interface AdoptionRefundReconciliationInput {
+  action: AdoptionRefundReconciliationInputAction;
+  /**
+     * @maxLength 80
+     * @pattern ^rfnd_[A-Za-z0-9]+$
+     */
+  providerRefundId?: string;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type AdoptionRefundRequestStatus = typeof AdoptionRefundRequestStatus[keyof typeof AdoptionRefundRequestStatus];
+
+
+export const AdoptionRefundRequestStatus = {
+  requested: 'requested',
+  approved: 'approved',
+  rejected: 'rejected',
+  submitting: 'submitting',
+  'provider-pending': 'provider-pending',
+  processed: 'processed',
+  failed: 'failed',
+  'review-required': 'review-required',
+} as const;
+
+export interface AdoptionRefundRequest {
+  id: string;
+  orderId: string;
+  customerName: string;
+  treeName: string;
+  amountPaise: number;
+  status: AdoptionRefundRequestStatus;
+  requestReason: string;
+  /** @nullable */
+  decisionReason: string | null;
+  /** @nullable */
+  providerStatus: string | null;
+  /** @nullable */
+  providerRefundId: string | null;
+  requestedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  processedAt: string | null;
+  message: string;
+}
+
 export type AdoptionCertificateCertificateKind = typeof AdoptionCertificateCertificateKind[keyof typeof AdoptionCertificateCertificateKind];
 
 

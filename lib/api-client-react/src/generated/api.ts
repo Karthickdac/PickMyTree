@@ -35,6 +35,10 @@ import type {
   AdoptionPaymentProof,
   AdoptionPaymentSession,
   AdoptionReadiness,
+  AdoptionRefundDecisionInput,
+  AdoptionRefundReconciliationInput,
+  AdoptionRefundRequest,
+  AdoptionRefundRequestInput,
   AdoptionReservationInput,
   Article,
   CatalogueImage,
@@ -2069,6 +2073,513 @@ export function useDownloadAdoptionAgreement<TData = Awaited<ReturnType<typeof d
 
 
 
+
+export const getListOwnAdoptionRefundRequestsUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/refund-requests`
+}
+
+export const listOwnAdoptionRefundRequests = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest[]> => {
+
+  return customFetch<AdoptionRefundRequest[]>(getListOwnAdoptionRefundRequestsUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOwnAdoptionRefundRequestsQueryKey = (orderId: string,) => {
+    return [
+    `/api/v1/adoption-orders/${orderId}/refund-requests`
+    ] as const;
+    }
+
+
+export const getListOwnAdoptionRefundRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError = ErrorType<unknown>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOwnAdoptionRefundRequestsQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>> = ({ signal }) => listOwnAdoptionRefundRequests(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOwnAdoptionRefundRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>>
+export type ListOwnAdoptionRefundRequestsQueryError = ErrorType<unknown>
+
+
+export function useListOwnAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOwnAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOwnAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListOwnAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOwnAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOwnAdoptionRefundRequestsQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestAdoptionRefundUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/adoption-orders/${orderId}/refund-requests`
+}
+
+export const requestAdoptionRefund = async (orderId: string,
+    adoptionRefundRequestInput: AdoptionRefundRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionRefundRequest>(getRequestAdoptionRefundUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionRefundRequestInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAdoptionRefundMutationKey = () => ['requestAdoptionRefund'] as const;
+
+export const getRequestAdoptionRefundMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdoptionRefund>>, TError,RequestAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdoptionRefund>>, TError,RequestAdoptionRefundMutationVariables, TContext> => {
+
+const mutationKey = getRequestAdoptionRefundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdoptionRefund>>, RequestAdoptionRefundMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  requestAdoptionRefund(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdoptionRefundMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdoptionRefund>>>
+    export type RequestAdoptionRefundMutationBody = BodyType<AdoptionRefundRequestInput>
+    export type RequestAdoptionRefundMutationError = ErrorType<unknown>
+    export type RequestAdoptionRefundMutationVariables = {orderId: string;data: BodyType<AdoptionRefundRequestInput>}
+
+    export const useRequestAdoptionRefund = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdoptionRefund>>, TError,RequestAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdoptionRefund>>,
+        TError,
+        RequestAdoptionRefundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAdoptionRefundMutationOptions(options), queryClient);
+    }
+
+export const getListAdminAdoptionRefundRequestsUrl = () => {
+
+
+
+
+  return `/api/v1/administration/adoption-refunds`
+}
+
+export const listAdminAdoptionRefundRequests = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest[]> => {
+
+  return customFetch<AdoptionRefundRequest[]>(getListAdminAdoptionRefundRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminAdoptionRefundRequestsQueryKey = () => {
+    return [
+    `/api/v1/administration/adoption-refunds`
+    ] as const;
+    }
+
+
+export const getListAdminAdoptionRefundRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminAdoptionRefundRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>> = ({ signal }) => listAdminAdoptionRefundRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminAdoptionRefundRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>>
+export type ListAdminAdoptionRefundRequestsQueryError = ErrorType<unknown>
+
+
+export function useListAdminAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAdminAdoptionRefundRequests<TData = Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAdoptionRefundRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminAdoptionRefundRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDecideAdoptionRefundRequestUrl = (refundRequestId: string,) => {
+
+
+
+
+  return `/api/v1/administration/adoption-refunds/${refundRequestId}/decision`
+}
+
+export const decideAdoptionRefundRequest = async (refundRequestId: string,
+    adoptionRefundDecisionInput: AdoptionRefundDecisionInput, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionRefundRequest>(getDecideAdoptionRefundRequestUrl(refundRequestId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionRefundDecisionInput)
+  }
+);}
+
+
+
+
+
+export const getDecideAdoptionRefundRequestMutationKey = () => ['decideAdoptionRefundRequest'] as const;
+
+export const getDecideAdoptionRefundRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideAdoptionRefundRequest>>, TError,DecideAdoptionRefundRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideAdoptionRefundRequest>>, TError,DecideAdoptionRefundRequestMutationVariables, TContext> => {
+
+const mutationKey = getDecideAdoptionRefundRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideAdoptionRefundRequest>>, DecideAdoptionRefundRequestMutationVariables> = (props) => {
+          const {refundRequestId,data} = props ?? {};
+
+          return  decideAdoptionRefundRequest(refundRequestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideAdoptionRefundRequestMutationResult = NonNullable<Awaited<ReturnType<typeof decideAdoptionRefundRequest>>>
+    export type DecideAdoptionRefundRequestMutationBody = BodyType<AdoptionRefundDecisionInput>
+    export type DecideAdoptionRefundRequestMutationError = ErrorType<unknown>
+    export type DecideAdoptionRefundRequestMutationVariables = {refundRequestId: string;data: BodyType<AdoptionRefundDecisionInput>}
+
+    export const useDecideAdoptionRefundRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideAdoptionRefundRequest>>, TError,DecideAdoptionRefundRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideAdoptionRefundRequest>>,
+        TError,
+        DecideAdoptionRefundRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideAdoptionRefundRequestMutationOptions(options), queryClient);
+    }
+
+export const getExecuteAdoptionRefundUrl = (refundRequestId: string,) => {
+
+
+
+
+  return `/api/v1/administration/adoption-refunds/${refundRequestId}/execute`
+}
+
+export const executeAdoptionRefund = async (refundRequestId: string, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest> => {
+
+  return customFetch<AdoptionRefundRequest>(getExecuteAdoptionRefundUrl(refundRequestId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getExecuteAdoptionRefundMutationKey = () => ['executeAdoptionRefund'] as const;
+
+export const getExecuteAdoptionRefundMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof executeAdoptionRefund>>, TError,ExecuteAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof executeAdoptionRefund>>, TError,ExecuteAdoptionRefundMutationVariables, TContext> => {
+
+const mutationKey = getExecuteAdoptionRefundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof executeAdoptionRefund>>, ExecuteAdoptionRefundMutationVariables> = (props) => {
+          const {refundRequestId} = props ?? {};
+
+          return  executeAdoptionRefund(refundRequestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExecuteAdoptionRefundMutationResult = NonNullable<Awaited<ReturnType<typeof executeAdoptionRefund>>>
+
+    export type ExecuteAdoptionRefundMutationError = ErrorType<unknown>
+    export type ExecuteAdoptionRefundMutationVariables = {refundRequestId: string}
+
+    export const useExecuteAdoptionRefund = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof executeAdoptionRefund>>, TError,ExecuteAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof executeAdoptionRefund>>,
+        TError,
+        ExecuteAdoptionRefundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExecuteAdoptionRefundMutationOptions(options), queryClient);
+    }
+
+export const getReconcileAdoptionRefundUrl = (refundRequestId: string,) => {
+
+
+
+
+  return `/api/v1/administration/adoption-refunds/${refundRequestId}/reconcile`
+}
+
+export const reconcileAdoptionRefund = async (refundRequestId: string,
+    adoptionRefundReconciliationInput: AdoptionRefundReconciliationInput, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionRefundRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionRefundRequest>(getReconcileAdoptionRefundUrl(refundRequestId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adoptionRefundReconciliationInput)
+  }
+);}
+
+
+
+
+
+export const getReconcileAdoptionRefundMutationKey = () => ['reconcileAdoptionRefund'] as const;
+
+export const getReconcileAdoptionRefundMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileAdoptionRefund>>, TError,ReconcileAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileAdoptionRefund>>, TError,ReconcileAdoptionRefundMutationVariables, TContext> => {
+
+const mutationKey = getReconcileAdoptionRefundMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileAdoptionRefund>>, ReconcileAdoptionRefundMutationVariables> = (props) => {
+          const {refundRequestId,data} = props ?? {};
+
+          return  reconcileAdoptionRefund(refundRequestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileAdoptionRefundMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileAdoptionRefund>>>
+    export type ReconcileAdoptionRefundMutationBody = BodyType<AdoptionRefundReconciliationInput>
+    export type ReconcileAdoptionRefundMutationError = ErrorType<unknown>
+    export type ReconcileAdoptionRefundMutationVariables = {refundRequestId: string;data: BodyType<AdoptionRefundReconciliationInput>}
+
+    export const useReconcileAdoptionRefund = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileAdoptionRefund>>, TError,ReconcileAdoptionRefundMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileAdoptionRefund>>,
+        TError,
+        ReconcileAdoptionRefundMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReconcileAdoptionRefundMutationOptions(options), queryClient);
+    }
 
 export const getStartAdoptionPaymentUrl = (orderId: string,) => {
 

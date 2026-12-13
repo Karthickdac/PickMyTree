@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useGetMe } from '@workspace/api-client-react';
-import { BadgeIndianRupee, Menu, X, type LucideIcon } from 'lucide-react';
+import { BadgeIndianRupee, CircleDollarSign, Menu, X, type LucideIcon } from 'lucide-react';
 import { Wordmark } from '@/components/site/site-shell';
 import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,9 +17,13 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
   const name = me?.profile.displayName || me?.displayName || 'Your account';
   const initials = name.split(/\s|@/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('');
   const salesAccess = me?.roles.some((role) => ['super-administrator', 'team-head', 'sales-agent', 'finance'].includes(role));
-  const navItems = salesAccess && !nav.some((item) => item.href === '/manage/sales')
+  const refundAccess = me?.roles.some((role) => ['super-administrator', 'administrator', 'finance'].includes(role));
+  const withSales = salesAccess && !nav.some((item) => item.href === '/manage/sales')
     ? [...nav, { href: '/manage/sales', label: 'Sales & commissions', icon: BadgeIndianRupee }]
     : nav;
+  const navItems = refundAccess && !withSales.some((item) => item.href === '/manage/refunds')
+    ? [...withSales, { href: '/manage/refunds', label: 'Refund review', icon: CircleDollarSign }]
+    : withSales;
 
   const side = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground ring-lines">

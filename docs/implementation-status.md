@@ -56,7 +56,7 @@ Software gaps and external dependencies are deliberately distinguished.
 | C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, saved delivery address book with one default, checkout address selection/prefill, private customer-data export, sign-in number cannot be rewritten through profile | Critical-account-change/recovery and deletion/retention fulfilment; actual signed-in/mobile acceptance |
 | C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, private authority-document panel, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review; private farm authority PDFs require MFA upload and a different administrator's exact-version approval; edits invalidate that evidence; MFA/farm-scoped permanent QR labels point only to the public tree page and audit each generation; assigned workers can record version-checked QR matches/mismatches on in-progress tasks | Boundary/zone mapping, approved replacement/reassignment and scoped team workflows; real inspections and legal authority acceptance |
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
-| C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
+| C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`, `/manage/refunds`; `adoption-checkout.ts`, `adoption-orders.ts`, `adoption-refunds.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation; customer refund requests, separate MFA staff review, one-time provider submission, signed refund-webhook reconciliation and audited manual dashboard reconciliation | Statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
 | C06 Passport/media | `/portal/trees/:adoptionId`; `/workspace/updates`; `passport.ts`, `observation-evidence.ts` | Own activated adoption only; masks exact GPS/private documents; current inspection distinct from accepted agreement; versioned field photos require independent review; timeline includes approved care updates and verified measured harvest allocations without claiming fulfilment | Full seasonal/lifecycle timeline, real-world inspection and media authenticity acceptance |
 | C07 Field operations | `/workspace/tasks` with private task photos, review, local task-note/status drafts and IndexedDB offline photo drafts | Farm-scoped assignment; sanitized uploads; independent MFA review; rejection/resubmission; seven-day user-scoped task-list cache across reloads with task-only fields, no location/customer/evidence data, and sign-out clearing; seven-day user/task-scoped notes/status intents/photos; status changes stay local until task refresh and explicit online confirmation; metadata-free offline WebP, 8-photo/24 MB limits, version-checked sync/rebase; assigned workers can record in-progress tree QR matches/mismatches; 30-minute temporary uploads are cleaned with retry | Broader mobile/device acceptance, submitted-evidence retention policy and real field acceptance |
 | C08 Agronomy | `/workspace/assessments`, `/workspace/recommendations`; `platform-workspace.ts` | MFA agronomist approval; recommendations require a current independently approved assessment for the same tree, a currently approved product safety PDF and an exact matching approved-use code; no automatic orders or customer charges | Assessment-photo evidence/provenance, assigned expert queue and follow-up notifications; real credential and treatment acceptance |
@@ -84,6 +84,10 @@ Software gaps and external dependencies are deliberately distinguished.
   approval chronology/MFA, capacity, accepted agreements and provider rejection.
   It created one unpaid Razorpay Test Mode order. Its domain capture assertions
   used simulated trusted-provider responses, not an actual paid checkout.
+- `verify-adoption-refunds.ts`: isolated customer ownership, idempotent request,
+  refund balance caps, finance-only queue, recent-MFA approval, one-time provider
+  submission, duplicate webhook reconciliation and no-retry uncertain outcomes.
+  Provider calls were stubbed; no real refund or live dashboard flow was tested.
 - `verify-adoption-agreement-pdf.ts`: checks the downloadable saved agreement,
   payment metadata, Tamil content, test-mode labeling metadata and multi-page
   output for long saved terms. The private endpoint still requires the owner's
@@ -174,16 +178,3 @@ Software gaps and external dependencies are deliberately distinguished.
 
 No production database was migrated by app startup. No real farm proof, expert
 approval, live charge, customer payout or external notification was fabricated.
-
-## Owner-directed disposition — 2026-12-13
-
-At the user's request, the remaining software scope in C01–C20 is marked
-**skipped**, not implemented or verified. Existing functionality and its
-evidence above remain unchanged. Task #1 stays **incomplete**; this disposition
-is not a production-readiness sign-off.
-
-The external dependencies listed above are **not** waived. Real farm authority,
-inspections and approved terms, qualified/legal/business reviews, actual
-privileged MFA, paid sandbox and webhook acceptance, operational readiness and
-explicit publication approval remain launch gates. Do not bypass adoption or
-live-payment eligibility to make the skipped scope appear complete.
