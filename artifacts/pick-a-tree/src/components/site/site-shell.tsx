@@ -27,13 +27,12 @@ const MORE = [
 
 export function Wordmark({ light = false }: { light?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-9 w-9" />
-      <span className={cn('flex flex-col leading-none', light ? 'text-ivory' : 'text-emerald')}>
-        <span className="font-display text-[1.15rem] font-semibold tracking-[0.04em]">Pick My Tree</span>
-        <span className="mt-1 hidden font-mono text-[9px] tracking-[0.28em] opacity-70 sm:inline">ADOPT • GROW • HARVEST</span>
-      </span>
-    </span>
+    <img
+      src={`${import.meta.env.BASE_URL}${light ? 'logo-light.svg' : 'logo.svg'}`}
+      alt="Pick My Tree — Adopt, Grow, Harvest"
+      className="h-9 w-auto max-w-[145px] object-contain sm:max-w-[180px]"
+      data-testid="img-brand-logo"
+    />
   );
 }
 
