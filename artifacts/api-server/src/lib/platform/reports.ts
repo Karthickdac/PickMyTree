@@ -1,7 +1,7 @@
 import { and, eq, count, sql, gte, lt, inArray, isNotNull, type SQL } from "drizzle-orm";
 import {
   db, workflowRecords, adoptionOrders, supportCases, harvestLots, harvestLotRevisions,
-  harvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements, adoptionRefundRequests,
+  harvestAllocations, giftHarvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements, adoptionRefundRequests,
   giftOrders, giftCertificates,
 } from "@workspace/db";
 import { type Actor, can, PlatformError, visibleScope } from "./access";
@@ -84,6 +84,15 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
       const allocations = await db.select({ grams: harvestAllocations.allocatedGrams })
         .from(harvestAllocations).innerJoin(harvestLots, eq(harvestLots.id, harvestAllocations.lotId))
         .where(allocationScope);
+      const giftAllocations = await db.select({ grams: giftHarvestAllocations.allocatedGrams })
+        .from(giftHarvestAllocations).innerJoin(harvestLots, eq(harvestLots.id, giftHarvestAllocations.lotId))
+        .where(and(
+          eq(harvestLots.state, "verified"),
+          eq(harvestLots.currentRevision, giftHarvestAllocations.lotRevision),
+          harvestGlobal ? undefined : inArray(harvestLots.farmId, harvestFarmIds),
+          input.from ? gte(harvestLots.harvestDate, input.from) : undefined,
+          input.to ? lt(harvestLots.harvestDate, addCalendarDay(input.to)) : undefined,
+        ));
       const [runs] = await db.select({ n: count() }).from(harvestAllocationRuns)
         .innerJoin(harvestLots, eq(harvestLots.id, harvestAllocationRuns.lotId))
         .where(and(
@@ -93,12 +102,13 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
           input.from ? gte(harvestLots.harvestDate, input.from) : undefined,
           input.to ? lt(harvestLots.harvestDate, addCalendarDay(input.to)) : undefined,
         ));
-      const grams = allocations.reduce((sum, row) => sum + BigInt(row.grams), 0n);
+      const allAllocations = [...allocations, ...giftAllocations];
+      const grams = allAllocations.reduce((sum, row) => sum + BigInt(row.grams), 0n);
       metrics.push(
         { key: "harvest-allocation-runs", group: "Harvest", label: "Processed allocation runs", value: runs?.n ?? 0, unit: "count",
           definition: "One-time allocation runs on verified current lot revisions, filtered by their India-local harvest date and authorized farm scope. A run can have zero allocations." },
-        { key: "harvest-customer-allocations", group: "Harvest", label: "Customer yield allocations", value: allocations.length, unit: "count",
-          definition: "Actual customer allocation records from live adoption orders on verified current harvest revisions in the selected harvest dates." },
+        { key: "harvest-customer-allocations", group: "Harvest", label: "Customer yield allocations", value: allAllocations.length, unit: "count",
+          definition: "Actual allocation records for live adoption orders and individual gift certificates on verified current harvest revisions in the selected dates." },
         { key: "harvest-allocated-grams", group: "Harvest", label: "Allocated yield", value: safeNumber(grams), unit: "grams",
           definition: "Measured grams assigned to customer entitlements under saved live scheme terms. This is not packed, delivered, received or sold produce." },
       );

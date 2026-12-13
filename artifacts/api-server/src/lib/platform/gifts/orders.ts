@@ -63,6 +63,7 @@ export async function reserveGift(a: Actor, verifiedPhone: string, input: z.infe
       totalPaise: total, unitFeePaise: fee, unitTaxPaise: tax, agreement,
       campaignSnapshot: { title: campaign.title, version: campaign.version, occasion: input.occasion.trim(), message: input.message.trim(),
         allocationMode: campaign.allocationMode, redemptionDays: campaign.redemptionDays, farmName: available.farmName,
+        schemeConfiguration: available.c,
         groupTreeCode: campaign.allocationMode === "shared-tree" ? available.slots[0]?.tree.data.treeCode ?? null : null },
       expiresAt: new Date(Date.now() + 10 * 60_000),
     }).returning();
@@ -73,6 +74,7 @@ export async function reserveGift(a: Actor, verifiedPhone: string, input: z.infe
       await tx.insert(giftAllocations).values({
         orderId: order!.id, treeId: candidate.tree.id, approvalId: candidate.approvalId, slots: count,
         capacityBps: Math.min(10000, count * candidate.capacityBps),
+        certificateSequenceStart: input.quantity - remaining + 1,
       });
       remaining -= count;
     }

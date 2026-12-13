@@ -2943,12 +2943,15 @@ components:
       allOf:
         - { $ref: "#/components/schemas/GiftRedemption" }
         - type: object
-          required: [recipientName, fulfilment, deliveryAddress, claimedAt]
+          required: [recipientName, fulfilment, deliveryAddress, claimedAt, allocations]
           properties:
             recipientName: { type: string }
             fulfilment: { type: string }
             deliveryAddress: { type: string }
             claimedAt: { type: string, format: date-time }
+            allocations:
+              type: array
+              items: { $ref: "#/components/schemas/GiftHarvestAllocation" }
     AdoptionPaymentSession:
       type: object
       required: [keyId, providerOrderId, amount, currency, name, contact, order]
@@ -3504,15 +3507,17 @@ components:
         createdAt: { type: string, format: date-time }
     HarvestAllocationPage:
       type: object
-      required: [items, total, page, pageSize]
+      required: [items, total, giftItems, giftTotal, page, pageSize]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/HarvestAllocation" } }
         total: { type: integer }
+        giftItems: { type: array, items: { $ref: "#/components/schemas/GiftHarvestAllocation" } }
+        giftTotal: { type: integer }
         page: { type: integer }
         pageSize: { type: integer }
     HarvestAllocationRun:
       type: object
-      required: [id, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, allocationCount, reason, createdByName, createdAt]
+      required: [id, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, eligibleGiftCertificateCount, allocationCount, reason, createdByName, createdAt]
       properties:
         id: { type: string, format: uuid }
         lotRevision: { type: integer }
@@ -3520,13 +3525,14 @@ components:
         allocatedGrams: { type: integer }
         unallocatedGrams: { type: integer }
         eligibleOrderCount: { type: integer }
+        eligibleGiftCertificateCount: { type: integer }
         allocationCount: { type: integer }
         reason: { type: string }
         createdByName: { type: string }
         createdAt: { type: string, format: date-time }
     HarvestAllocationResult:
       type: object
-      required: [runId, lotId, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, allocationCount, created, message, items]
+      required: [runId, lotId, lotRevision, retainedGrams, allocatedGrams, unallocatedGrams, eligibleOrderCount, eligibleGiftCertificateCount, allocationCount, created, message, items, giftItems]
       properties:
         runId: { type: string, format: uuid }
         lotId: { type: string, format: uuid }
@@ -3535,10 +3541,35 @@ components:
         allocatedGrams: { type: integer }
         unallocatedGrams: { type: integer }
         eligibleOrderCount: { type: integer }
+        eligibleGiftCertificateCount: { type: integer }
         allocationCount: { type: integer }
         created: { type: boolean }
         message: { type: string }
         items: { type: array, items: { $ref: "#/components/schemas/HarvestAllocation" } }
+        giftItems: { type: array, items: { $ref: "#/components/schemas/GiftHarvestAllocation" } }
+    GiftHarvestAllocation:
+      type: object
+      required: [id, giftCertificateId, certificateSequence, certificateNumber, lotId, lotRevision, lotCode, harvestDate, harvestTime, season, treeName, treeCode, farmName, schemeName, allocatedGrams, entitlementGrams, previousAllocatedGrams, remainingEntitlementGrams, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        giftCertificateId: { type: string, format: uuid }
+        certificateSequence: { type: integer, minimum: 1 }
+        certificateNumber: { type: string }
+        lotId: { type: string, format: uuid }
+        lotRevision: { type: integer }
+        lotCode: { type: string }
+        harvestDate: { type: string, format: date }
+        harvestTime: { type: ["string", "null"], pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", maxLength: 5 }
+        season: { type: string }
+        treeName: { type: string }
+        treeCode: { type: string }
+        farmName: { type: string }
+        schemeName: { type: string }
+        allocatedGrams: { type: integer, minimum: 1 }
+        entitlementGrams: { type: ["integer", "null"] }
+        previousAllocatedGrams: { type: integer, minimum: 0 }
+        remainingEntitlementGrams: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
     HarvestLookups:
       type: object
       required: [farms, canCreate, canReview]

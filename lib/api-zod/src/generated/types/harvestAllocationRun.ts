@@ -13,6 +13,7 @@ export interface HarvestAllocationRun {
   allocatedGrams: number;
   unallocatedGrams: number;
   eligibleOrderCount: number;
+  eligibleGiftCertificateCount: number;
   allocationCount: number;
   reason: string;
   createdByName: string;

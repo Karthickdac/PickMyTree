@@ -1533,11 +1533,44 @@ export interface GiftClaimInput {
   acceptedTerms: boolean;
 }
 
+export interface GiftHarvestAllocation {
+  id: string;
+  giftCertificateId: string;
+  /** @minimum 1 */
+  certificateSequence: number;
+  certificateNumber: string;
+  lotId: string;
+  lotRevision: number;
+  lotCode: string;
+  harvestDate: string;
+  /**
+     * @maxLength 5
+     * @nullable
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  harvestTime: string | null;
+  season: string;
+  treeName: string;
+  treeCode: string;
+  farmName: string;
+  schemeName: string;
+  /** @minimum 1 */
+  allocatedGrams: number;
+  /** @nullable */
+  entitlementGrams: number | null;
+  /** @minimum 0 */
+  previousAllocatedGrams: number;
+  /** @nullable */
+  remainingEntitlementGrams: number | null;
+  createdAt: string;
+}
+
 export type GiftClaim = GiftRedemption & {
   recipientName: string;
   fulfilment: string;
   deliveryAddress: string;
   claimedAt: string;
+  allocations: GiftHarvestAllocation[];
 };
 
 export type AdoptionPaymentSessionCurrency = typeof AdoptionPaymentSessionCurrency[keyof typeof AdoptionPaymentSessionCurrency];
@@ -2436,6 +2469,7 @@ export interface HarvestAllocationRun {
   allocatedGrams: number;
   unallocatedGrams: number;
   eligibleOrderCount: number;
+  eligibleGiftCertificateCount: number;
   allocationCount: number;
   reason: string;
   createdByName: string;
@@ -2521,6 +2555,8 @@ export interface HarvestAllocation {
 export interface HarvestAllocationPage {
   items: HarvestAllocation[];
   total: number;
+  giftItems: GiftHarvestAllocation[];
+  giftTotal: number;
   page: number;
   pageSize: number;
 }
@@ -2533,10 +2569,12 @@ export interface HarvestAllocationResult {
   allocatedGrams: number;
   unallocatedGrams: number;
   eligibleOrderCount: number;
+  eligibleGiftCertificateCount: number;
   allocationCount: number;
   created: boolean;
   message: string;
   items: HarvestAllocation[];
+  giftItems: GiftHarvestAllocation[];
 }
 
 export type HarvestLookupsFarmsItemTreesItem = {

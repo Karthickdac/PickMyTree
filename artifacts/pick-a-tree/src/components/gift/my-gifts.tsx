@@ -9,6 +9,8 @@ import { Fact, ModeChip, giftBtn } from '@/components/gift/gift-bits';
 import { errorMessage, formatDate } from '@/lib/brand';
 import { savePdf } from '@/lib/gift-flow';
 
+const formatKg = (grams: number) => `${(grams / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
+
 export function MyGifts() {
   const q = useListMyGifts({ query: { queryKey: getListMyGiftsQueryKey() } });
   const [busy, setBusy] = useState<string | null>(null);
@@ -34,6 +36,16 @@ export function MyGifts() {
     <p className="text-sm italic text-muted-foreground">{g.occasion}{g.message ? ` · “${g.message}”` : ''}</p>
     <dl className="mt-5 grid grid-cols-2 gap-4 text-sm md:grid-cols-4"><Fact k="Benefit" v={g.benefit} /><Fact k="Harvest" v={g.fulfilment === 'pickup' ? 'Farm pickup' : 'Delivery'} /><Fact k="Claimed" v={formatDate(g.claimedAt)} /><Fact k="Term ends" v={formatDate(g.endsAt)} />
       {g.groupTreeCode && <Fact k="Shared group tree" v={g.groupTreeCode} mono />}<Fact k="Certificate" v={g.number} mono /></dl>
+    <section className="mt-5 rounded-2xl border border-leaf/25 bg-leaf/5 p-4" aria-label="Measured harvest allocations">
+      <h4 className="font-semibold text-emerald">Measured yield allocated</h4>
+      {g.allocations.length ? <ul className="mt-3 divide-y divide-leaf/15">
+        {g.allocations.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+          <span>{item.season} · {item.treeName} · {item.farmName}<span className="block text-xs text-muted-foreground">{item.lotCode} · harvested {formatDate(item.harvestDate)}</span></span>
+          <span className="font-semibold text-emerald">{formatKg(item.allocatedGrams)}</span>
+        </li>)}
+      </ul> : <p className="mt-2 text-sm text-muted-foreground">Yield allocations appear here after the farm records and verifies a harvest.</p>}
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Allocated yield is an entitlement record. Packing, dispatch, delivery, and any sale proceeds are tracked separately.</p>
+    </section>
     <details className="mt-4 border-t border-gilt/30 pt-3"><summary className="cursor-pointer text-sm font-semibold text-emerald">Scheme terms</summary><div className="mt-3"><AgreementText offer={g.agreement} /></div></details>
     <button type="button" onClick={() => download(g.id, g.number)} disabled={busy !== null} className={`${giftBtn} mt-5`} data-testid={`button-download-gift-${g.id}`}>{busy === g.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download certificate PDF</button>
     {errors[g.id] && <p role="alert" className="mt-3 text-sm text-destructive">{errors[g.id]}</p>}

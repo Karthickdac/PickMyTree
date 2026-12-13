@@ -4,13 +4,15 @@ import express, { type ErrorRequestHandler } from "express";
 import sharp from "sharp";
 import { and, count, eq } from "drizzle-orm";
 import {
-  db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, harvestAllocations, harvestAllocationRuns,
+  db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, giftAllocations, giftCampaigns,
+  giftCertificates, giftHarvestAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
   harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
 import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
 import workspace from "../src/routes/platform-workspace";
 import account from "../src/routes/platform-account";
+import treeGifts from "../src/routes/tree-gifts";
 import { PlatformError } from "../src/lib/platform/errors";
 import { operationsReport } from "../src/lib/platform/reports";
 import { ObjectNotFoundError, ObjectStorageService } from "../src/lib/objectStorage";
@@ -29,7 +31,7 @@ pool.options.options = `${priorOptions ?? ""} -c search_path=${schema},public`.t
 assert.equal((await pool.query("SELECT current_schema() AS name")).rows[0].name, schema);
 
 const farmId = randomUUID(), otherFarmId = randomUUID(), treeId = randomUUID(), otherTreeId = randomUUID();
-const allocationTreeId = randomUUID(), testOnlyTreeId = randomUUID(), saleTreeId = randomUUID(), sameDayTreeId = randomUUID();
+const allocationTreeId = randomUUID(), giftTreeId = randomUUID(), testOnlyTreeId = randomUUID(), saleTreeId = randomUUID(), sameDayTreeId = randomUUID();
 const people = [
   { key: "operator", role: "harvest-operator", scope: farmId, mfa: true },
   { key: "manager", role: "farm-manager", scope: farmId, mfa: true },
@@ -57,7 +59,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", fieldTaskEvidenceRouter, harvest, workspace, account);
+app.use("/api", fieldTaskEvidenceRouter, harvest, workspace, account, treeGifts);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   if (error?.name === "ZodError") console.error(error.issues);
@@ -119,6 +121,7 @@ try {
     { id: farmId, module: "farms", title: "Assigned orchard", status: "listed", data: {} },
     { id: treeId, module: "trees", farmId, title: "Mango tree 1", status: "available", data: { treeCode: "PAT-MAN-001" } },
     { id: allocationTreeId, module: "trees", farmId, title: "Mango tree 3", status: "available", data: { treeCode: "PAT-MAN-003" } },
+    { id: giftTreeId, module: "trees", farmId, title: "Mango tree 7", status: "available", data: { treeCode: "PAT-MAN-007" } },
     { id: testOnlyTreeId, module: "trees", farmId, title: "Mango tree 4", status: "available", data: { treeCode: "PAT-MAN-004" } },
     { id: saleTreeId, module: "trees", farmId, title: "Mango tree 5", status: "available", data: { treeCode: "PAT-MAN-005" } },
     { id: sameDayTreeId, module: "trees", farmId, title: "Mango tree 6", status: "available", data: { treeCode: "PAT-MAN-006" } },
@@ -434,11 +437,49 @@ try {
   const fixedTest = await approvedScheme(testOnlyTreeId, "Test-only fixed plan", schemeConfiguration(testOnlyTreeId, "fixed-quantity", 2, 50, 2));
   const sale = await approvedScheme(saleTreeId, "Sale proceeds plan", schemeConfiguration(saleTreeId, "sale-proceeds", null, 100, 1, ["sale-settlement"]));
   const sameDay = await approvedScheme(sameDayTreeId, "Same-day plan", schemeConfiguration(sameDayTreeId, "harvest-share", null, 50, 2));
+  const giftFixed = await approvedScheme(giftTreeId, "Gift harvest box", schemeConfiguration(giftTreeId, "fixed-quantity", 2, 50, 2));
   const fixedOrderId = await paidOrder(allocationTreeId, "customer", fixed.approvalId);
   const shareOrderId = await paidOrder(allocationTreeId, "customer-two", share.approvalId);
   await paidOrder(testOnlyTreeId, "customer", fixedTest.approvalId, "test");
   await paidOrder(saleTreeId, "customer", sale.approvalId, "live", "sale-settlement", 10000);
   await paidOrder(sameDayTreeId, "customer-two", sameDay.approvalId, "live", "pickup", 5000, new Date("2026-03-15T12:00:00+05:30"));
+  const giftCampaignId = randomUUID(), giftOrderId = randomUUID(), giftPaidAt = new Date("2026-03-14T10:00:00+05:30");
+  const giftAgreement = {
+    id: giftFixed.approvalId, schemeId: giftFixed.schemeId, name: "Gift harvest box", version: 1,
+    feePaise: 988800, taxBps: 0, deliveryFeePaise: 0, durationMonths: 12,
+    benefit: "2 kg of measured mango harvest", fulfilmentMethods: ["pickup"], deliveryRegions: "",
+    fulfilmentPolicy: "Recipient chooses fulfilment after claiming.", risks: "Yield varies.",
+    shortfallPolicy: "Refer to saved terms.", cancellationPolicy: "Refer to saved terms.",
+    terms: "Use only actual verified harvest.", agreementVersion: "v1", inclusions: "", exclusions: "",
+  };
+  const giftConfiguration = schemeConfiguration(giftTreeId, "fixed-quantity", 2, 50, 2);
+  await db.insert(giftCampaigns).values({
+    id: giftCampaignId, schemeId: giftFixed.schemeId, allocationMode: "yield-pool",
+    title: "Mango Harvest Gift", occasion: "Celebration", message: "", minQuantity: 1, maxQuantity: 10,
+    redemptionDays: 90, published: 1, version: 1, createdBy: person("manager").id,
+  });
+  await db.insert(giftOrders).values({
+    id: giftOrderId, campaignId: giftCampaignId, customerId: person("customer").id, idempotencyKey: randomUUID(),
+    customerName: "Gift purchaser", verifiedPhone: person("customer").phone, quantity: 2, mode: "live", state: "active",
+    totalPaise: 1977600, unitFeePaise: 988800, unitTaxPaise: 0,
+    campaignSnapshot: {
+      title: "Mango Harvest Gift", version: 1, occasion: "Celebration", message: "",
+      allocationMode: "yield-pool", schemeConfiguration: giftConfiguration,
+    },
+    agreement: giftAgreement, providerOrderId: `gift-order-${giftOrderId}`, paymentId: `gift-payment-${giftOrderId}`,
+    expiresAt: new Date(giftPaidAt.getTime() - 60000), paidAt: giftPaidAt,
+    endsAt: new Date("2027-03-14T10:00:00+05:30"), redeemUntil: new Date("2026-06-12T10:00:00+05:30"),
+  });
+  await db.insert(giftAllocations).values({
+    orderId: giftOrderId, treeId: giftTreeId, approvalId: giftFixed.approvalId, slots: 2,
+    capacityBps: 10000, certificateSequenceStart: 1,
+  });
+  await db.insert(giftCertificates).values([1, 2].map(sequence => ({
+    orderId: giftOrderId, sequence,
+    entitlementSnapshot: { allocationMode: "yield-pool", benefit: giftAgreement.benefit },
+    tokenHash: createHash("sha256").update(`gift-harvest-${schema}-${sequence}`).digest("hex"),
+    encryptedToken: `encrypted-gift-${sequence}`,
+  })));
 
   const allocationLot = await createVerifiedLot(allocationTreeId, "LOT-ALLOC-01");
   await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Verified paid scheme terms and measured harvest." }, 403, "operator");
@@ -472,6 +513,42 @@ try {
     grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
   }, { mode: "test", from: "2026-03-15", to: "2026-03-15" });
   assert.equal(testReport.metrics.some(metric => metric.key === "harvest-allocated-grams"), false);
+
+  const giftLot = await createVerifiedLot(giftTreeId, "LOT-GIFT-ALLOC-01");
+  const giftRun = await request(`/v1/harvest/lots/${giftLot}/allocate`, "POST", {
+    reason: "Allocate the verified harvest to each paid gift certificate.",
+  }, 201, "second-manager");
+  assert.equal(giftRun.eligibleOrderCount, 0);
+  assert.equal(giftRun.eligibleGiftCertificateCount, 2);
+  assert.equal(giftRun.allocationCount, 2);
+  assert.equal(giftRun.allocatedGrams, 4000);
+  assert.equal(giftRun.unallocatedGrams, 5000);
+  assert.deepEqual(giftRun.giftItems.map((item: any) => item.allocatedGrams), [2000, 2000]);
+  assert.equal((await db.select().from(giftHarvestAllocations).where(eq(giftHarvestAllocations.giftOrderId, giftOrderId))).length, 2);
+  const firstGiftCertificate = (await db.select().from(giftCertificates).where(eq(giftCertificates.orderId, giftOrderId)))[0]!;
+  await db.update(giftCertificates).set({
+    claimedBy: person("customer").id, claimedAt: new Date("2026-03-15T10:00:00+05:30"),
+    recipientName: "Gift recipient", fulfilment: "pickup",
+  }).where(eq(giftCertificates.id, firstGiftCertificate.id));
+  const myGifts = await request("/v1/me/gifts", "GET", undefined, 200, "customer");
+  assert.equal(myGifts.length, 1);
+  assert.equal(myGifts[0].allocations.length, 1);
+  assert.equal(myGifts[0].allocations[0].allocatedGrams, 2000);
+  assert.equal(myGifts[0].allocations[0].certificateSequence, 1);
+  const giftCapReport = await operationsReport({
+    id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
+    grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
+  }, { mode: "live", from: "2026-03-15", to: "2026-03-15" });
+  assert.equal(giftCapReport.metrics.find(metric => metric.key === "harvest-customer-allocations")?.value, 4);
+  assert.equal(giftCapReport.metrics.find(metric => metric.key === "harvest-allocated-grams")?.value, 10500);
+  const giftNextLot = await createVerifiedLot(giftTreeId, "LOT-GIFT-ALLOC-02");
+  const cappedGiftRun = await request(`/v1/harvest/lots/${giftNextLot}/allocate`, "POST", {
+    reason: "Confirm each gift certificate's fixed quantity is capped across harvests.",
+  }, 201, "second-manager");
+  assert.equal(cappedGiftRun.eligibleGiftCertificateCount, 2);
+  assert.equal(cappedGiftRun.allocationCount, 0);
+  assert.equal(cappedGiftRun.allocatedGrams, 0);
+  console.log("PASS verified harvest is allocated by saved tree range to each paid gift QR, displayed only after claim, and capped per certificate");
 
   const nextLot = await createVerifiedLot(allocationTreeId, "LOT-ALLOC-02");
   const nextAllocation = await request(`/v1/harvest/lots/${nextLot}/allocate`, "POST", { reason: "Allocate the next verified harvest under remaining terms." }, 201, "second-manager");

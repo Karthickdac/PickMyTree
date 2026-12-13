@@ -765,6 +765,16 @@ export const RedeemGiftBody = zod.object({
   "acceptedTerms": zod.boolean()
 })
 
+
+export const redeemGiftResponseTwoAllocationsItemHarvestTimeMax = 5;
+
+
+export const redeemGiftResponseTwoAllocationsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const redeemGiftResponseTwoAllocationsItemPreviousAllocatedGramsMin = 0;
+
+
+
 export const RedeemGiftResponse = zod.object({
   "id": zod.string().uuid(),
   "number": zod.string(),
@@ -803,8 +813,39 @@ export const RedeemGiftResponse = zod.object({
   "recipientName": zod.string(),
   "fulfilment": zod.string(),
   "deliveryAddress": zod.string(),
-  "claimedAt": zod.coerce.date()
+  "claimedAt": zod.coerce.date(),
+  "allocations": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "giftCertificateId": zod.string().uuid(),
+  "certificateSequence": zod.number().int().min(1),
+  "certificateNumber": zod.string(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(redeemGiftResponseTwoAllocationsItemHarvestTimeMax).regex(redeemGiftResponseTwoAllocationsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string(),
+  "schemeName": zod.string(),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(redeemGiftResponseTwoAllocationsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
 }))
+}))
+
+
+
+export const listMyGiftsResponseTwoAllocationsItemHarvestTimeMax = 5;
+
+
+export const listMyGiftsResponseTwoAllocationsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const listMyGiftsResponseTwoAllocationsItemPreviousAllocatedGramsMin = 0;
+
 
 
 export const ListMyGiftsResponseItem = zod.object({
@@ -845,7 +886,28 @@ export const ListMyGiftsResponseItem = zod.object({
   "recipientName": zod.string(),
   "fulfilment": zod.string(),
   "deliveryAddress": zod.string(),
-  "claimedAt": zod.coerce.date()
+  "claimedAt": zod.coerce.date(),
+  "allocations": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "giftCertificateId": zod.string().uuid(),
+  "certificateSequence": zod.number().int().min(1),
+  "certificateNumber": zod.string(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(listMyGiftsResponseTwoAllocationsItemHarvestTimeMax).regex(listMyGiftsResponseTwoAllocationsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string(),
+  "schemeName": zod.string(),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(listMyGiftsResponseTwoAllocationsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 }))
 export const ListMyGiftsResponse = zod.array(ListMyGiftsResponseItem)
 
@@ -4079,6 +4141,7 @@ export const CreateHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -4259,6 +4322,7 @@ export const GetHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -4504,6 +4568,7 @@ export const UpdateHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -4695,6 +4760,7 @@ export const SubmitHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -4950,6 +5016,7 @@ export const ReviewHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -5195,6 +5262,7 @@ export const CorrectHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
@@ -5256,6 +5324,14 @@ export const listHarvestAllocationsResponseItemsItemHarvestTimeRegExp = new RegE
 export const listHarvestAllocationsResponseItemsItemPreviousAllocatedGramsMin = 0;
 
 
+export const listHarvestAllocationsResponseGiftItemsItemHarvestTimeMax = 5;
+
+
+export const listHarvestAllocationsResponseGiftItemsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const listHarvestAllocationsResponseGiftItemsItemPreviousAllocatedGramsMin = 0;
+
+
 
 export const ListHarvestAllocationsResponse = zod.object({
   "items": zod.array(zod.object({
@@ -5285,6 +5361,28 @@ export const ListHarvestAllocationsResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "total": zod.number().int(),
+  "giftItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "giftCertificateId": zod.string().uuid(),
+  "certificateSequence": zod.number().int().min(1),
+  "certificateNumber": zod.string(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(listHarvestAllocationsResponseGiftItemsItemHarvestTimeMax).regex(listHarvestAllocationsResponseGiftItemsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string(),
+  "schemeName": zod.string(),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(listHarvestAllocationsResponseGiftItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "giftTotal": zod.number().int(),
   "page": zod.number().int(),
   "pageSize": zod.number().int()
 })
@@ -5311,6 +5409,14 @@ export const allocateHarvestLotResponseItemsItemHarvestTimeRegExp = new RegExp('
 export const allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin = 0;
 
 
+export const allocateHarvestLotResponseGiftItemsItemHarvestTimeMax = 5;
+
+
+export const allocateHarvestLotResponseGiftItemsItemHarvestTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+export const allocateHarvestLotResponseGiftItemsItemPreviousAllocatedGramsMin = 0;
+
+
 
 export const AllocateHarvestLotResponse = zod.object({
   "runId": zod.string().uuid(),
@@ -5320,6 +5426,7 @@ export const AllocateHarvestLotResponse = zod.object({
   "allocatedGrams": zod.number().int(),
   "unallocatedGrams": zod.number().int(),
   "eligibleOrderCount": zod.number().int(),
+  "eligibleGiftCertificateCount": zod.number().int(),
   "allocationCount": zod.number().int(),
   "created": zod.boolean(),
   "message": zod.string(),
@@ -5347,6 +5454,27 @@ export const AllocateHarvestLotResponse = zod.object({
   "previousAllocatedGrams": zod.number().int().min(allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin),
   "remainingEntitlementGrams": zod.number().int().nullable(),
   "status": zod.enum(['allocated']),
+  "createdAt": zod.coerce.date()
+})),
+  "giftItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "giftCertificateId": zod.string().uuid(),
+  "certificateSequence": zod.number().int().min(1),
+  "certificateNumber": zod.string(),
+  "lotId": zod.string().uuid(),
+  "lotRevision": zod.number().int(),
+  "lotCode": zod.string(),
+  "harvestDate": zod.coerce.date(),
+  "harvestTime": zod.string().max(allocateHarvestLotResponseGiftItemsItemHarvestTimeMax).regex(allocateHarvestLotResponseGiftItemsItemHarvestTimeRegExp).nullable(),
+  "season": zod.string(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "farmName": zod.string(),
+  "schemeName": zod.string(),
+  "allocatedGrams": zod.number().int().min(1),
+  "entitlementGrams": zod.number().int().nullable(),
+  "previousAllocatedGrams": zod.number().int().min(allocateHarvestLotResponseGiftItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.number().int().nullable(),
   "createdAt": zod.coerce.date()
 }))
 })

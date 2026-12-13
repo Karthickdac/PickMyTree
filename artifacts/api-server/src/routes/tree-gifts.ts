@@ -1,7 +1,7 @@
 import { Router, type IRouter, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
-import { and, desc, eq } from "drizzle-orm";
-import { db, giftCampaigns, giftOrders, giftCertificates } from "@workspace/db";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { db, giftCampaigns, giftOrders, giftCertificates, giftHarvestAllocations } from "@workspace/db";
 import * as api from "@workspace/api-zod";
 import { actor, identify, PlatformError } from "../lib/platform/access";
 import { campaignDTO, catalogue, giftStaff, saveCampaign } from "../lib/platform/gifts/campaigns";
@@ -90,7 +90,16 @@ router.post("/v1/gifts/redeem", noStore, scanLimit, identify, async (req, res): 
 router.get("/v1/me/gifts", noStore, identify, async (req, res): Promise<void> => {
   const rows = await db.select({ item: giftCertificates, order: giftOrders }).from(giftCertificates)
     .innerJoin(giftOrders, eq(giftCertificates.orderId, giftOrders.id)).where(eq(giftCertificates.claimedBy, actor(req).id)).orderBy(desc(giftCertificates.claimedAt));
-  res.json(api.ListMyGiftsResponse.parse(rows.map(r => claimDTO(r.item, r.order))));
+  const allocations = rows.length ? await db.select().from(giftHarvestAllocations)
+    .where(inArray(giftHarvestAllocations.giftCertificateId, rows.map(row => row.item.id)))
+    .orderBy(desc(giftHarvestAllocations.createdAt)) : [];
+  const byCertificate = new Map<string, typeof allocations>();
+  for (const allocation of allocations) {
+    const list = byCertificate.get(allocation.giftCertificateId) ?? [];
+    list.push(allocation); byCertificate.set(allocation.giftCertificateId, list);
+  }
+  res.json(api.ListMyGiftsResponse.parse(rows.map(row =>
+    claimDTO(row.item, row.order, byCertificate.get(row.item.id) ?? []))));
 });
 router.get("/v1/me/gifts/:id/certificate.pdf", noStore, identify, printLimit, async (req, res): Promise<void> => {
   const { id } = api.DownloadClaimedGiftCertificateParams.parse(req.params), found = await ownGiftClaim(id, actor(req).id);

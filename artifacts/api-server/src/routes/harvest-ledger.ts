@@ -5,7 +5,8 @@ import sharp from "sharp";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
   db, auditEvents, harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, workflowRecords,
-  adoptionApprovals, adoptionOrders, giftAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
+  adoptionApprovals, adoptionOrders, giftAllocations, giftOrders, giftCertificates, giftHarvestAllocations,
+  harvestAllocations, harvestAllocationRuns,
   type HarvestMeasurementData,
 } from "@workspace/db";
 import {
@@ -22,6 +23,7 @@ import {
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
+import { giftHarvestAllocationDTO } from "../lib/platform/gifts/harvest";
 import { clearTemporaryHarvestEvidenceSource, expirePendingHarvestEvidenceUpload } from "../lib/platform/harvest-evidence-cleanup";
 
 const router: IRouter = Router();
@@ -708,16 +710,30 @@ router.get("/v1/harvest/allocations", async (req, res): Promise<void> => {
     query.treeId ? eq(harvestLots.treeId, query.treeId) : undefined,
     query.season ? eq(harvestLots.season, normalizeSeason(query.season)) : undefined,
   );
-  const [rows, total] = await Promise.all([
+  const giftWhere = and(
+    farmScope(a),
+    query.farmId ? eq(harvestLots.farmId, query.farmId) : undefined,
+    query.treeId ? eq(harvestLots.treeId, query.treeId) : undefined,
+    query.season ? eq(harvestLots.season, normalizeSeason(query.season)) : undefined,
+  );
+  const [rows, total, giftRows, giftTotal] = await Promise.all([
     db.select({ allocation: harvestAllocations }).from(harvestAllocations)
       .innerJoin(harvestLots, eq(harvestLots.id, harvestAllocations.lotId))
       .where(where).orderBy(desc(harvestAllocations.createdAt), desc(harvestAllocations.id))
       .limit(pageSize).offset((page - 1) * pageSize),
     db.select({ n: count() }).from(harvestAllocations)
       .innerJoin(harvestLots, eq(harvestLots.id, harvestAllocations.lotId)).where(where),
+    db.select({ allocation: giftHarvestAllocations }).from(giftHarvestAllocations)
+      .innerJoin(harvestLots, eq(harvestLots.id, giftHarvestAllocations.lotId))
+      .where(giftWhere).orderBy(desc(giftHarvestAllocations.createdAt), desc(giftHarvestAllocations.id))
+      .limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ n: count() }).from(giftHarvestAllocations)
+      .innerJoin(harvestLots, eq(harvestLots.id, giftHarvestAllocations.lotId)).where(giftWhere),
   ]);
   res.json(ListHarvestAllocationsResponse.parse({
-    items: rows.map(row => allocationDTO(row.allocation)), total: total[0]?.n ?? 0, page, pageSize,
+    items: rows.map(row => allocationDTO(row.allocation)), total: total[0]?.n ?? 0,
+    giftItems: giftRows.map(row => giftHarvestAllocationDTO(row.allocation)), giftTotal: giftTotal[0]?.n ?? 0,
+    page, pageSize,
   }));
 });
 
@@ -755,7 +771,10 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
       const existing = await tx.select().from(harvestAllocations).where(and(
         eq(harvestAllocations.lotId, lot.id), eq(harvestAllocations.lotRevision, lot.currentRevision),
       ));
-      return { lot, run: existingRun, items: existing, created: false, message: "This verified harvest revision was already processed." };
+      const gifts = await tx.select().from(giftHarvestAllocations).where(and(
+        eq(giftHarvestAllocations.lotId, lot.id), eq(giftHarvestAllocations.lotRevision, lot.currentRevision),
+      ));
+      return { lot, run: existingRun, items: existing, giftItems: gifts, created: false, message: "This verified harvest revision was already processed." };
     }
 
     const start = new Date(`${lot.harvestDate}T00:00:00+05:30`);
@@ -763,14 +782,92 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
     const eventAt = revision.measurement.harvestTime
       ? new Date(`${lot.harvestDate}T${revision.measurement.harvestTime}:00+05:30`) : null;
     const eligibilityStart = eventAt ?? start, eligibilityEnd = eventAt ?? end;
-    const giftCapacity = await tx.select({ orderId: giftOrders.id }).from(giftAllocations)
+    const giftRowsForTree = await tx.select({ allocation: giftAllocations, order: giftOrders }).from(giftAllocations)
       .innerJoin(giftOrders, eq(giftOrders.id, giftAllocations.orderId))
       .where(and(
         eq(giftAllocations.treeId, lot.treeId), eq(giftOrders.mode, "live"), eq(giftOrders.state, "active"),
         isNotNull(giftOrders.paidAt), lt(giftOrders.paidAt, eligibilityEnd),
         or(isNull(giftOrders.endsAt), gte(giftOrders.endsAt, eligibilityStart)),
       ));
-    if (giftCapacity.length) throw new PlatformError(409, "This tree has active gift-pool allocations. Recipient-level harvest allocation must be configured before this lot can be distributed.");
+    const eligibleGiftOrders = [...new Map(giftRowsForTree.map(row => [row.order.id, row.order])).values()];
+    const eligibleGiftOrderIds = eligibleGiftOrders.map(order => order.id);
+    const giftOrderRows = eligibleGiftOrderIds.length
+      ? await tx.select().from(giftAllocations).where(inArray(giftAllocations.orderId, eligibleGiftOrderIds))
+        .orderBy(asc(giftAllocations.orderId), asc(giftAllocations.treeId)).for("update")
+      : [];
+    const giftOrderById = new Map(eligibleGiftOrders.map(order => [order.id, order]));
+    const giftAllocationByTree = new Map<string, typeof giftOrderRows>();
+    for (const row of giftOrderRows) {
+      const list = giftAllocationByTree.get(row.orderId) ?? [];
+      list.push(row); giftAllocationByTree.set(row.orderId, list);
+    }
+    for (const order of eligibleGiftOrders) {
+      const rows = giftAllocationByTree.get(order.id) ?? [];
+      if (!rows.length || rows.reduce((sum, row) => sum + row.slots, 0) !== order.quantity) {
+        throw new PlatformError(409, "A paid gift order's certificate-to-tree allocation is incomplete; resolve it before distributing this harvest.");
+      }
+      const hasSequence = rows.map(row => row.certificateSequenceStart !== null);
+      if (hasSequence.some(Boolean) && !hasSequence.every(Boolean)) {
+        throw new PlatformError(409, "A paid gift order has a partial certificate-to-tree mapping and requires manual review.");
+      }
+      if (hasSequence.every(Boolean)) {
+        const ranges = rows.map(row => ({
+          start: row.certificateSequenceStart!, end: row.certificateSequenceStart! + row.slots - 1,
+        })).sort((left, right) => left.start - right.start);
+        if (ranges[0]?.start !== 1 || ranges.at(-1)?.end !== order.quantity ||
+            ranges.some((range, index) => index > 0 && range.start !== ranges[index - 1]!.end + 1)) {
+          throw new PlatformError(409, "A paid gift order contains overlapping or missing certificate-to-tree ranges.");
+        }
+      } else {
+        let nextSequence = 1;
+        for (const row of rows) {
+          await tx.update(giftAllocations).set({ certificateSequenceStart: nextSequence })
+            .where(eq(giftAllocations.id, row.id));
+          row.certificateSequenceStart = nextSequence;
+          nextSequence += row.slots;
+        }
+      }
+    }
+    const certificates = eligibleGiftOrderIds.length
+      ? await tx.select().from(giftCertificates).where(inArray(giftCertificates.orderId, eligibleGiftOrderIds))
+        .orderBy(asc(giftCertificates.orderId), asc(giftCertificates.sequence)).for("update")
+      : [];
+    const certificatesByOrder = new Map<string, typeof certificates>();
+    for (const certificate of certificates) {
+      const list = certificatesByOrder.get(certificate.orderId) ?? [];
+      list.push(certificate); certificatesByOrder.set(certificate.orderId, list);
+    }
+    const eligibleGiftAssignments: Array<{
+      order: typeof giftOrders.$inferSelect;
+      allocation: typeof giftAllocations.$inferSelect;
+      certificate: typeof giftCertificates.$inferSelect;
+    }> = [];
+    for (const row of giftRowsForTree) {
+      const order = giftOrderById.get(row.order.id)!;
+      const orderCertificates = certificatesByOrder.get(order.id) ?? [];
+      if (orderCertificates.length !== order.quantity ||
+          orderCertificates.some((certificate, index) => certificate.sequence !== index + 1)) {
+        throw new PlatformError(409, "A paid gift order is missing numbered certificates needed to record individual yield entitlements.");
+      }
+      const rangeStart = row.allocation.certificateSequenceStart ?? giftOrderRows.find(
+        allocation => allocation.id === row.allocation.id,
+      )?.certificateSequenceStart;
+      if (!rangeStart) throw new PlatformError(409, "A gift certificate is not mapped to its backing tree.");
+      for (const certificate of orderCertificates) {
+        if (certificate.sequence >= rangeStart && certificate.sequence < rangeStart + row.allocation.slots) {
+          eligibleGiftAssignments.push({ order, allocation: row.allocation, certificate });
+        }
+      }
+    }
+    if (eligibleGiftAssignments.length !== giftRowsForTree.reduce((sum, row) => sum + row.allocation.slots, 0)) {
+      throw new PlatformError(409, "Some paid gift certificates do not map to this tree's saved harvest capacity.");
+    }
+    if (!eventAt && eligibleGiftOrders.some(order =>
+      order.paidAt!.valueOf() >= start.valueOf() ||
+      (order.endsAt !== null && order.endsAt.valueOf() < end.valueOf())
+    )) {
+      throw new PlatformError(409, "A gift order began or ended during this harvest date. Record the exact India-local harvest time before calculating eligibility.");
+    }
 
     const orders = await tx.select().from(adoptionOrders).where(and(
       eq(adoptionOrders.treeId, lot.treeId), eq(adoptionOrders.mode, "live"), eq(adoptionOrders.state, "active"),
@@ -783,22 +880,36 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
     )) {
       throw new PlatformError(409, "An adoption began or ended during this harvest date. Record the exact India-local harvest time before calculating eligibility.");
     }
-    if (orders.reduce((sum, order) => sum + order.capacityBps, 0) > 10000) {
+    const giftCapacityBps = giftRowsForTree.reduce((sum, row) => sum + row.allocation.capacityBps, 0);
+    if (orders.reduce((sum, order) => sum + order.capacityBps, 0) + giftCapacityBps > 10000) {
       throw new PlatformError(409, "The active purchase capacities exceed this tree's verified harvest.");
     }
     if (orders.some(order => order.fulfilment === "sale-settlement")) {
       throw new PlatformError(409, "This tree has a sale-settlement plan. Harvest sale and payout approval must be completed before customer allocations.");
     }
-    const approvals = orders.length ? await tx.select().from(adoptionApprovals)
-      .where(inArray(adoptionApprovals.id, [...new Set(orders.map(order => order.approvalId))])) : [];
+    const approvalIds = [...new Set([
+      ...orders.map(order => order.approvalId),
+      ...giftRowsForTree.map(row => row.allocation.approvalId).filter((id): id is string => id !== null),
+    ])];
+    const approvals = approvalIds.length ? await tx.select().from(adoptionApprovals)
+      .where(inArray(adoptionApprovals.id, approvalIds)) : [];
     const approvalById = new Map(approvals.map(approval => [approval.id, approval]));
     const previousRows = orders.length ? await tx.select({
       orderId: harvestAllocations.orderId, allocatedGrams: harvestAllocations.allocatedGrams,
     }).from(harvestAllocations).where(inArray(harvestAllocations.orderId, orders.map(order => order.id))) : [];
     const previousByOrder = new Map<string, number>();
     for (const row of previousRows) previousByOrder.set(row.orderId, (previousByOrder.get(row.orderId) ?? 0) + row.allocatedGrams);
+    const giftCertificateIds = eligibleGiftAssignments.map(item => item.certificate.id);
+    const giftPreviousRows = giftCertificateIds.length ? await tx.select({
+      certificateId: giftHarvestAllocations.giftCertificateId, allocatedGrams: giftHarvestAllocations.allocatedGrams,
+    }).from(giftHarvestAllocations).where(inArray(giftHarvestAllocations.giftCertificateId, giftCertificateIds)) : [];
+    const previousByCertificate = new Map<string, number>();
+    for (const row of giftPreviousRows) {
+      previousByCertificate.set(row.certificateId, (previousByCertificate.get(row.certificateId) ?? 0) + row.allocatedGrams);
+    }
     const measurement = revision.measurement;
     const allocationInputs: Array<typeof harvestAllocations.$inferInsert> = [];
+    const giftAllocationInputs: Array<typeof giftHarvestAllocations.$inferInsert> = [];
     let allocatedGrams = 0;
     for (const order of orders) {
       if (!["pickup", "delivery"].includes(order.fulfilment)) {
@@ -857,36 +968,117 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
       });
       allocatedGrams += allocated;
     }
+    const giftAssignmentsByOrderTree = new Map<string, typeof eligibleGiftAssignments>();
+    for (const assignment of eligibleGiftAssignments) {
+      const key = `${assignment.order.id}:${assignment.allocation.id}`;
+      const list = giftAssignmentsByOrderTree.get(key) ?? [];
+      list.push(assignment); giftAssignmentsByOrderTree.set(key, list);
+    }
+    for (const assignments of giftAssignmentsByOrderTree.values()) {
+      const { order, allocation } = assignments[0]!;
+      if (assignments.length !== allocation.slots || assignments.some((item, index) =>
+        index > 0 && item.certificate.sequence !== assignments[index - 1]!.certificate.sequence + 1)) {
+        throw new PlatformError(409, "A gift tree allocation does not match a complete consecutive recipient range.");
+      }
+      const approvalId = allocation.approvalId;
+      if (!approvalId) throw new PlatformError(409, "A gift recipient's approved scheme snapshot is missing.");
+      const approval = approvalById.get(approvalId);
+      if (!approval || approval.recordId !== order.agreement.schemeId) {
+        throw new PlatformError(409, "A gift recipient's approved scheme version does not match the paid agreement.");
+      }
+      const savedConfiguration = order.campaignSnapshot.schemeConfiguration;
+      const parsed = CreateManagedSchemeBody.safeParse({
+        name: order.agreement.name,
+        configuration: savedConfiguration ?? approval.snapshot.configuration,
+      });
+      if (!parsed.success) throw new PlatformError(409, "The paid gift plan's saved yield terms cannot be calculated safely.");
+      const configuration = parsed.data.configuration;
+      if (!["fixed-quantity", "harvest-share"].includes(configuration.allocationType)) {
+        throw new PlatformError(409, "This gift plan does not have a supported measured-harvest allocation rule.");
+      }
+      let entitlementGrams: number | null = null;
+      if (configuration.allocationType === "fixed-quantity") {
+        if (configuration.unit !== "kg" || configuration.quantity === null) {
+          throw new PlatformError(409, "Fixed-count gift plans require a counted-harvest ledger before allocation.");
+        }
+        const fixedGrams = configuration.quantity * 1000;
+        if (!Number.isSafeInteger(fixedGrams) || fixedGrams <= 0) {
+          throw new PlatformError(409, "Fixed gift harvest quantities must use exact whole-gram precision.");
+        }
+        entitlementGrams = fixedGrams;
+      }
+      const totalPlannedGrams = roundPlannedGrams(
+        measurement.retainedGrams * allocation.capacityBps / 10000,
+        configuration.roundingRule,
+      );
+      const baseGrams = Math.floor(totalPlannedGrams / assignments.length);
+      const remainderGrams = totalPlannedGrams - baseGrams * assignments.length;
+      for (const [index, assignment] of assignments.entries()) {
+        const previousAllocatedGrams = previousByCertificate.get(assignment.certificate.id) ?? 0;
+        const plannedGrams = baseGrams + (index < remainderGrams ? 1 : 0);
+        const allocated = entitlementGrams === null ? plannedGrams
+          : Math.min(plannedGrams, Math.max(0, entitlementGrams - previousAllocatedGrams));
+        if (allocated <= 0) continue;
+        const schemeSnapshot = {
+          name: order.agreement.name, version: order.agreement.version,
+          campaignTitle: String(order.campaignSnapshot.title ?? order.agreement.name),
+          allocationType: configuration.allocationType, configuration,
+          certificateSequence: assignment.certificate.sequence,
+        };
+        const harvestSnapshot = {
+          lotCode: lot.lotCode, harvestDate: lot.harvestDate, harvestTime: measurement.harvestTime ?? null,
+          treeName: tree.title, treeCode: String(tree.data.treeCode ?? ""), farmName: farm.title,
+          retainedGrams: measurement.retainedGrams, gradeBreakdown: measurement.gradeBreakdown,
+          previousAllocatedGrams, roundingRule: configuration.roundingRule,
+        };
+        giftAllocationInputs.push({
+          lotId: lot.id, lotRevision: lot.currentRevision, giftOrderId: order.id,
+          giftCertificateId: assignment.certificate.id, certificateSequence: assignment.certificate.sequence,
+          farmId: lot.farmId, treeId: lot.treeId, approvalId, season: lot.season,
+          allocatedGrams: allocated, entitlementGrams, schemeSnapshot, harvestSnapshot,
+          reason: input.reason.trim(), allocatedBy: a.id,
+        });
+        allocatedGrams += allocated;
+      }
+    }
     if (allocatedGrams > measurement.retainedGrams) throw new PlatformError(409, "Calculated allocations exceed the retained measured harvest.");
     if (allocationInputs.length) await tx.insert(harvestAllocations).values(allocationInputs);
-    const message = orders.length === 0
-      ? "No paid live adoption was active on this harvest date; the measured lot remains unallocated."
-      : allocationInputs.length === 0
+    if (giftAllocationInputs.length) await tx.insert(giftHarvestAllocations).values(giftAllocationInputs);
+    const allocationCount = allocationInputs.length + giftAllocationInputs.length;
+    const eligibleGiftCertificateCount = eligibleGiftAssignments.length;
+    const message = orders.length === 0 && eligibleGiftCertificateCount === 0
+      ? "No paid live adoption or gift recipient was active on this harvest date; the measured lot remains unallocated."
+      : allocationCount === 0
         ? "All eligible fixed-quantity entitlements are already fulfilled; no additional yield was allocated."
-        : "Measured yield was allocated using the saved purchase terms.";
+        : "Measured yield was allocated to eligible adoption orders and individual gift certificates using their saved purchase terms.";
     const [run] = await tx.insert(harvestAllocationRuns).values({
       lotId: lot.id, lotRevision: lot.currentRevision, retainedGrams: measurement.retainedGrams,
       allocatedGrams, unallocatedGrams: measurement.retainedGrams - allocatedGrams,
-      eligibleOrderCount: orders.length, allocationCount: allocationInputs.length,
+      eligibleOrderCount: orders.length, eligibleGiftCertificateCount, allocationCount,
       reason: input.reason.trim(), createdBy: a.id,
     }).returning();
     await tx.insert(auditEvents).values({
       actorId: a.id, action: "harvest-allocation-processed", module: "harvest-allocations", recordId: lot.id,
       reason: input.reason.trim(), before: null,
       after: { revision: lot.currentRevision, retainedGrams: measurement.retainedGrams, allocatedGrams,
-        unallocatedGrams: measurement.retainedGrams - allocatedGrams, eligibleOrderCount: orders.length, allocationCount: allocationInputs.length },
+        unallocatedGrams: measurement.retainedGrams - allocatedGrams, eligibleOrderCount: orders.length,
+        eligibleGiftCertificateCount, allocationCount },
     });
     const saved = allocationInputs.length ? await tx.select().from(harvestAllocations).where(and(
       eq(harvestAllocations.lotId, lot.id), eq(harvestAllocations.lotRevision, lot.currentRevision),
     )) : [];
-    return { lot, run: run!, items: saved, created: true, message };
+    const savedGiftItems = giftAllocationInputs.length ? await tx.select().from(giftHarvestAllocations).where(and(
+      eq(giftHarvestAllocations.lotId, lot.id), eq(giftHarvestAllocations.lotRevision, lot.currentRevision),
+    )) : [];
+    return { lot, run: run!, items: saved, giftItems: savedGiftItems, created: true, message };
   });
   const response = AllocateHarvestLotResponse.parse({
     runId: result.run.id, lotId: result.lot.id, lotRevision: result.lot.currentRevision, retainedGrams: result.run.retainedGrams,
-    allocatedGrams: result.items.reduce((sum, item) => sum + item.allocatedGrams, 0),
+    allocatedGrams: result.run.allocatedGrams,
     unallocatedGrams: result.run.unallocatedGrams, eligibleOrderCount: result.run.eligibleOrderCount,
+    eligibleGiftCertificateCount: result.run.eligibleGiftCertificateCount,
     allocationCount: result.run.allocationCount, created: result.created, message: result.message,
-    items: result.items.map(allocationDTO),
+    items: result.items.map(allocationDTO), giftItems: result.giftItems.map(giftHarvestAllocationDTO),
   });
   res.status(result.created ? 201 : 200).json(response);
 });

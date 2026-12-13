@@ -5,7 +5,7 @@ import {
   useAllocateHarvestLot, useCorrectHarvestLot, useCreateHarvestLot, useGetHarvestLot, useGetHarvestSummary,
   useListHarvestAllocations,
   useListHarvestLookups, useListHarvestLots, useReviewHarvestLot, useSubmitHarvestLot,
-  useUpdateHarvestLot, type HarvestAllocation, type HarvestLotDetail, type HarvestLotInput, type HarvestLotReviewInputDecision, type HarvestLotState,
+  useUpdateHarvestLot, type GiftHarvestAllocation, type HarvestAllocation, type HarvestLotDetail, type HarvestLotInput, type HarvestLotReviewInputDecision, type HarvestLotState,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppHeading } from '@/components/app-shell';
@@ -213,6 +213,7 @@ export function HarvestLedgerPage() {
                       reviewReason={reviewReason} allocationReason={allocationReason} allocationMessage={allocationMessage}
                       allocationOpen={allocationOpen}
                       allocations={(allocations.data?.items ?? []).filter(item => item.lotId === current.id && item.lotRevision === current.currentRevision)}
+                       giftAllocations={(allocations.data?.giftItems ?? []).filter(item => item.lotId === current.id && item.lotRevision === current.currentRevision)}
                       allocationError={allocations.isError ? errorMessage(allocations.error) : ''}
                       failure={failure} pending={pending}
                       onReviewReason={setReviewReason} onAllocationReason={setAllocationReason} onAllocationOpen={setAllocationOpen}
@@ -254,11 +255,12 @@ function HistoricalEvidence({ lotId, evidence }: { lotId: string; evidence: Harv
 
 function LotDetail({
   lot, canCreate, canReview, formMode, reviewReason, allocationReason, allocationMessage, allocationOpen,
-  allocations, allocationError, failure, pending,
+  allocations, giftAllocations, allocationError, failure, pending,
   onReviewReason, onAllocationReason, onAllocationOpen, onFormMode, onSubmit, onSubmitLot, onReview, onAllocate,
 }: {
   lot: HarvestLotDetail; canCreate: boolean; canReview: boolean; formMode: FormMode; reviewReason: string;
   allocationReason: string; allocationMessage: string; allocationOpen: boolean; allocations: HarvestAllocation[];
+  giftAllocations: GiftHarvestAllocation[];
   allocationError: string; failure: string; pending: boolean;
   onReviewReason: (value: string) => void; onAllocationReason: (value: string) => void; onAllocationOpen: (value: boolean) => void;
   onFormMode: (value: FormMode) => void;
@@ -343,13 +345,14 @@ function LotDetail({
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <SmallMetric label="Eligible paid orders" value={String(lot.allocationRun.eligibleOrderCount)} />
+        <SmallMetric label="Eligible gift recipients" value={String(lot.allocationRun.eligibleGiftCertificateCount)} />
         <SmallMetric label="Customer allocations" value={String(lot.allocationRun.allocationCount)} />
         <SmallMetric label="Allocated" value={formatKg(lot.allocationRun.allocatedGrams)} />
         <SmallMetric label="Still unallocated" value={formatKg(lot.allocationRun.unallocatedGrams)} />
       </div>
       <p className="mt-3 rounded-xl bg-secondary/50 p-3 text-sm text-emerald">{allocationMessage || (
-        lot.allocationRun.eligibleOrderCount === 0
-          ? 'No paid live adoption was active on this harvest date; the measured lot remains unallocated.'
+        lot.allocationRun.eligibleOrderCount === 0 && lot.allocationRun.eligibleGiftCertificateCount === 0
+          ? 'No paid live adoption or gift recipient was active on this harvest date; the measured lot remains unallocated.'
           : lot.allocationRun.allocationCount === 0
             ? 'No further quantity was allocated because eligible fixed entitlements were already fulfilled.'
             : 'Measured yield was allocated using each saved purchase scheme.'
@@ -361,6 +364,15 @@ function LotDetail({
             <span className="font-semibold">{formatKg(item.allocatedGrams)}</span>
           </li>)}
         </ul> : <p className="mt-3 text-sm text-muted-foreground">No customer allocation rows were created in this run. Review the recorded reason and resolve the eligibility or entitlement issue through the operations process.</p>}
+      {giftAllocations.length > 0 && <div className="mt-4">
+        <h4 className="text-sm font-semibold text-emerald">Gift certificate allocations</h4>
+        <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
+          {giftAllocations.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+            <span><strong className="text-emerald">{item.certificateNumber}</strong> · {item.schemeName} · {item.treeCode}</span>
+            <span className="font-semibold">{formatKg(item.allocatedGrams)}</span>
+          </li>)}
+        </ul>
+      </div>}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">This ledger records entitlement quantities only. It does not confirm packing, dispatch, customer receipt or a cash settlement.</p>
     </section>}
     {(lot.state === 'verified' || lot.state === 'rejected') && canCreate && <div className="mt-5">

@@ -5,6 +5,7 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { GiftHarvestAllocation } from './giftHarvestAllocation';
 import type { HarvestAllocation } from './harvestAllocation';
 
 export interface HarvestAllocationResult {
@@ -15,8 +16,10 @@ export interface HarvestAllocationResult {
   allocatedGrams: number;
   unallocatedGrams: number;
   eligibleOrderCount: number;
+  eligibleGiftCertificateCount: number;
   allocationCount: number;
   created: boolean;
   message: string;
   items: HarvestAllocation[];
+  giftItems: GiftHarvestAllocation[];
 }

@@ -82,10 +82,12 @@ export const giftAllocations = pgTable("pat_gift_allocations", {
   approvalId: uuid("approval_id").references(() => adoptionApprovals.id),
   slots: integer("slots").notNull(),
   capacityBps: integer("capacity_bps").notNull(),
+  certificateSequenceStart: integer("certificate_sequence_start"),
 }, t => [
   uniqueIndex("pat_gift_allocation_tree").on(t.orderId, t.treeId),
   index("pat_gift_allocation_tree_lookup").on(t.treeId),
   check("pat_gift_allocation_capacity", sql`${t.capacityBps} BETWEEN 1 AND 10000 AND ${t.slots} > 0`),
+  check("pat_gift_allocation_sequence", sql`${t.certificateSequenceStart} IS NULL OR ${t.certificateSequenceStart} >= 1`),
 ]);
 export const insertGiftCampaignSchema = createInsertSchema(giftCampaigns).omit({ id: true });
 export const insertGiftOrderSchema = createInsertSchema(giftOrders).omit({ id: true, createdAt: true });
