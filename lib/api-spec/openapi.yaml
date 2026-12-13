@@ -1497,6 +1497,85 @@ paths:
             image/webp:
               schema: { type: string, format: binary }
         "404": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/farms/records/{farmId}/authority-documents:
+    parameters:
+      - { in: path, name: farmId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listFarmAuthorityDocuments
+      responses:
+        "200":
+          description: Scoped private authority evidence for a farm revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FarmAuthorityDocumentList" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/farms/records/{farmId}/authority-documents/uploads:
+    parameters:
+      - { in: path, name: farmId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestFarmAuthorityDocumentUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FarmAuthorityDocumentUploadInput" }
+      responses:
+        "201":
+          description: Private upload URL for an executed farm authority PDF
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FarmAuthorityDocumentUploadUrl" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/farms/records/{farmId}/authority-documents/{evidenceId}/complete:
+    parameters:
+      - { in: path, name: farmId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeFarmAuthorityDocumentUpload
+      responses:
+        "200":
+          description: Private source PDF saved with verified size and SHA-256 fingerprint
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FarmAuthorityDocument" }
+        "400": { $ref: "#/components/responses/Failure" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "404": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/farms/records/{farmId}/authority-documents/{evidenceId}/review:
+    parameters:
+      - { in: path, name: farmId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: reviewFarmAuthorityDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FarmAuthorityDocumentReviewInput" }
+      responses:
+        "200":
+          description: Independently reviewed farm authority evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FarmAuthorityDocument" }
+        "403": { $ref: "#/components/responses/Failure" }
+        "409": { $ref: "#/components/responses/Failure" }
+  /v1/workspace/farms/records/{farmId}/authority-documents/{evidenceId}/file:
+    parameters:
+      - { in: path, name: farmId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: evidenceId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadFarmAuthorityDocument
+      responses:
+        "200":
+          description: Private PDF source served only as an attachment to authorized staff
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Failure" }
   /v1/workspace/products/records/{productId}/safety-documents:
     parameters:
       - { in: path, name: productId, required: true, schema: { type: string, format: uuid } }
@@ -3107,6 +3186,52 @@ components:
         items: { type: array, items: { $ref: "#/components/schemas/ObservationEvidence" } }
         canUpload: { type: boolean }
         canReview: { type: boolean }
+    FarmAuthorityDocumentUploadInput:
+      type: object
+      additionalProperties: false
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 180 }
+        size: { type: integer, minimum: 1, maximum: 20971520 }
+        contentType: { type: string, enum: [application/pdf] }
+    FarmAuthorityDocumentUploadUrl:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    FarmAuthorityDocument:
+      type: object
+      required: [id, name, status, sourceVersion, byteSize, sha256, reviewReason, reviewerName, ownedByMe, createdAt, reviewedAt, fileUrl, canReview]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [pending, ready, approved, rejected, expired] }
+        sourceVersion: { type: integer, minimum: 1 }
+        byteSize: { type: ["integer", "null"] }
+        sha256: { type: ["string", "null"], pattern: "^[a-f0-9]{64}$" }
+        reviewReason: { type: ["string", "null"] }
+        reviewerName: { type: ["string", "null"] }
+        ownedByMe: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        fileUrl: { type: ["string", "null"] }
+        canReview: { type: boolean }
+    FarmAuthorityDocumentList:
+      type: object
+      required: [items, canUpload, canReview]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FarmAuthorityDocument" } }
+        canUpload: { type: boolean }
+        canReview: { type: boolean }
+    FarmAuthorityDocumentReviewInput:
+      type: object
+      additionalProperties: false
+      required: [decision, reason, sourceVersion]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+        sourceVersion: { type: integer, minimum: 1 }
     ProductSafetyDocumentUploadInput:
       type: object
       required: [name, size, contentType]

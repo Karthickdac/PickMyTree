@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, FileClock, LayoutGrid, Lock, Pencil, Plus, Search, Tractor } from 'lucide-react';
-import { useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type Module, type PlatformRecord } from '@workspace/api-client-react';
+import { getListRecordsQueryKey, useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type Module, type PlatformRecord, type RecordPage } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
 import { EmptyState, ErrorState, StatusPill } from '@/components/site/bits';
 import { RecordFields, RecordFormDialog, RecordRow, TransitionDialog } from '@/components/records';
@@ -18,6 +18,7 @@ import { useGetMe } from '@workspace/api-client-react';
 import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
 import { InventoryLedgerPage } from '@/components/inventory/inventory-ledger';
 import { TaskEvidencePanel } from '@/components/field-tasks/task-evidence';
+import { hasFieldTaskListCache, loadFieldTaskList, rememberedFieldTaskUser, rememberFieldTaskUser, saveFieldTaskList } from '@/lib/field-task-list-cache';
 
 function useOnlineStatus() {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
@@ -28,6 +29,15 @@ function useOnlineStatus() {
   }, []);
   return online;
 }
+
+const OFFLINE_TASK_MODULE: Module = {
+  key: 'tasks', title: 'Field tasks', description: 'Previously loaded assigned tasks. Refresh online before acting.',
+  canCreate: false, fields: [
+    { key: 'category', label: 'Task type', type: 'text', required: false },
+    { key: 'dueDate', label: 'Due date', type: 'date', required: false },
+    { key: 'instructions', label: 'Instructions', type: 'textarea', required: false },
+  ], statuses: ['planned', 'assigned', 'accepted', 'in-progress', 'blocked', 'evidence-submitted', 'reviewed', 'completed', 'cancelled'],
+};
 
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
@@ -75,14 +85,28 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
   const [selected, setSelected] = useState<PlatformRecord | null>(null);
   const [editing, setEditing] = useState<PlatformRecord | null>(null);
   const [transition, setTransition] = useState<string | null>(null);
+  const [offlineData, setOfflineData] = useState<RecordPage | null>(null);
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
   const params = { page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
-  const { data, isLoading, isError, error, refetch } = useListRecords(mod.key, params);
-  const canShowCachedTasks = mod.key === 'tasks' && !!data && ![401, 403].includes(errorStatus(error) ?? 0);
+  const listQueryKey = [...getListRecordsQueryKey(mod.key, params), userId ?? 'signed-out'];
+  const { data, isLoading, isError, error, refetch } = useListRecords(mod.key, params, { query: { queryKey: listQueryKey } });
   useEffect(() => {
-    if (selected && data) { const fresh = data.items.find((r) => r.id === selected.id); if (fresh && fresh.version !== selected.version) setSelected(fresh); }
-  }, [data, selected]);
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+    setOfflineData(null);
+    if (mod.key !== 'tasks' || !userId) return;
+    if (data && !isError) {
+      saveFieldTaskList(userId, { page: 1 }, data);
+      return;
+    }
+    if (isError && ![401, 403].includes(errorStatus(error) ?? 0)) {
+      setOfflineData(loadFieldTaskList(userId, { page: 1 }));
+    }
+  }, [userId, mod.key, data, isError, error, page, search, status]);
+  const displayData = data ?? offlineData;
+  const canShowCachedTasks = mod.key === 'tasks' && !!displayData && ![401, 403].includes(errorStatus(error) ?? 0);
+  useEffect(() => {
+    if (selected && displayData) { const fresh = displayData.items.find((r) => r.id === selected.id); if (fresh && fresh.version !== selected.version) setSelected(fresh); }
+  }, [displayData, selected]);
+  const pages = displayData ? Math.max(1, Math.ceil(displayData.total / displayData.pageSize)) : 1;
 
   return (
     <>
@@ -91,8 +115,8 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
         {mod.canCreate && <button type="button" onClick={() => setCreating(true)} disabled={mod.key === 'tasks' && !online} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-new-record"><Plus className="h-4 w-4" />New draft</button>}
       </AppHeading>
       <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">{mod.description}</p>
-      {mod.key === 'tasks' && data && (!online || isError) && canShowCachedTasks && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="banner-cached-task-list">
-        <span>{online ? 'The latest refresh failed. Showing tasks loaded earlier.' : 'Offline: showing tasks already loaded in this session. Status and evidence changes need online review before they reach the server.'}</span>
+      {mod.key === 'tasks' && displayData && (!online || isError) && canShowCachedTasks && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="banner-cached-task-list">
+        <span>{online ? 'The latest refresh failed. Showing tasks loaded earlier.' : 'Offline: showing the task list saved on this device. Server refresh is required before any change is submitted.'}</span>
         <button type="button" onClick={() => void refetch()} disabled={!online} className="rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald disabled:opacity-50" data-testid="button-refresh-cached-tasks">Refresh tasks</button>
       </div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
@@ -103,11 +127,11 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
           <SelectContent><SelectItem value="all">All statuses</SelectItem>{mod.statuses.map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      {isError && !canShowCachedTasks ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading && !data ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div> : data && data.items.length > 0 ? (
+      {isError && !canShowCachedTasks ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading && !displayData ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div> : displayData && displayData.items.length > 0 ? (
         <>
-          <div className="space-y-2">{data.items.map((r) => <RecordRow key={r.id} record={r} onOpen={() => setSelected(r)} />)}</div>
+          <div className="space-y-2">{displayData.items.map((r) => <RecordRow key={r.id} record={r} onOpen={() => setSelected(r)} />)}</div>
           <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
-            <span data-testid="text-records-total">{data.total} records</span>
+            <span data-testid="text-records-total">{displayData.total} records</span>
             <div className="flex items-center gap-2">
               <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-full border border-border p-2 disabled:opacity-40" aria-label="Previous" data-testid="button-prev-page"><ChevronLeft className="h-4 w-4" /></button>
               <span>{page} / {pages}</span>
@@ -156,24 +180,29 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
 export default function WorkspacePage() {
   const { module: key } = useParams<{ module?: string }>();
   const { data: modules, isLoading, isError, error, refetch } = useListWorkspaceModules();
-  const { data: me } = useGetMe();
+  const { data: me, isError: meIsError, error: meError } = useGetMe();
   const online = useOnlineStatus();
+  const currentUserId = me?.id ?? (!online && ![401, 403].includes(errorStatus(meError) ?? 0) ? rememberedFieldTaskUser() : undefined);
+  useEffect(() => { if (me?.id) rememberFieldTaskUser(me.id); }, [me?.id]);
   useSeo('Operations workspace', 'Staff workspace for farms, trees, tasks, harvest and support records.');
+  const offlineTasksReady = !online && !!currentUserId
+    && ![401, 403].includes(errorStatus(meError) ?? 0) && hasFieldTaskListCache(currentUserId);
   const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor },
     { href: '/manage/reports', label: 'Reports', icon: ClipboardList },
     ...(me?.roles.some(r => ['administrator', 'super-administrator'].includes(r)) ? [{ href: '/manage/access', label: 'Staff access', icon: Lock }] : []),
-    ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : m.key === 'tickets' ? '/workspace/support' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList }))];
-  const mod = modules?.find((m) => m.key === key);
+    ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : m.key === 'tickets' ? '/workspace/support' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList })),
+    ...(!modules && offlineTasksReady ? [{ href: '/workspace/tasks', label: 'Field tasks', icon: ClipboardList }] : [])];
+  const mod = modules?.find((m) => m.key === key) ?? (key === 'tasks' && offlineTasksReady ? OFFLINE_TASK_MODULE : undefined);
   let body;
-  if (isError && [401, 403].includes(errorStatus(error) ?? 0)) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Staff access required." body="Your account does not have an operations role. Roles are granted by a verified administrator." />;
-  else if (isLoading && !modules) body = <Skeleton className="h-96" />;
-  else if (isError && !modules) body = <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
+  if (isError && [401, 403].includes(errorStatus(error) ?? 0) || meIsError && [401, 403].includes(errorStatus(meError) ?? 0)) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Staff access required." body="Your account does not have an operations role. Roles are granted by a verified administrator." />;
+  else if (isLoading && !modules && !offlineTasksReady) body = <Skeleton className="h-96" />;
+  else if (isError && !modules && !offlineTasksReady) body = <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
   else if (key === 'support') body = <SupportDesk mode="staff" header={actions => <AppHeading eyebrow="Operations" title="Support desk">{actions}</AppHeading>} />;
   else if (!key) body = <Overview modules={modules ?? []} />;
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
   else if (key === 'harvest') body = <HarvestLedgerPage />;
   else if (key === 'batches') body = <InventoryLedgerPage />;
-  else body = <ModuleView key={mod.key} mod={mod} userId={me?.id}
+  else body = <ModuleView key={mod.key} mod={mod} userId={currentUserId}
     canGenerateTreeQr={me?.roles.some(role => ['administrator', 'super-administrator', 'farm-manager'].includes(role)) === true} />;
   return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>
     {modules && (!online || isError) && ![401, 403].includes(errorStatus(error) ?? 0) && <p className="mx-auto mt-4 max-w-6xl rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status">

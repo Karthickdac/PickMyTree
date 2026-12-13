@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db, workflowRecords, adoptionApprovals, adoptionOrders, catalogueImages, giftAllocations, giftOrders, type WorkflowRecord, type AdoptionApproval } from "@workspace/db";
+import { db, workflowRecords, adoptionApprovals, adoptionOrders, catalogueImages, farmAuthorityEvidence, giftAllocations, giftOrders, type WorkflowRecord, type AdoptionApproval } from "@workspace/db";
 import { CreateManagedSchemeBody } from "@workspace/api-zod";
 import { validateSchemeConfiguration } from "./schemes";
 
@@ -31,7 +31,7 @@ export async function contentBlockers(record: WorkflowRecord, reader: Reader = d
     if (c.fulfilmentMethods.includes("delivery") && !c.deliveryRegions.trim()) blockers.push("Specify delivery regions.");
     if (c.farmId) {
       const [farm] = await reader.select().from(workflowRecords).where(and(eq(workflowRecords.id, c.farmId), eq(workflowRecords.module, "farms")));
-      if (!farm || !(await currentApproval(farm, reader))) blockers.push("Verify the assigned farm first.");
+      if (!farm || !(await currentApproval(farm, reader)) || (await contentBlockers(farm, reader)).length) blockers.push("Verify the assigned farm, current authority evidence and actual farm photo first.");
       const trees = c.treeIds.length ? await reader.select().from(workflowRecords).where(and(eq(workflowRecords.module, "trees"), inArray(workflowRecords.id, c.treeIds))) : [];
       if (trees.length !== c.treeIds.length || trees.some(t => t.farmId !== c.farmId || t.data.species !== c.species || (c.variety.trim() && String(t.data.variety).trim().toLowerCase() !== c.variety.trim().toLowerCase()))) blockers.push("Correct the tree, farm, species or variety assignments.");
       if ((await Promise.all(trees.map(t => currentApproval(t, reader)))).some(a => !a)) blockers.push("Verify each assigned tree first.");
@@ -43,9 +43,16 @@ export async function contentBlockers(record: WorkflowRecord, reader: Reader = d
   if (images.length !== imageIds.length || images.some(i => i.isIllustrative) || images.length < (record.module === "trees" ? 2 : 1)) {
     blockers.push(record.module === "trees" ? "Upload at least two actual tree photos and remove species imagery." : "Upload an actual farm photo and remove orchard imagery.");
   }
+  if (record.module === "farms") {
+    const authority = await reader.select({ id: farmAuthorityEvidence.id }).from(farmAuthorityEvidence).where(and(
+      eq(farmAuthorityEvidence.farmId, record.id), eq(farmAuthorityEvidence.status, "approved"),
+      eq(farmAuthorityEvidence.sourceVersion, record.version), eq(farmAuthorityEvidence.approvedVersion, record.version),
+    ));
+    if (!authority.length) blockers.push("Upload the executed farm authority PDF and have a different administrator approve it for this exact revision.");
+  }
   if (record.module === "trees") {
     const [farm] = record.farmId ? await reader.select().from(workflowRecords).where(and(eq(workflowRecords.id, record.farmId), eq(workflowRecords.module, "farms"))) : [];
-    if (!farm || !(await currentApproval(farm, reader))) blockers.push("Verify the parent farm first.");
+    if (!farm || !(await currentApproval(farm, reader)) || (await contentBlockers(farm, reader)).length) blockers.push("Verify the parent farm, current authority evidence and actual farm photo first.");
     if (!record.data.treeCode || !record.data.species || !record.data.variety) blockers.push("Complete the permanent tree identity, species and variety.");
   }
   return blockers;

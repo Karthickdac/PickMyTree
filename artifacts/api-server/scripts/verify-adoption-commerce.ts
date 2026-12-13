@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
-import { db, pool, platformUsers, roleGrants, workflowRecords, catalogueImages, adoptionOrders, adoptionApprovals, auditEvents } from "@workspace/db";
+import { db, pool, platformUsers, roleGrants, workflowRecords, catalogueImages, adoptionOrders, adoptionApprovals, auditEvents, farmAuthorityEvidence } from "@workspace/db";
 import approvals from "../src/routes/adoption-approvals";
 import checkout from "../src/routes/adoption-checkout";
 import schemes from "../src/routes/scheme-management";
@@ -86,6 +86,12 @@ try {
     { id: treeId, module: "trees", title: "Private verification Neelum", status: "listed", farmId, createdBy: editor.id, data: { imageIds, treeCode: `PAT-${randomUUID().slice(0, 8)}`, species: "Mango", variety: "Neelum" } },
     { id: schemeId, module: "schemes", title: "Private verification harvest", status: "draft", createdBy: editor.id, data: { configuration } },
   ]);
+  await db.insert(farmAuthorityEvidence).values({
+    farmId, sourceVersion: 1, approvedVersion: 1, uploaderId: editor.id, reviewerId: people.find(person => person.key === "reviewer")!.id,
+    name: "Executed authority verification fixture.pdf", status: "approved", sourcePath: "",
+    objectPath: "/objects/private-verification/farm-authority.pdf", originalByteSize: 100, byteSize: 100,
+    sha256: "a".repeat(64), reviewReason: "Independent verification fixture", reviewedAt: new Date(),
+  });
   const decision = (recordId: string) => ({ recordId, version: 1, decision: "approve", reason: "Actually reviewed the private verification fixture and exact revision", evidenceReference: "Private verification record", validUntil: day(365), inspectedOn: day(-1), qualification: "Private verification inspector", attested: true });
   await request("/v1/management/adoption-readiness", "GET", undefined, 401, "");
   await request("/v1/management/adoption-readiness", "GET", undefined, 403, "customer");

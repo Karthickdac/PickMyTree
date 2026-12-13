@@ -5929,6 +5929,129 @@ export const DownloadObservationEvidenceParams = zod.object({
 export const DownloadObservationEvidenceResponse = zod.unknown()
 
 
+export const ListFarmAuthorityDocumentsParams = zod.object({
+  "farmId": zod.coerce.string().uuid()
+})
+
+
+export const listFarmAuthorityDocumentsResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ListFarmAuthorityDocumentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(listFarmAuthorityDocumentsResponseItemsItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable(),
+  "canReview": zod.boolean()
+})),
+  "canUpload": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+export const RequestFarmAuthorityDocumentUploadParams = zod.object({
+  "farmId": zod.coerce.string().uuid()
+})
+
+export const requestFarmAuthorityDocumentUploadBodyNameMax = 180;
+
+export const requestFarmAuthorityDocumentUploadBodySizeMax = 20971520;
+
+
+
+export const RequestFarmAuthorityDocumentUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestFarmAuthorityDocumentUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestFarmAuthorityDocumentUploadBodySizeMax),
+  "contentType": zod.enum(['application/pdf'])
+})
+
+export const RequestFarmAuthorityDocumentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteFarmAuthorityDocumentUploadParams = zod.object({
+  "farmId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+
+export const completeFarmAuthorityDocumentUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteFarmAuthorityDocumentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(completeFarmAuthorityDocumentUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable(),
+  "canReview": zod.boolean()
+})
+
+
+export const ReviewFarmAuthorityDocumentParams = zod.object({
+  "farmId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const reviewFarmAuthorityDocumentBodyReasonMin = 10;
+export const reviewFarmAuthorityDocumentBodyReasonMax = 2000;
+
+
+
+
+export const ReviewFarmAuthorityDocumentBody = zod.object({
+  "decision": zod.enum(['approve', 'reject']),
+  "reason": zod.string().min(reviewFarmAuthorityDocumentBodyReasonMin).max(reviewFarmAuthorityDocumentBodyReasonMax),
+  "sourceVersion": zod.number().int().min(1)
+})
+
+
+export const reviewFarmAuthorityDocumentResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ReviewFarmAuthorityDocumentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
+  "sourceVersion": zod.number().int().min(1),
+  "byteSize": zod.number().int().nullable(),
+  "sha256": zod.string().regex(reviewFarmAuthorityDocumentResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable(),
+  "canReview": zod.boolean()
+})
+
+
+export const DownloadFarmAuthorityDocumentParams = zod.object({
+  "farmId": zod.coerce.string().uuid(),
+  "evidenceId": zod.coerce.string().uuid()
+})
+
+export const DownloadFarmAuthorityDocumentResponse = zod.unknown()
+
+
 export const ListProductSafetyDocumentsParams = zod.object({
   "productId": zod.coerce.string().uuid()
 })

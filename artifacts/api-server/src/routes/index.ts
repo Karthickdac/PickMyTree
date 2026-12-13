@@ -17,6 +17,7 @@ import treeGiftsRouter from "./tree-gifts";
 import harvestLedgerRouter from "./harvest-ledger";
 import inventoryLedgerRouter from "./inventory-ledger";
 import fieldTaskEvidenceRouter from "./field-task-evidence";
+import farmAuthorityEvidenceRouter from "./farm-authority-evidence";
 import observationEvidenceRouter from "./observation-evidence";
 import productSafetyEvidenceRouter from "./product-safety-evidence";
 
@@ -27,6 +28,7 @@ router.use(treeGiftsRouter);
 router.use(harvestLedgerRouter);
 router.use(inventoryLedgerRouter);
 router.use(fieldTaskEvidenceRouter);
+router.use(farmAuthorityEvidenceRouter);
 router.use(observationEvidenceRouter);
 router.use(productSafetyEvidenceRouter);
 router.use(publicRouter);

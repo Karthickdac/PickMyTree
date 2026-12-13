@@ -54,11 +54,11 @@ Software gaps and external dependencies are deliberately distinguished.
 |---|---|---|---|
 | C01 Public website | `/`, `/adopt`, `/adopt/:id`, `/farms`, information/gift/contact/learning pages; `platform-public.ts` | Public listings, real enquiry persistence, no fabricated adoption availability | Farm detail, complete CMS/banner/FAQ/translation publication; SEO and accessibility acceptance; genuine operational content |
 | C02 Accounts/portal | `/sign-in`, `/portal`, profile/orders/adoptions/support/notifications; `platform-account.ts` | Auth0 verified mobile identity, own records, consent history, saved delivery address book with one default, checkout address selection/prefill, private customer-data export, sign-in number cannot be rewritten through profile | Critical-account-change/recovery and deletion/retention fulfilment; actual signed-in/mobile acceptance |
-| C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review; MFA/farm-scoped permanent QR labels point only to the public tree page and audit each generation; assigned workers can record version-checked QR matches/mismatches on in-progress tasks | Boundary/zone mapping, approved replacement/reassignment, private authority uploads and scoped team workflows; real inspections |
+| C03 Farm/tree inventory | `/manage/farms`, farm/tree/photo editor, private authority-document panel, `/manage/adoption-readiness`; catalogue and review routes | Optimistic locking, permanent tree codes, current-source approval, real-photo checks, expiry and independent review; private farm authority PDFs require MFA upload and a different administrator's exact-version approval; edits invalidate that evidence; MFA/farm-scoped permanent QR labels point only to the public tree page and audit each generation; assigned workers can record version-checked QR matches/mismatches on in-progress tasks | Boundary/zone mapping, approved replacement/reassignment and scoped team workflows; real inspections and legal authority acceptance |
 | C04 Schemes | `/manage/schemes`, revisions/preview, public published cards | Exact paise, assignments/eligibility/calendar validation; published listings separate from immutable purchase approval | Purchased-formula harvest calculation and full commercial/legal operational acceptance |
 | C05 Reservation/commerce | `/checkout/:treeId`, `/adoption-orders/:id`; `adoption-checkout.ts`, `adoption-orders.ts` | Transactional capacity, idempotency, exact captures, raw signatures, late-payment review, immutable agreements; private accepted-agreement PDF after verified activation | Refund requests/independent approval/provider execution/reconciliation; statutory invoice; renewal and closure rules; actual paid provider test and webhook delivery |
 | C06 Passport/media | `/portal/trees/:adoptionId`; `/workspace/updates`; `passport.ts`, `observation-evidence.ts` | Own activated adoption only; masks exact GPS/private documents; current inspection distinct from accepted agreement; versioned field photos require independent review; timeline includes approved care updates and verified measured harvest allocations without claiming fulfilment | Full seasonal/lifecycle timeline, real-world inspection and media authenticity acceptance |
-| C07 Field operations | `/workspace/tasks` with private task photos, review, local task-note/status drafts and IndexedDB offline photo drafts | Farm-scoped assignment; sanitized uploads; independent MFA review; rejection/resubmission; same-session cached task list; seven-day user/task-scoped notes/status intents/photos; status changes stay local until task refresh and explicit online confirmation; metadata-free offline WebP, 8-photo/24 MB limits, version-checked sync/rebase; assigned workers can record in-progress tree QR matches/mismatches; 30-minute temporary uploads are cleaned with retry | Persistent task-list cache across reloads, broader mobile/device acceptance, submitted-evidence retention policy and real field acceptance |
+| C07 Field operations | `/workspace/tasks` with private task photos, review, local task-note/status drafts and IndexedDB offline photo drafts | Farm-scoped assignment; sanitized uploads; independent MFA review; rejection/resubmission; seven-day user-scoped task-list cache across reloads with task-only fields, no location/customer/evidence data, and sign-out clearing; seven-day user/task-scoped notes/status intents/photos; status changes stay local until task refresh and explicit online confirmation; metadata-free offline WebP, 8-photo/24 MB limits, version-checked sync/rebase; assigned workers can record in-progress tree QR matches/mismatches; 30-minute temporary uploads are cleaned with retry | Broader mobile/device acceptance, submitted-evidence retention policy and real field acceptance |
 | C08 Agronomy | `/workspace/assessments`, `/workspace/recommendations`; `platform-workspace.ts` | MFA agronomist approval; recommendations require a current independently approved assessment for the same tree, a currently approved product safety PDF and an exact matching approved-use code; no automatic orders or customer charges | Assessment-photo evidence/provenance, assigned expert queue and follow-up notifications; real credential and treatment acceptance |
 | C09 Optional Nourish | Public explanation; recommendation drafts | Purchasing is deliberately unavailable; no customer charges or hidden deductions | Explicit presentation/view/expiry/approve/decline/payment/application/verification journey, versioned consent and stoppage controls |
 | C10 Products/batches | Product safety-document panel; `/workspace/batches`; `inventory-ledger.ts`, `product-safety-evidence.ts` | Product submission/approval requires a version-bound private PDF, parsed and fingerprinted without altering source bytes, independent authorized review, staff-only attachment downloads; batch release requires a farm-scoped sanitized supplier photo; append-only inventory movements and safety checks | Supplier directory/onboarding; external verification of product labels/authorization; full optional Nourish consent/commerce lifecycle remains C09; qualified safety acceptance and real stock records |
@@ -91,14 +91,15 @@ Software gaps and external dependencies are deliberately distinguished.
 - `verify-profile-addresses.ts`: checks normalized saved-address records, the
   exactly-one-default rule, unique identifiers, length limits and the ten-address
   cap. It does not replace signed-in browser acceptance.
-- `verify-customer-service.ts`: twelve groups in a disposable private schema:
+- `verify-customer-service.ts`: thirteen groups in a disposable private schema:
   case idempotency/access, conversations/internal notes/MFA, triage/reopening/
   escalation, notifications/Tamil/verified phone, private account export and
    cross-customer isolation, grants/revocation/audit, Passport ownership/masked
    data, exact-version private field photos/MFA/independent moderation and owner-
     only photo retrieval, version-bound private product PDFs/independent review/
-    staff-only access, agronomist-only recommendation checks, permanent tree QR
-    privacy/MFA, plus report scope/paise/mode/export.
+     staff-only access, private farm authority PDFs/MFA/independent exact-version
+     review/invalidation, agronomist-only recommendation checks, permanent tree
+     QR privacy/MFA, plus report scope/paise/mode/export.
 - `verify-harvest-ledger.ts`: isolated-schema checks cover farm scope, MFA,
   balanced measurement/grade/loss records, recorder/submitter separation,
   private sanitized harvest-photo uploads, SHA-256 fingerprints, mandatory
@@ -123,7 +124,9 @@ Software gaps and external dependencies are deliberately distinguished.
   non-sensitive draft checks; read-only comparison of all published plans with
   their actual public tree assignments. No orders or payments are created.
 - `pick-a-tree/scripts/verify-guided-ui.ts`: isolated DOM component checks for
-  user/task-scoped offline note and photo retention, image sanitization, version
+  offline workspace reopening from a user-scoped persistent task list after reload,
+  cache clearing on sign-out, field-only data, user/task-scoped
+  offline note and photo retention, image sanitization, version
   rebase and explicit sync, farm-worker photo-upload and reviewer controls, harvest
   kilogram-to-gram conversion and reconciliation, required inventory
   receipt fields, all-plan comparison,

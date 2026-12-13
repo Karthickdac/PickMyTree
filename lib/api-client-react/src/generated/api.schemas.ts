@@ -2347,6 +2347,94 @@ export interface ObservationEvidenceList {
   canReview: boolean;
 }
 
+export type FarmAuthorityDocumentUploadInputContentType = typeof FarmAuthorityDocumentUploadInputContentType[keyof typeof FarmAuthorityDocumentUploadInputContentType];
+
+
+export const FarmAuthorityDocumentUploadInputContentType = {
+  'application/pdf': 'application/pdf',
+} as const;
+
+export interface FarmAuthorityDocumentUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 20971520
+     */
+  size: number;
+  contentType: FarmAuthorityDocumentUploadInputContentType;
+}
+
+export interface FarmAuthorityDocumentUploadUrl {
+  id: string;
+  uploadUrl: string;
+}
+
+export type FarmAuthorityDocumentStatus = typeof FarmAuthorityDocumentStatus[keyof typeof FarmAuthorityDocumentStatus];
+
+
+export const FarmAuthorityDocumentStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  approved: 'approved',
+  rejected: 'rejected',
+  expired: 'expired',
+} as const;
+
+export interface FarmAuthorityDocument {
+  id: string;
+  name: string;
+  status: FarmAuthorityDocumentStatus;
+  /** @minimum 1 */
+  sourceVersion: number;
+  /** @nullable */
+  byteSize: number | null;
+  /**
+     * @nullable
+     * @pattern ^[a-f0-9]{64}$
+     */
+  sha256: string | null;
+  /** @nullable */
+  reviewReason: string | null;
+  /** @nullable */
+  reviewerName: string | null;
+  ownedByMe: boolean;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  fileUrl: string | null;
+  canReview: boolean;
+}
+
+export interface FarmAuthorityDocumentList {
+  items: FarmAuthorityDocument[];
+  canUpload: boolean;
+  canReview: boolean;
+}
+
+export type FarmAuthorityDocumentReviewInputDecision = typeof FarmAuthorityDocumentReviewInputDecision[keyof typeof FarmAuthorityDocumentReviewInputDecision];
+
+
+export const FarmAuthorityDocumentReviewInputDecision = {
+  approve: 'approve',
+  reject: 'reject',
+} as const;
+
+export interface FarmAuthorityDocumentReviewInput {
+  decision: FarmAuthorityDocumentReviewInputDecision;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  reason: string;
+  /** @minimum 1 */
+  sourceVersion: number;
+}
+
 export type ProductSafetyDocumentUploadInputContentType = typeof ProductSafetyDocumentUploadInputContentType[keyof typeof ProductSafetyDocumentUploadInputContentType];
 
 

@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 // Auth0 account, reservation or Razorpay session is created.
 const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://unit.invalid/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'Element', 'Node', 'NodeFilter', 'SVGElement', 'Event', 'CustomEvent', 'MouseEvent', 'MutationObserver'] as const) {
+for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLFormElement', 'DocumentFragment', 'Element', 'Node', 'NodeFilter', 'SVGElement', 'Event', 'CustomEvent', 'MouseEvent', 'MutationObserver'] as const) {
   Object.defineProperty(globalThis, key, { value: key === 'window' ? win : win[key], configurable: true });
 }
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
@@ -95,9 +95,20 @@ const taskEvidenceId = '00000000-0000-4000-8000-000000000206';
 const scanTreeId = '00000000-0000-4000-8000-000000000209';
 const transitionTaskId = '00000000-0000-4000-8000-000000000207';
 const transitionUserId = '00000000-0000-4000-8000-000000000208';
+const farmAuthorityTestId = '00000000-0000-4000-8000-000000000210';
+const farmAuthorityDocumentId = '00000000-0000-4000-8000-000000000211';
 const taskEvidenceItems: Record<string, unknown>[] = [];
 const taskStatusRequests: { url: string; body: Record<string, unknown> }[] = [];
 const taskQrScans: Record<string, unknown>[] = [];
+let farmAuthorityList: Record<string, any> = {
+  items: [{
+    id: farmAuthorityDocumentId, name: 'executed-authority.pdf', status: 'ready', sourceVersion: 2,
+    byteSize: 2048, sha256: 'c'.repeat(64), reviewReason: null, reviewerName: null,
+    ownedByMe: false, createdAt: '2026-12-12T10:00:00.000Z', reviewedAt: null,
+    fileUrl: `/api/v1/workspace/farms/records/${farmAuthorityTestId}/authority-documents/${farmAuthorityDocumentId}/file`,
+    canReview: true,
+  }], canUpload: true, canReview: true,
+};
 const tree = { id: treeId, name: 'Mango tree', treeCode: 'UNIT-MANGO', farmName: 'Orchard', species: 'Mango', variety: 'Neelum', zone: 'A', status: 'available', description: 'A tree profile', images: [], adoptionEligible: true };
 const offer = {
   id: '00000000-0000-4000-8000-000000000011', schemeId: '00000000-0000-4000-8000-000000000021',
@@ -129,6 +140,21 @@ const metadata = () => ({
 });
 globalThis.fetch = async (input, init) => {
   const url = String(input);
+  if (url.endsWith('/v1/me') || url.endsWith('/v1/workspace/modules')
+    || url.includes('/v1/workspace/tasks/records') && (!init?.method || init.method === 'GET')) {
+    return new Response(JSON.stringify({ error: 'Offline verification fixture' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes(`/v1/workspace/farms/records/${farmAuthorityTestId}/authority-documents`)) {
+    if (url.endsWith(`/${farmAuthorityDocumentId}/review`) && init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as Record<string, any>;
+      farmAuthorityList = { ...farmAuthorityList, canReview: false, items: [{
+        ...farmAuthorityList.items[0], status: body.decision === 'approve' ? 'approved' : 'rejected',
+        reviewReason: body.reason, reviewedAt: new Date().toISOString(), canReview: false,
+      }] };
+      return new Response(JSON.stringify(farmAuthorityList.items[0]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(farmAuthorityList), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
   if (url === 'https://upload.invalid/task-photo' && init?.method === 'PUT') return new Response('ok', { status: 200 });
   if (url.includes(`/v1/workspace/tasks/${evidenceTaskId}/tree-scan`) && init?.method === 'POST') {
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -198,6 +224,7 @@ try {
   const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
   const { TransitionDialog } = await vite.ssrLoadModule('/src/components/records.tsx');
   const taskDrafts = await vite.ssrLoadModule('/src/lib/field-task-drafts.ts');
+  const taskListCache = await vite.ssrLoadModule('/src/lib/field-task-list-cache.ts');
   const transitionDrafts = await vite.ssrLoadModule('/src/lib/field-task-transition-drafts.ts');
   const offlinePhotos = await vite.ssrLoadModule('/src/lib/field-task-offline-photos.ts');
   const { HarvestLotForm } = await vite.ssrLoadModule('/src/components/harvest/lot-form.tsx');
@@ -207,6 +234,7 @@ try {
   const { InventoryEvidencePanel } = await vite.ssrLoadModule('/src/components/inventory/inventory-evidence.tsx');
   const { ObservationEvidencePanel } = await vite.ssrLoadModule('/src/components/records/observation-evidence.tsx');
   const { ProductSafetyDocumentsPanel } = await vite.ssrLoadModule('/src/components/records/product-safety-documents.tsx');
+  const { FarmAuthorityDocumentsPanel } = await vite.ssrLoadModule('/src/components/records/farm-authority-documents.tsx');
   const observationId = '00000000-0000-4000-8000-000000000301';
   const observationClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   observationClient.setQueryData(api.getListObservationEvidenceQueryKey(observationId), {
@@ -253,6 +281,22 @@ try {
   assert.ok(productHost.querySelector('[data-testid="download-product-safety-document-00000000-0000-4000-8000-000000000402"]'));
   await act(() => productRoot.unmount()); productClient.clear(); productHost.remove();
   console.log('PASS private product safety-document panel, PDF download and stale-version warning');
+  const authorityClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const authorityHost = document.createElement('div'); document.body.append(authorityHost);
+  const authorityRoot = createRoot(authorityHost);
+  await act(async () => { authorityRoot.render(h(QueryClientProvider, { client: authorityClient }, h(FarmAuthorityDocumentsPanel, {
+    farmId: farmAuthorityTestId, version: 2,
+  }))); });
+  await settle();
+  assert.ok(authorityHost.textContent?.includes('Private farm authority documents'));
+  assert.ok(authorityHost.textContent?.includes('different administrator'));
+  assert.ok(authorityHost.querySelector('[data-testid="input-farm-authority-document"]'));
+  assert.ok(authorityHost.querySelector(`[data-testid="button-approve-farm-authority-${farmAuthorityDocumentId}"]`));
+  await setValue(authorityHost, `#authority-review-${farmAuthorityDocumentId}`, 'Reviewed signed document and current farm authority.');
+  await click(authorityHost.querySelector(`[data-testid="button-approve-farm-authority-${farmAuthorityDocumentId}"]`));
+  assert.ok(authorityHost.textContent?.includes('independently approved for its current farm revision'));
+  await act(() => authorityRoot.unmount()); authorityClient.clear(); authorityHost.remove();
+  console.log('PASS private farm authority PDF upload guidance and independent-review controls');
   const { default: PrivatePassportPage } = await vite.ssrLoadModule('/src/pages/private-passport.tsx');
   const passportId = '00000000-0000-4000-8000-000000000501';
   const passportClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -366,7 +410,43 @@ try {
   assert.equal(taskDrafts.loadFieldTaskNoteDraft(evidenceUserId, evidenceTaskId)?.reason, 'Record the irrigation inspection.');
   assert.equal(persistedDraft?.baseVersion, 1);
   taskDrafts.removeFieldTaskNoteDraft(evidenceUserId, evidenceTaskId);
+  const cachedListUser = '00000000-0000-4000-8000-000000000212';
+  assert.equal(taskListCache.saveFieldTaskList(cachedListUser, { page: 1 }, {
+    items: [{ id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 2,
+      createdAt: '2026-12-12T10:00:00.000Z', farmId: 'farm-private', treeId: scanTreeId, allowedTransitions: ['blocked'],
+      data: { category: 'irrigation', dueDate: '2026-12-13', instructions: 'Check the east row.', completionNotes: 'Internal staff note', evidenceIds: ['private-file'], latitude: 10.123 } }],
+    total: 40, page: 1, pageSize: 25,
+  }), true);
+  const cachedList = taskListCache.loadFieldTaskList(cachedListUser, { page: 1 });
+  assert.equal(cachedList?.items.length, 1);
+  assert.equal(cachedList?.total, 1, 'offline list pagination must not imply uncached pages');
+  assert.deepEqual(Object.keys(cachedList?.items[0]?.data ?? {}).sort(), ['category', 'dueDate', 'instructions']);
+  assert.equal(taskListCache.hasFieldTaskListCache(cachedListUser), true);
+  assert.equal(taskListCache.loadFieldTaskList('00000000-0000-4000-8000-000000000213', { page: 1 }), null);
+  assert.equal(taskListCache.rememberedFieldTaskUser(), cachedListUser);
+  taskListCache.clearFieldTaskListCache(cachedListUser);
+  assert.equal(taskListCache.hasFieldTaskListCache(cachedListUser), false);
+  console.log('PASS offline task-list cache persists across reloads, scopes by user and strips customer, evidence and location fields');
+  const offlineWorkspaceUser = '00000000-0000-4000-8000-000000000214';
+  taskListCache.saveFieldTaskList(offlineWorkspaceUser, { page: 1 }, {
+    items: [{ id: evidenceTaskId, title: 'Saved irrigation task', status: 'in-progress', version: 2,
+      createdAt: '2026-12-12T10:00:00.000Z', data: { category: 'irrigation', instructions: 'Check the east row.' }, allowedTransitions: ['blocked'] }],
+    total: 1, page: 1, pageSize: 25,
+  });
   Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
+  const { default: WorkspacePage } = await vite.ssrLoadModule('/src/pages/workspace.tsx');
+  const workspaceClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const workspaceLocation = memoryLocation({ path: '/workspace/tasks', record: true });
+  const workspaceHost = document.createElement('div'); document.body.append(workspaceHost);
+  const workspaceRoot = createRoot(workspaceHost);
+  await act(async () => { workspaceRoot.render(h(QueryClientProvider, { client: workspaceClient },
+    h(Router, { hook: workspaceLocation.hook }, h(Route, { path: '/workspace/:module' }, h(WorkspacePage, {}))))); });
+  await settle(); await settle();
+  assert.ok(workspaceHost.querySelector('[data-testid="banner-cached-task-list"]'));
+  assert.ok(workspaceHost.textContent?.includes('Saved irrigation task'));
+  await act(() => workspaceRoot.unmount()); workspaceClient.clear(); workspaceHost.remove();
+  taskListCache.clearFieldTaskListCache(offlineWorkspaceUser);
+  console.log('PASS workspace reopens the last authorized task list after a reload while offline');
   const evidenceQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
   evidenceQueryClient.setQueryData(api.getListTaskEvidenceQueryKey(evidenceTaskId), { items: [], canUpload: true, canReview: false });
   const evidenceHost = document.createElement('div'); document.body.append(evidenceHost);

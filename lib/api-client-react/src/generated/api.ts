@@ -47,6 +47,11 @@ import type {
   EnquiryInput,
   FailureResponse,
   Farm,
+  FarmAuthorityDocument,
+  FarmAuthorityDocumentList,
+  FarmAuthorityDocumentReviewInput,
+  FarmAuthorityDocumentUploadInput,
+  FarmAuthorityDocumentUploadUrl,
   FarmEditorInput,
   FarmEditorUpdate,
   FarmImageUploadInput,
@@ -9908,6 +9913,442 @@ export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadObservationEvidenceQueryOptions(observationId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListFarmAuthorityDocumentsUrl = (farmId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/farms/records/${farmId}/authority-documents`
+}
+
+export const listFarmAuthorityDocuments = async (farmId: string, options?: Parameters<typeof customFetch>[1]): Promise<FarmAuthorityDocumentList> => {
+
+  return customFetch<FarmAuthorityDocumentList>(getListFarmAuthorityDocumentsUrl(farmId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFarmAuthorityDocumentsQueryKey = (farmId: string,) => {
+    return [
+    `/api/v1/workspace/farms/records/${farmId}/authority-documents`
+    ] as const;
+    }
+
+
+export const getListFarmAuthorityDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError = ErrorType<FailureResponse>>(farmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFarmAuthorityDocumentsQueryKey(farmId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>> = ({ signal }) => listFarmAuthorityDocuments(farmId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: farmId !== null && farmId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListFarmAuthorityDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>>
+export type ListFarmAuthorityDocumentsQueryError = ErrorType<FailureResponse>
+
+
+export function useListFarmAuthorityDocuments<TData = Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError = ErrorType<FailureResponse>>(
+ farmId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFarmAuthorityDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listFarmAuthorityDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFarmAuthorityDocuments<TData = Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError = ErrorType<FailureResponse>>(
+ farmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFarmAuthorityDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listFarmAuthorityDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFarmAuthorityDocuments<TData = Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError = ErrorType<FailureResponse>>(
+ farmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListFarmAuthorityDocuments<TData = Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError = ErrorType<FailureResponse>>(
+ farmId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFarmAuthorityDocuments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListFarmAuthorityDocumentsQueryOptions(farmId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestFarmAuthorityDocumentUploadUrl = (farmId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/farms/records/${farmId}/authority-documents/uploads`
+}
+
+export const requestFarmAuthorityDocumentUpload = async (farmId: string,
+    farmAuthorityDocumentUploadInput: FarmAuthorityDocumentUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<FarmAuthorityDocumentUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FarmAuthorityDocumentUploadUrl>(getRequestFarmAuthorityDocumentUploadUrl(farmId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(farmAuthorityDocumentUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestFarmAuthorityDocumentUploadMutationKey = () => ['requestFarmAuthorityDocumentUpload'] as const;
+
+export const getRequestFarmAuthorityDocumentUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>, TError,RequestFarmAuthorityDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>, TError,RequestFarmAuthorityDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestFarmAuthorityDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>, RequestFarmAuthorityDocumentUploadMutationVariables> = (props) => {
+          const {farmId,data} = props ?? {};
+
+          return  requestFarmAuthorityDocumentUpload(farmId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestFarmAuthorityDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>>
+    export type RequestFarmAuthorityDocumentUploadMutationBody = BodyType<FarmAuthorityDocumentUploadInput>
+    export type RequestFarmAuthorityDocumentUploadMutationError = ErrorType<FailureResponse>
+    export type RequestFarmAuthorityDocumentUploadMutationVariables = {farmId: string;data: BodyType<FarmAuthorityDocumentUploadInput>}
+
+    export const useRequestFarmAuthorityDocumentUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>, TError,RequestFarmAuthorityDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestFarmAuthorityDocumentUpload>>,
+        TError,
+        RequestFarmAuthorityDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestFarmAuthorityDocumentUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteFarmAuthorityDocumentUploadUrl = (farmId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/farms/records/${farmId}/authority-documents/${evidenceId}/complete`
+}
+
+export const completeFarmAuthorityDocumentUpload = async (farmId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<FarmAuthorityDocument> => {
+
+  return customFetch<FarmAuthorityDocument>(getCompleteFarmAuthorityDocumentUploadUrl(farmId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteFarmAuthorityDocumentUploadMutationKey = () => ['completeFarmAuthorityDocumentUpload'] as const;
+
+export const getCompleteFarmAuthorityDocumentUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>, TError,CompleteFarmAuthorityDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>, TError,CompleteFarmAuthorityDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteFarmAuthorityDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>, CompleteFarmAuthorityDocumentUploadMutationVariables> = (props) => {
+          const {farmId,evidenceId} = props ?? {};
+
+          return  completeFarmAuthorityDocumentUpload(farmId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteFarmAuthorityDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>>
+
+    export type CompleteFarmAuthorityDocumentUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteFarmAuthorityDocumentUploadMutationVariables = {farmId: string;evidenceId: string}
+
+    export const useCompleteFarmAuthorityDocumentUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>, TError,CompleteFarmAuthorityDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeFarmAuthorityDocumentUpload>>,
+        TError,
+        CompleteFarmAuthorityDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteFarmAuthorityDocumentUploadMutationOptions(options), queryClient);
+    }
+
+export const getReviewFarmAuthorityDocumentUrl = (farmId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/farms/records/${farmId}/authority-documents/${evidenceId}/review`
+}
+
+export const reviewFarmAuthorityDocument = async (farmId: string,
+    evidenceId: string,
+    farmAuthorityDocumentReviewInput: FarmAuthorityDocumentReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<FarmAuthorityDocument> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FarmAuthorityDocument>(getReviewFarmAuthorityDocumentUrl(farmId,evidenceId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(farmAuthorityDocumentReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewFarmAuthorityDocumentMutationKey = () => ['reviewFarmAuthorityDocument'] as const;
+
+export const getReviewFarmAuthorityDocumentMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>, TError,ReviewFarmAuthorityDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>, TError,ReviewFarmAuthorityDocumentMutationVariables, TContext> => {
+
+const mutationKey = getReviewFarmAuthorityDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>, ReviewFarmAuthorityDocumentMutationVariables> = (props) => {
+          const {farmId,evidenceId,data} = props ?? {};
+
+          return  reviewFarmAuthorityDocument(farmId,evidenceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewFarmAuthorityDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>>
+    export type ReviewFarmAuthorityDocumentMutationBody = BodyType<FarmAuthorityDocumentReviewInput>
+    export type ReviewFarmAuthorityDocumentMutationError = ErrorType<FailureResponse>
+    export type ReviewFarmAuthorityDocumentMutationVariables = {farmId: string;evidenceId: string;data: BodyType<FarmAuthorityDocumentReviewInput>}
+
+    export const useReviewFarmAuthorityDocument = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>, TError,ReviewFarmAuthorityDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewFarmAuthorityDocument>>,
+        TError,
+        ReviewFarmAuthorityDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewFarmAuthorityDocumentMutationOptions(options), queryClient);
+    }
+
+export const getDownloadFarmAuthorityDocumentUrl = (farmId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/farms/records/${farmId}/authority-documents/${evidenceId}/file`
+}
+
+export const downloadFarmAuthorityDocument = async (farmId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadFarmAuthorityDocumentUrl(farmId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadFarmAuthorityDocumentQueryKey = (farmId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/workspace/farms/records/${farmId}/authority-documents/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadFarmAuthorityDocumentQueryOptions = <TData = Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError = ErrorType<FailureResponse>>(farmId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadFarmAuthorityDocumentQueryKey(farmId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>> = ({ signal }) => downloadFarmAuthorityDocument(farmId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: farmId !== null && farmId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadFarmAuthorityDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>>
+export type DownloadFarmAuthorityDocumentQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadFarmAuthorityDocument<TData = Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError = ErrorType<FailureResponse>>(
+ farmId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadFarmAuthorityDocument<TData = Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError = ErrorType<FailureResponse>>(
+ farmId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadFarmAuthorityDocument<TData = Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError = ErrorType<FailureResponse>>(
+ farmId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadFarmAuthorityDocument<TData = Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError = ErrorType<FailureResponse>>(
+ farmId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadFarmAuthorityDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadFarmAuthorityDocumentQueryOptions(farmId,evidenceId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

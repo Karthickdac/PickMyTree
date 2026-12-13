@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { errorMessage, errorStatus, humanize, useSeo } from '@/lib/brand';
 import { canManageFarms, saveErrorText, useInvalidateCatalogue } from '@/lib/manage';
 import { cn } from '@/lib/utils';
+import { FarmAuthorityDocumentsPanel } from '@/components/records/farm-authority-documents';
 
 const NAV: NavItem[] = [
   { href: '/manage/farms', label: 'Farms', icon: Tractor },
@@ -300,6 +301,7 @@ function FarmDetail({ farm, reloadFarm }: { farm: ManagedFarm; reloadFarm: () =>
         </div>
       </section>
 
+      <FarmAuthorityDocumentsPanel farmId={farm.id} version={farm.version} />
       <TreesSection farm={farm} />
     </>
   );

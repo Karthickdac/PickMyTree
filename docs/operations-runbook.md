@@ -19,7 +19,16 @@ The full remaining-work register is `docs/implementation-status.md`.
   Generation requires recent MFA and farm scope and writes an audit event. The
   QR opens only the public tree page; it contains no restricted coordinates.
   Preview-generated labels may contain a development URL. Print physical labels
-  only from the deployed public website. Scans are not yet tied to field tasks.
+  only from the deployed public website. Assigned workers can scan or paste the
+  public label URL from an in-progress task; the server checks the assigned tree
+  and task version and audits matches and mismatches.
+- In `/manage/farms`, upload the executed authority agreement as a private PDF.
+  Upload requires recent MFA, accepts PDFs up to 20 MB and 300 pages, and ties
+  evidence to the exact farm revision. A different MFA-verified administrator
+  must review and approve it before the farm can pass adoption readiness. Farm
+  edits invalidate that approval. Authorized farm staff can download the source;
+  it is never served publicly. Upload and review are workflow controls, not legal
+  advice or independent proof of authority.
 - Farm staff create field observations in `/workspace/updates`. Attach one to
   eight JPEG, PNG or WebP photos to the exact draft version before submission.
   The API validates the image, removes metadata, converts it to private WebP
@@ -171,9 +180,12 @@ do not yet have an archival/retention policy.
 Assigned workers can scan the public tree label from an in-progress task using
 the device camera; if the browser lacks QR detection, paste the label URL. The
 server checks the assigned tree and task version, then audits both matches and
-mismatches. Offline task lists only show records already loaded in the current
-session and do not persist across reloads. Mobile-device acceptance remains
-open.
+mismatches. The first task-list page is saved for seven days in a user-scoped
+browser cache so it survives reloads. The cache omits customer fields, location,
+evidence references and completion notes. Sign-out clears it. Offline status
+changes and photos remain local drafts until the worker refreshes online and
+explicitly syncs; the server still checks the task assignment, status and
+revision. Mobile-device acceptance remains open.
 
 ## Listings, verification and purchases
 

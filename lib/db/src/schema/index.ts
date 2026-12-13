@@ -32,3 +32,4 @@ export * from "./harvest-lot-evidence";
 export * from "./inventory-batch-evidence";
 export * from "./observation-evidence";
 export * from "./product-safety-evidence";
+export * from "./farm-authority-evidence";

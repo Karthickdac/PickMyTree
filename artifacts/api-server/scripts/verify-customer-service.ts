@@ -13,9 +13,11 @@ import passports from "../src/routes/passport";
 import observationEvidenceRouter from "../src/routes/observation-evidence";
 import productSafetyEvidenceRouter from "../src/routes/product-safety-evidence";
 import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
+import farmAuthorityEvidenceRouter from "../src/routes/farm-authority-evidence";
 import reports from "../src/routes/operations-reports";
 import { PlatformError } from "../src/lib/platform/errors";
 import { escalateOverdueCases } from "../src/lib/platform/support";
+import { contentBlockers } from "../src/lib/platform/adoption-eligibility";
 
 // Isolated private-schema API harness. No app authentication bypass, external
 // messaging, gateway calls or real customer/catalogue changes are involved.
@@ -49,7 +51,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, fieldTaskEvidenceRouter, reports);
+app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, fieldTaskEvidenceRouter, farmAuthorityEvidenceRouter, reports);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500).json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
@@ -89,6 +91,38 @@ try {
   const scanEvents = await db.select().from(auditEvents).where(and(eq(auditEvents.module, "tasks"), eq(auditEvents.recordId, scanTaskId), eq(auditEvents.action, "field-tree-qr-scanned")));
   assert.equal(scanEvents.length, 2); assert.equal(scanEvents.some(event => event.after?.matched === false), true);
   console.log("PASS assigned-task tree QR matches, cross-farm mismatches, stale versions and scan audits");
+  const authorityFarmId = randomUUID();
+  await db.insert(workflowRecords).values({ id: authorityFarmId, module: "farms", title: "Private authority verification farm", status: "draft", createdBy: person("admin").id, data: {} });
+  const [authorityFarm] = await db.select().from(workflowRecords).where(eq(workflowRecords.id, authorityFarmId));
+  assert((await contentBlockers(authorityFarm!)).some(blocker => blocker.includes("executed farm authority PDF")));
+  await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/uploads`, "POST",
+    { name: "authority.pdf", size: 32, contentType: "application/pdf" }, 403, "no-mfa");
+  await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents`, "GET", undefined, 404, "customer");
+  const authorityPdf = Buffer.from(await (async () => {
+    const document = await PDFDocument.create();
+    document.addPage([300, 200]).drawText("Private executed-farm-authority verification fixture");
+    return document.save();
+  })());
+  const authorityUpload = await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/uploads`, "POST",
+    { name: "executed-farm-authority.pdf", size: authorityPdf.length, contentType: "application/pdf" }, 201, "admin");
+  assert((await fetch(authorityUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: authorityPdf })).ok);
+  const readyAuthority = await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/${authorityUpload.id}/complete`, "POST", undefined, 200, "admin");
+  assert.equal(readyAuthority.status, "ready"); assert.match(readyAuthority.sha256, /^[a-f0-9]{64}$/);
+  const uploaderCannotReview = await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/${authorityUpload.id}/review`, "POST",
+    { decision: "approve", sourceVersion: 1, reason: "Self-review is not independent" }, 403, "admin");
+  assert.equal(uploaderCannotReview.error, "A different administrator must review the uploaded authority document.");
+  const approvedAuthority = await request(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/${authorityUpload.id}/review`, "POST",
+    { decision: "approve", sourceVersion: 1, reason: "Reviewed signed farm authority and validity details" }, 200, "owner");
+  assert.equal(approvedAuthority.status, "approved");
+  const authorityDownload = await binary(`/v1/workspace/farms/records/${authorityFarmId}/authority-documents/${authorityUpload.id}/file`, "owner");
+  assert.equal(authorityDownload.response.status, 200); assert.equal(authorityDownload.response.headers.get("content-type"), "application/pdf");
+  assert.equal(createHash("sha256").update(authorityDownload.bytes).digest("hex"), readyAuthority.sha256);
+  const [approvedFarm] = await db.select().from(workflowRecords).where(eq(workflowRecords.id, authorityFarmId));
+  assert(!(await contentBlockers(approvedFarm!)).some(blocker => blocker.includes("executed farm authority PDF")));
+  await db.update(workflowRecords).set({ version: 2 }).where(eq(workflowRecords.id, authorityFarmId));
+  const [editedFarm] = await db.select().from(workflowRecords).where(eq(workflowRecords.id, authorityFarmId));
+  assert((await contentBlockers(editedFarm!)).some(blocker => blocker.includes("executed farm authority PDF")));
+  console.log("PASS private farm authority PDFs require MFA, independent current-version review, private integrity-checked access and expire after farm edits");
   await request("/v1/support/cases", "GET", undefined, 401, "");
   const input = { requestId: randomUUID(), title: "Harvest delivery enquiry", category: "delivery", severity: "normal", description: "Please confirm my delivery arrangements." };
   const created = await request("/v1/support/cases", "POST", input, 201);
