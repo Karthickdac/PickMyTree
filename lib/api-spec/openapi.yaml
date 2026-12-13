@@ -853,6 +853,24 @@ paths:
               schema: { $ref: "#/components/schemas/TaskEvidenceUpload" }
         "403":
           $ref: "#/components/responses/Failure"
+  /v1/workspace/tasks/{taskId}/tree-scan:
+    post:
+      operationId: verifyTaskTreeQrScan
+      parameters:
+        - { in: path, name: taskId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskTreeQrScanInput" }
+      responses:
+        "200":
+          description: Audited match or mismatch for the assigned task tree
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskTreeQrScanResult" }
+        "409":
+          $ref: "#/components/responses/Failure"
   /v1/workspace/tasks/{taskId}/evidence/{evidenceId}/complete:
     post:
       operationId: completeTaskEvidenceUpload
@@ -2591,6 +2609,22 @@ components:
       required: [items]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/TaskAssignee" } }
+    TaskTreeQrScanInput:
+      type: object
+      additionalProperties: false
+      required: [scannedTreeId, taskVersion]
+      properties:
+        scannedTreeId: { type: string, format: uuid }
+        taskVersion: { type: integer, minimum: 1 }
+    TaskTreeQrScanResult:
+      type: object
+      additionalProperties: false
+      required: [matched, scannedTreeId, taskVersion]
+      properties:
+        matched: { type: boolean }
+        scannedTreeId: { type: string, format: uuid }
+        taskVersion: { type: integer }
+        expectedTreeId: { type: string, format: uuid }
     TaskEvidenceUploadInput:
       type: object
       required: [name, size, contentType]

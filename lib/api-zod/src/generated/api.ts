@@ -3398,6 +3398,26 @@ export const RequestTaskEvidenceUploadResponse = zod.object({
 })
 
 
+export const VerifyTaskTreeQrScanParams = zod.object({
+  "taskId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const VerifyTaskTreeQrScanBody = zod.object({
+  "scannedTreeId": zod.string().uuid(),
+  "taskVersion": zod.number().int().min(1)
+})
+
+export const VerifyTaskTreeQrScanResponse = zod.object({
+  "matched": zod.boolean(),
+  "scannedTreeId": zod.string().uuid(),
+  "taskVersion": zod.number().int(),
+  "expectedTreeId": zod.string().uuid().optional()
+})
+
+
 export const CompleteTaskEvidenceUploadParams = zod.object({
   "taskId": zod.coerce.string().uuid(),
   "evidenceId": zod.coerce.string().uuid()

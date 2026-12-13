@@ -13,6 +13,7 @@ import {
   SubmitTaskEvidenceParams, SubmitTaskEvidenceBody, SubmitTaskEvidenceResponse,
   ReviewTaskEvidenceParams, ReviewTaskEvidenceBody, ReviewTaskEvidenceResponse,
   DownloadTaskEvidenceParams,
+  VerifyTaskTreeQrScanParams, VerifyTaskTreeQrScanBody, VerifyTaskTreeQrScanResponse,
 } from "@workspace/api-zod";
 import { identify, actor, can, PlatformError, requireMfa } from "../lib/platform/access";
 import { moduleByKey } from "../lib/platform/modules";
@@ -30,8 +31,14 @@ router.use("/v1/workspace/tasks/:taskId/evidence", identify, (_req, res, next) =
 });
 const uploadLimit = rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
 const completionLimit = rateLimit({ windowMs: 60 * 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
+const treeScanLimit = rateLimit({ windowMs: 60 * 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false });
 router.use("/v1/workspace/tasks/:taskId/evidence/uploads", uploadLimit);
 router.use("/v1/workspace/tasks/:taskId/evidence/:evidenceId/complete", completionLimit);
+router.use("/v1/workspace/tasks/:taskId/tree-scan", identify, (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+router.use("/v1/workspace/tasks/:taskId/tree-scan", treeScanLimit);
 
 function taskEvidenceDTO(row: typeof fieldTaskEvidence.$inferSelect, userId: string) {
   return {
@@ -61,6 +68,32 @@ async function findAuthorizedTask(user: ReturnType<typeof actor>, taskId: string
   if (!assigned && !reviewer) throw new PlatformError(404, "Field task not found.");
   return { task, assigned, reviewer };
 }
+router.post("/v1/workspace/tasks/:taskId/tree-scan", async (req, res): Promise<void> => {
+  const { taskId } = VerifyTaskTreeQrScanParams.parse(req.params);
+  const input = VerifyTaskTreeQrScanBody.parse(req.body);
+  const user = actor(req);
+  const result = await db.transaction(async tx => {
+    const [task] = await tx.select().from(workflowRecords).where(and(
+      eq(workflowRecords.id, taskId), eq(workflowRecords.module, "tasks"),
+    )).for("update");
+    if (!task || !task.farmId || task.assigneeId !== user.id || !can(user, ["farm-worker"], task.farmId)) {
+      throw new PlatformError(404, "Field task not found.");
+    }
+    if (task.version !== input.taskVersion) throw new PlatformError(409, "This task changed. Refresh before scanning its tree.");
+    if (task.status !== "in-progress") throw new PlatformError(409, "Tree scans are only available on in-progress tasks.");
+    if (!task.treeId) throw new PlatformError(409, "This task has no assigned tree to verify.");
+    const [scannedTree] = await tx.select({ id: workflowRecords.id, farmId: workflowRecords.farmId })
+      .from(workflowRecords).where(and(eq(workflowRecords.id, input.scannedTreeId), eq(workflowRecords.module, "trees")));
+    const matched = scannedTree?.id === task.treeId && scannedTree.farmId === task.farmId;
+    await tx.insert(auditEvents).values({
+      actorId: user.id, module: "tasks", recordId: task.id, action: "field-tree-qr-scanned",
+      reason: "Scanned a printed tree QR against the assigned field task.",
+      after: { taskVersion: task.version, expectedTreeId: task.treeId, scannedTreeId: input.scannedTreeId, matched },
+    });
+    return { matched, scannedTreeId: input.scannedTreeId, expectedTreeId: task.treeId, taskVersion: task.version };
+  });
+  res.json(VerifyTaskTreeQrScanResponse.parse(result));
+});
 router.post("/v1/workspace/tasks/:taskId/evidence/uploads", async (req, res): Promise<void> => {
   const { taskId } = RequestTaskEvidenceUploadParams.parse(req.params);
   const input = RequestTaskEvidenceUploadBody.parse(req.body);

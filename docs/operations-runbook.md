@@ -160,15 +160,20 @@ entering user/task-scoped IndexedDB storage. A task keeps at most eight photos
 and 24 MB for up to seven days. The worker must refresh the task and explicitly
 sync while online; the server rechecks task access. If the task version changed, review its current
 details and explicitly rebase the saved note/photos before syncing. Upload
-success removes each local photo. Task status changes and evidence submissions
-remain online-only; do not tell workers that a task is complete until server
-review approves it. Avoid customer contact or other sensitive details in local
+success removes each local photo. A task status request may be saved locally,
+but workers must refresh the task and explicitly confirm it online before the
+server changes its status. Evidence submissions remain online-only; do not tell
+workers that a task is complete until server review approves it. Avoid customer contact or other sensitive details in local
 notes. Temporary uploads expire after 30 minutes. The API cleanup job runs every
 five minutes, retries failed temporary-object deletions, and records an audit
 event when an upload expires. Sanitized photos kept with submitted task history
 do not yet have an archival/retention policy.
-Full offline task caching, task-status sync, QR-to-task scanning and
-mobile-device acceptance are not enabled.
+Assigned workers can scan the public tree label from an in-progress task using
+the device camera; if the browser lacks QR detection, paste the label URL. The
+server checks the assigned tree and task version, then audits both matches and
+mismatches. Offline task lists only show records already loaded in the current
+session and do not persist across reloads. Mobile-device acceptance remains
+open.
 
 ## Listings, verification and purchases
 

@@ -142,6 +142,8 @@ import type {
   TaskEvidenceSubmitInput,
   TaskEvidenceUpload,
   TaskEvidenceUploadInput,
+  TaskTreeQrScanInput,
+  TaskTreeQrScanResult,
   Tree,
   TreeDetail,
   TreeEditorInput,
@@ -6460,6 +6462,89 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRequestTaskEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getVerifyTaskTreeQrScanUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/tasks/${taskId}/tree-scan`
+}
+
+export const verifyTaskTreeQrScan = async (taskId: string,
+    taskTreeQrScanInput: TaskTreeQrScanInput, options?: Parameters<typeof customFetch>[1]): Promise<TaskTreeQrScanResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TaskTreeQrScanResult>(getVerifyTaskTreeQrScanUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(taskTreeQrScanInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyTaskTreeQrScanMutationKey = () => ['verifyTaskTreeQrScan'] as const;
+
+export const getVerifyTaskTreeQrScanMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyTaskTreeQrScan>>, TError,VerifyTaskTreeQrScanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyTaskTreeQrScan>>, TError,VerifyTaskTreeQrScanMutationVariables, TContext> => {
+
+const mutationKey = getVerifyTaskTreeQrScanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyTaskTreeQrScan>>, VerifyTaskTreeQrScanMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  verifyTaskTreeQrScan(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyTaskTreeQrScanMutationResult = NonNullable<Awaited<ReturnType<typeof verifyTaskTreeQrScan>>>
+    export type VerifyTaskTreeQrScanMutationBody = BodyType<TaskTreeQrScanInput>
+    export type VerifyTaskTreeQrScanMutationError = ErrorType<FailureResponse>
+    export type VerifyTaskTreeQrScanMutationVariables = {taskId: string;data: BodyType<TaskTreeQrScanInput>}
+
+    export const useVerifyTaskTreeQrScan = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyTaskTreeQrScan>>, TError,VerifyTaskTreeQrScanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyTaskTreeQrScan>>,
+        TError,
+        VerifyTaskTreeQrScanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyTaskTreeQrScanMutationOptions(options), queryClient);
     }
 
 export const getCompleteTaskEvidenceUploadUrl = (taskId: string,

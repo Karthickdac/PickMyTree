@@ -12,6 +12,7 @@ import workspace from "../src/routes/platform-workspace";
 import passports from "../src/routes/passport";
 import observationEvidenceRouter from "../src/routes/observation-evidence";
 import productSafetyEvidenceRouter from "../src/routes/product-safety-evidence";
+import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
 import reports from "../src/routes/operations-reports";
 import { PlatformError } from "../src/lib/platform/errors";
 import { escalateOverdueCases } from "../src/lib/platform/support";
@@ -48,7 +49,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, reports);
+app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, fieldTaskEvidenceRouter, reports);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500).json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
@@ -73,6 +74,21 @@ try {
     await db.insert(platformUsers).values({ id: p.id, authId: `https://verification.invalid/|${p.subject}`, displayName: p.key, profile: { language: "en", phone: p.phone } });
     if (p.role !== "customer") await db.insert(roleGrants).values({ userId: p.id, role: p.role, scope: "*", grantedBy: p.id, reason: "Private API verification" });
   }
+  const scanFarmId = randomUUID(), assignedTreeId = randomUUID(), wrongTreeId = randomUUID(), scanTaskId = randomUUID();
+  await db.insert(workflowRecords).values([
+    { id: assignedTreeId, module: "trees", title: "Assigned tree", status: "verified", farmId: scanFarmId, createdBy: person("admin").id, data: { treeCode: "SCAN-ASSIGNED" } },
+    { id: wrongTreeId, module: "trees", title: "Wrong farm tree", status: "verified", farmId: randomUUID(), createdBy: person("admin").id, data: { treeCode: "SCAN-WRONG" } },
+    { id: scanTaskId, module: "tasks", title: "QR scan task", status: "in-progress", version: 2, farmId: scanFarmId, treeId: assignedTreeId, assigneeId: person("worker").id, createdBy: person("admin").id, data: {} },
+  ]);
+  const qrMatch = await request(`/v1/workspace/tasks/${scanTaskId}/tree-scan`, "POST", { scannedTreeId: assignedTreeId, taskVersion: 2 }, 200, "worker");
+  assert.equal(qrMatch.matched, true); assert.equal(qrMatch.expectedTreeId, assignedTreeId);
+  const qrMismatch = await request(`/v1/workspace/tasks/${scanTaskId}/tree-scan`, "POST", { scannedTreeId: wrongTreeId, taskVersion: 2 }, 200, "worker");
+  assert.equal(qrMismatch.matched, false);
+  await request(`/v1/workspace/tasks/${scanTaskId}/tree-scan`, "POST", { scannedTreeId: assignedTreeId, taskVersion: 1 }, 409, "worker");
+  await request(`/v1/workspace/tasks/${scanTaskId}/tree-scan`, "POST", { scannedTreeId: assignedTreeId, taskVersion: 2 }, 404, "other");
+  const scanEvents = await db.select().from(auditEvents).where(and(eq(auditEvents.module, "tasks"), eq(auditEvents.recordId, scanTaskId), eq(auditEvents.action, "field-tree-qr-scanned")));
+  assert.equal(scanEvents.length, 2); assert.equal(scanEvents.some(event => event.after?.matched === false), true);
+  console.log("PASS assigned-task tree QR matches, cross-farm mismatches, stale versions and scan audits");
   await request("/v1/support/cases", "GET", undefined, 401, "");
   const input = { requestId: randomUUID(), title: "Harvest delivery enquiry", category: "delivery", severity: "normal", description: "Please confirm my delivery arrangements." };
   const created = await request("/v1/support/cases", "POST", input, 201);
@@ -355,7 +371,7 @@ try {
   console.log("PASS permission-scoped reporting, live/non-live separation, paise totals, date validation, MFA and audited contact-free CSV export");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Twelve customer-service, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Thirteen customer-service, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);

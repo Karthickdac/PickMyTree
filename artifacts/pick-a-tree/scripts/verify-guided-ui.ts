@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 // Auth0 account, reservation or Razorpay session is created.
 const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://unit.invalid/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'Element', 'Node', 'SVGElement', 'Event', 'MouseEvent', 'MutationObserver'] as const) {
+for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'Element', 'Node', 'NodeFilter', 'SVGElement', 'Event', 'CustomEvent', 'MouseEvent', 'MutationObserver'] as const) {
   Object.defineProperty(globalThis, key, { value: key === 'window' ? win : win[key], configurable: true });
 }
 Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
@@ -92,10 +92,12 @@ const orderId = '00000000-0000-4000-8000-000000000099';
 const evidenceTaskId = '00000000-0000-4000-8000-000000000201';
 const evidenceUserId = '00000000-0000-4000-8000-000000000205';
 const taskEvidenceId = '00000000-0000-4000-8000-000000000206';
+const scanTreeId = '00000000-0000-4000-8000-000000000209';
 const transitionTaskId = '00000000-0000-4000-8000-000000000207';
 const transitionUserId = '00000000-0000-4000-8000-000000000208';
 const taskEvidenceItems: Record<string, unknown>[] = [];
 const taskStatusRequests: { url: string; body: Record<string, unknown> }[] = [];
+const taskQrScans: Record<string, unknown>[] = [];
 const tree = { id: treeId, name: 'Mango tree', treeCode: 'UNIT-MANGO', farmName: 'Orchard', species: 'Mango', variety: 'Neelum', zone: 'A', status: 'available', description: 'A tree profile', images: [], adoptionEligible: true };
 const offer = {
   id: '00000000-0000-4000-8000-000000000011', schemeId: '00000000-0000-4000-8000-000000000021',
@@ -128,6 +130,11 @@ const metadata = () => ({
 globalThis.fetch = async (input, init) => {
   const url = String(input);
   if (url === 'https://upload.invalid/task-photo' && init?.method === 'PUT') return new Response('ok', { status: 200 });
+  if (url.includes(`/v1/workspace/tasks/${evidenceTaskId}/tree-scan`) && init?.method === 'POST') {
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    taskQrScans.push(body);
+    return new Response(JSON.stringify({ matched: body.scannedTreeId === scanTreeId, scannedTreeId: body.scannedTreeId, expectedTreeId: scanTreeId, taskVersion: body.taskVersion }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
   if (url.includes(`/v1/workspace/tasks/records/${transitionTaskId}`) && init?.method === 'PATCH') {
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     taskStatusRequests.push({ url, body });
@@ -326,22 +333,31 @@ try {
     onRefreshRecord: async () => {}, onClose: () => { transitionClosed = true; },
   } as never))); });
   await settle();
-  await setValue(transitionHost, '[data-testid="input-transition-reason"]', 'Accept assigned irrigation work.');
-  await click(transitionHost.querySelector('[data-testid="button-confirm-transition"]'));
+  await setValue(document.body, '[data-testid="input-transition-reason"]', 'Accept assigned irrigation work.');
+  await click(document.body.querySelector('[data-testid="button-confirm-transition"]'));
   assert.equal(taskStatusRequests.length, 0);
-  assert.ok(transitionHost.textContent?.includes('The task status has not changed on the server.'));
+  assert.ok(document.body.textContent?.includes('The task status has not changed on the server.'));
   assert.equal(transitionDrafts.loadFieldTaskTransitionDraft(transitionUserId, transitionTaskId)?.targetStatus, 'accepted');
   Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
   await act(() => { win.dispatchEvent(new win.Event('online')); });
   await settle();
+  assert.equal((document.body.querySelector('[data-testid="button-confirm-transition"]') as HTMLButtonElement).disabled, true);
+  await act(async () => { transitionRoot.render(h(QueryClientProvider, { client: transitionClient }, h(TransitionDialog, {
+    moduleKey: 'tasks', record: { ...transitionRecord, version: 2 }, to: 'accepted', userId: transitionUserId,
+    onRefreshRecord: async () => {}, onClose: () => { transitionClosed = true; },
+  } as never))); });
   await act(async () => {
-    (transitionHost.querySelector('[data-testid="button-refresh-offline-task-transition"]') as HTMLButtonElement).click();
+    (document.body.querySelector('[data-testid="button-refresh-offline-task-transition"]') as HTMLButtonElement).click();
     await new Promise(resolve => setTimeout(resolve, 20));
   });
   await settle();
-  await click(transitionHost.querySelector('[data-testid="button-confirm-transition"]'));
+  assert.ok(document.body.querySelector('[data-testid="button-rebase-offline-task-transition"]'));
+  await click(document.body.querySelector('[data-testid="button-rebase-offline-task-transition"]'));
+  assert.equal(transitionDrafts.loadFieldTaskTransitionDraft(transitionUserId, transitionTaskId)?.baseVersion, 2);
+  await click(document.body.querySelector('[data-testid="button-confirm-transition"]'));
   assert.equal(taskStatusRequests.length, 1);
   assert.equal(taskStatusRequests[0]?.body.status, 'accepted');
+  assert.equal(taskStatusRequests[0]?.body.version, 2);
   assert.equal(transitionDrafts.loadFieldTaskTransitionDraft(transitionUserId, transitionTaskId), null);
   assert.equal(transitionClosed, true);
   await act(() => transitionRoot.unmount()); transitionClient.clear(); transitionHost.remove();
@@ -356,7 +372,7 @@ try {
   const evidenceHost = document.createElement('div'); document.body.append(evidenceHost);
   const evidenceRoot = createRoot(evidenceHost);
   await act(async () => { evidenceRoot.render(h(QueryClientProvider, { client: evidenceQueryClient }, h(TaskEvidencePanel, {
-    task: { id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 1, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
+    task: { id: evidenceTaskId, title: 'Irrigation check', status: 'in-progress', version: 1, treeId: scanTreeId, data: {}, createdAt: '2026-03-15T00:00:00.000Z' },
     userId: evidenceUserId,
     onRefreshTask: async () => {},
   } as never))); });
@@ -378,6 +394,11 @@ try {
   Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
   await act(() => { win.dispatchEvent(new win.Event('online')); });
   await settle();
+  await setValue(evidenceHost, '[data-testid="input-tree-qr-link"]', `https://pickmytree.invalid/adopt/${scanTreeId}`);
+  await click(evidenceHost.querySelector('[data-testid="button-verify-tree-qr"]'));
+  assert.equal(taskQrScans.length, 1);
+  assert.equal(taskQrScans[0]?.scannedTreeId, scanTreeId);
+  assert.ok(evidenceHost.textContent?.includes('Tree QR matches this task. The scan was recorded.'));
   assert.equal((evidenceHost.querySelector('[data-testid="button-sync-offline-field-photos"]') as HTMLButtonElement).disabled, true);
   await act(async () => {
     (evidenceHost.querySelector('[data-testid="button-refresh-task-before-offline-sync"]') as HTMLButtonElement).click();

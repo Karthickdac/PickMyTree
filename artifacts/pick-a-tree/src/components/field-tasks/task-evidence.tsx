@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Camera, CheckCircle2, Loader2, Trash2, UploadCloud, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, QrCode, Trash2, UploadCloud, XCircle } from 'lucide-react';
 import {
   getListTaskEvidenceQueryKey, useCompleteTaskEvidenceUpload, useListTaskEvidence,
-  useRequestTaskEvidenceUpload, useReviewTaskEvidence, useSubmitTaskEvidence,
+  useRequestTaskEvidenceUpload, useReviewTaskEvidence, useSubmitTaskEvidence, useVerifyTaskTreeQrScan,
   type PlatformRecord, type TaskEvidenceUploadInputContentType,
 } from '@workspace/api-client-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +17,105 @@ import {
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 8;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function treeIdFromQr(raw: string) {
+  const trimmed = raw.trim();
+  if (UUID_PATTERN.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed, window.location.origin);
+    const match = url.pathname.match(/\/adopt\/([0-9a-f-]{36})(?:\/|$)/i);
+    return match && UUID_PATTERN.test(match[1]!) ? match[1]! : null;
+  } catch { return null; }
+}
+
+function TaskTreeQrScanner({ task, online }: { task: PlatformRecord; online: boolean }) {
+  const [rawCode, setRawCode] = useState('');
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const scan = useVerifyTaskTreeQrScan();
+
+  const stopCamera = () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraOpen(false);
+  };
+  useEffect(() => () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
+
+  const verify = async (raw: string) => {
+    const scannedTreeId = treeIdFromQr(raw);
+    if (!scannedTreeId) { setScanError('That QR is not a Pick My Tree identity label.'); return; }
+    if (!online) { setScanError('Reconnect before verifying a tree scan.'); return; }
+    setScanError(null); setScanMessage(null);
+    try {
+      const result = await scan.mutateAsync({ taskId: task.id, data: { scannedTreeId, taskVersion: task.version } });
+      setScanMessage(result.matched ? 'Tree QR matches this task. The scan was recorded.' : 'This tree QR does not match the tree assigned to this task. The mismatch was recorded.');
+      setRawCode('');
+    } catch (cause) { setScanError(errorMessage(cause)); }
+  };
+
+  const startCamera = async () => {
+    const Detector = (window as unknown as { BarcodeDetector?: new (options: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<{ rawValue?: string }[]> } }).BarcodeDetector;
+    if (!Detector) { setScanError('Camera QR scanning is not supported in this browser. Paste the tree QR link below instead.'); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setScanError('Camera access is unavailable. Paste the tree QR link below instead.'); return; }
+    try {
+      setScanError(null); setScanMessage(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      streamRef.current = stream; setCameraOpen(true);
+      if (!videoRef.current) throw new Error('Camera preview is unavailable.');
+      videoRef.current.srcObject = stream; await videoRef.current.play();
+      const detector = new Detector({ formats: ['qr_code'] });
+      const readFrame = async () => {
+        if (!videoRef.current || !streamRef.current) return;
+        try {
+          const codes = await detector.detect(videoRef.current);
+          const value = codes.find(code => code.rawValue)?.rawValue;
+          if (value) { stopCamera(); setRawCode(value); await verify(value); return; }
+        } catch { setScanError('Could not read this QR. Adjust the camera and try again.'); stopCamera(); return; }
+        frameRef.current = requestAnimationFrame(() => void readFrame());
+      };
+      frameRef.current = requestAnimationFrame(() => void readFrame());
+    } catch (cause) {
+      stopCamera();
+      setScanError(errorMessage(cause));
+    }
+  };
+
+  return <section className="rounded-2xl border border-border bg-card p-4" data-testid="panel-task-tree-qr-scan">
+    <div className="flex items-start gap-3">
+      <span className="rounded-xl bg-leaf/10 p-2 text-emerald"><QrCode className="h-4 w-4" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-emerald">Verify the assigned tree</p>
+        <p className="mt-1 text-xs text-muted-foreground">Scan its Pick My Tree label to record a match or mismatch for this task.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => void startCamera()} disabled={!online || cameraOpen || scan.isPending} className="inline-flex items-center gap-2 rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald disabled:opacity-50" data-testid="button-start-tree-qr-camera">
+            <Camera className="h-3.5 w-3.5" />Scan with camera
+          </button>
+          {cameraOpen && <button type="button" onClick={stopCamera} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold" data-testid="button-stop-tree-qr-camera">Stop camera</button>}
+        </div>
+        {cameraOpen && <video ref={videoRef} autoPlay playsInline muted className="mt-3 aspect-video w-full max-w-sm rounded-xl bg-black object-cover" data-testid="video-tree-qr-camera" />}
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input value={rawCode} onChange={event => setRawCode(event.target.value)} placeholder="Or paste the tree QR link" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" aria-label="Tree QR link" data-testid="input-tree-qr-link" />
+          <button type="button" onClick={() => void verify(rawCode)} disabled={!online || !rawCode.trim() || scan.isPending} className="rounded-full bg-emerald px-4 py-2 text-xs font-semibold text-ivory disabled:opacity-50" data-testid="button-verify-tree-qr">
+            {scan.isPending ? 'Checking…' : 'Verify QR'}
+          </button>
+        </div>
+        {scanMessage && <p role="status" className="mt-2 text-sm text-emerald" data-testid="text-tree-qr-result">{scanMessage}</p>}
+        {scanError && <p role="alert" className="mt-2 text-sm text-destructive">{scanError}</p>}
+      </div>
+    </div>
+  </section>;
+}
 
 export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
   task: PlatformRecord;
@@ -299,6 +398,7 @@ export function TaskEvidencePanel({ task, userId, onRefreshTask }: {
         <h3 id="task-evidence-title" className="mt-1 font-display text-xl text-emerald">Task photos and review</h3>
         <p className="mt-1 text-sm text-muted-foreground">Photos stay private, lose location metadata, and are visible only to this task’s assigned worker and farm reviewers.</p>
       </div>
+      {task.treeId && task.status === 'in-progress' && <TaskTreeQrScanner task={task} online={online} />}
       {canUpload && task.status === 'in-progress' && (
         <div className={`rounded-xl px-4 py-3 text-sm ${online ? 'bg-emerald/5 text-emerald' : 'bg-harvest/10 text-foreground'}`} data-testid="status-field-task-connectivity" role="status">
           {online ? 'Online — upload photos or sync saved photos before submitting.' : 'Offline — notes and sanitized photos stay on this device. Submission and task status changes wait for connection.'}

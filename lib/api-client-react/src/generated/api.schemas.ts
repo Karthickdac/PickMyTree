@@ -1568,6 +1568,19 @@ export interface TaskAssigneeList {
   items: TaskAssignee[];
 }
 
+export interface TaskTreeQrScanInput {
+  scannedTreeId: string;
+  /** @minimum 1 */
+  taskVersion: number;
+}
+
+export interface TaskTreeQrScanResult {
+  matched: boolean;
+  scannedTreeId: string;
+  taskVersion: number;
+  expectedTreeId?: string;
+}
+
 export type TaskEvidenceUploadInputContentType = typeof TaskEvidenceUploadInputContentType[keyof typeof TaskEvidenceUploadInputContentType];
 
 

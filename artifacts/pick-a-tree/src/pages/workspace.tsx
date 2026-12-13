@@ -19,6 +19,16 @@ import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
 import { InventoryLedgerPage } from '@/components/inventory/inventory-ledger';
 import { TaskEvidencePanel } from '@/components/field-tasks/task-evidence';
 
+function useOnlineStatus() {
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update); window.addEventListener('offline', update);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+  }, []);
+  return online;
+}
+
 function Overview({ modules }: { modules: Module[] }) {
   const { data, isLoading, isError, error, refetch } = useGetWorkspaceSummary();
   return (
@@ -56,6 +66,7 @@ function Overview({ modules }: { modules: Module[] }) {
 }
 
 function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: string; canGenerateTreeQr: boolean }) {
+  const online = useOnlineStatus();
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -67,6 +78,7 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
   const params = { page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
   const { data, isLoading, isError, error, refetch } = useListRecords(mod.key, params);
+  const canShowCachedTasks = mod.key === 'tasks' && !!data && ![401, 403].includes(errorStatus(error) ?? 0);
   useEffect(() => {
     if (selected && data) { const fresh = data.items.find((r) => r.id === selected.id); if (fresh && fresh.version !== selected.version) setSelected(fresh); }
   }, [data, selected]);
@@ -76,9 +88,13 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
     <>
       <Link href="/workspace" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-emerald" data-testid="link-workspace-back"><ArrowLeft className="h-4 w-4" />Overview</Link>
       <AppHeading eyebrow="Module" title={mod.title}>
-        {mod.canCreate && <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="button-new-record"><Plus className="h-4 w-4" />New draft</button>}
+        {mod.canCreate && <button type="button" onClick={() => setCreating(true)} disabled={mod.key === 'tasks' && !online} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-new-record"><Plus className="h-4 w-4" />New draft</button>}
       </AppHeading>
       <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">{mod.description}</p>
+      {mod.key === 'tasks' && data && (!online || isError) && canShowCachedTasks && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="banner-cached-task-list">
+        <span>{online ? 'The latest refresh failed. Showing tasks loaded earlier.' : 'Offline: showing tasks already loaded in this session. Status and evidence changes need online review before they reach the server.'}</span>
+        <button type="button" onClick={() => void refetch()} disabled={!online} className="rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald disabled:opacity-50" data-testid="button-refresh-cached-tasks">Refresh tasks</button>
+      </div>}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search titles" className="bg-card pl-9" data-testid="input-search-records" /></div>
@@ -87,7 +103,7 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
           <SelectContent><SelectItem value="all">All statuses</SelectItem>{mod.statuses.map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      {isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div> : data && data.items.length > 0 ? (
+      {isError && !canShowCachedTasks ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading && !data ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div> : data && data.items.length > 0 ? (
         <>
           <div className="space-y-2">{data.items.map((r) => <RecordRow key={r.id} record={r} onOpen={() => setSelected(r)} />)}</div>
           <div className="mt-6 flex items-center justify-between text-sm text-muted-foreground">
@@ -129,7 +145,7 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
                 ))}</div>
               ) : <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />No transitions available to your role, or this step is gated on a later milestone.</p>}
             </div>
-            {mod.canCreate && <button type="button" onClick={() => setEditing(selected)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-emerald" data-testid="button-edit-record"><Pencil className="h-4 w-4" />Edit details</button>}
+            {mod.canCreate && <button type="button" onClick={() => setEditing(selected)} disabled={mod.key === 'tasks' && !online} className="mt-6 inline-flex items-center gap-2 rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-emerald disabled:opacity-50" data-testid="button-edit-record"><Pencil className="h-4 w-4" />Edit details</button>}
           </>)}
         </SheetContent>
       </Sheet>
@@ -141,6 +157,7 @@ export default function WorkspacePage() {
   const { module: key } = useParams<{ module?: string }>();
   const { data: modules, isLoading, isError, error, refetch } = useListWorkspaceModules();
   const { data: me } = useGetMe();
+  const online = useOnlineStatus();
   useSeo('Operations workspace', 'Staff workspace for farms, trees, tasks, harvest and support records.');
   const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor },
     { href: '/manage/reports', label: 'Reports', icon: ClipboardList },
@@ -148,8 +165,9 @@ export default function WorkspacePage() {
     ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : m.key === 'tickets' ? '/workspace/support' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList }))];
   const mod = modules?.find((m) => m.key === key);
   let body;
-  if (isError) body = errorStatus(error) === 403 ? <EmptyState icon={<Lock className="h-6 w-6" />} title="Staff access required." body="Your account does not have an operations role. Roles are granted by a verified administrator." /> : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
-  else if (isLoading) body = <Skeleton className="h-96" />;
+  if (isError && [401, 403].includes(errorStatus(error) ?? 0)) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Staff access required." body="Your account does not have an operations role. Roles are granted by a verified administrator." />;
+  else if (isLoading && !modules) body = <Skeleton className="h-96" />;
+  else if (isError && !modules) body = <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />;
   else if (key === 'support') body = <SupportDesk mode="staff" header={actions => <AppHeading eyebrow="Operations" title="Support desk">{actions}</AppHeading>} />;
   else if (!key) body = <Overview modules={modules ?? []} />;
   else if (!mod) body = <EmptyState icon={<Lock className="h-6 w-6" />} title="Module unavailable." body="It does not exist or your role cannot access it." />;
@@ -157,5 +175,10 @@ export default function WorkspacePage() {
   else if (key === 'batches') body = <InventoryLedgerPage />;
   else body = <ModuleView key={mod.key} mod={mod} userId={me?.id}
     canGenerateTreeQr={me?.roles.some(role => ['administrator', 'super-administrator', 'farm-manager'].includes(role)) === true} />;
-  return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>{body}</AppShell>;
+  return <AppShell nav={nav} zone="Operations" footerLink={<Link href="/portal" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-harvest hover:bg-sidebar-accent" data-testid="link-to-portal">Customer portal</Link>}>
+    {modules && (!online || isError) && ![401, 403].includes(errorStatus(error) ?? 0) && <p className="mx-auto mt-4 max-w-6xl rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status">
+      {online ? 'Showing the last loaded workspace because the latest refresh failed.' : 'Offline: showing the workspace already loaded in this session. Refresh when you reconnect.'}
+    </p>}
+    {body}
+  </AppShell>;
 }
