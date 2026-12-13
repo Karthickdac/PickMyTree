@@ -2027,6 +2027,30 @@ export interface PublicFaq {
   answerTa: string;
 }
 
+export interface PublicHomeBanner {
+  id: string;
+  /** @minLength 2 */
+  eyebrowEn: string;
+  /** @minLength 2 */
+  eyebrowTa: string;
+  /** @minLength 1 */
+  line1En: string;
+  /** @minLength 1 */
+  line2En: string;
+  /** @minLength 1 */
+  line3En: string;
+  /** @minLength 1 */
+  line1Ta: string;
+  /** @minLength 1 */
+  line2Ta: string;
+  /** @minLength 1 */
+  line3Ta: string;
+  /** @minLength 10 */
+  descriptionEn: string;
+  /** @minLength 10 */
+  descriptionTa: string;
+}
+
 export type EnquiryInputKind = typeof EnquiryInputKind[keyof typeof EnquiryInputKind];
 
 

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Link } from 'wouter';
 import { MotionConfig, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Route, Scale, Tractor, TreeDeciduous, Truck } from 'lucide-react';
-import { useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
+import { useGetPublicHomeBanner, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
 import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
@@ -17,11 +17,25 @@ function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], ['0%', '18%']);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const bannerQuery = useGetPublicHomeBanner();
   const trees = useListPublicTrees({});
   const farms = useListPublicFarms();
-  const words = locale === 'ta'
-    ? ['உங்கள் மரம்.', 'அதன் மகசூல்.', 'இயற்கை நெருக்கம்.']
-    : ['Your Tree.', 'Your Harvest.', 'Your Nature.'];
+  const banner = bannerQuery.data;
+  const words = banner
+    ? locale === 'ta'
+      ? [banner.line1Ta, banner.line2Ta, banner.line3Ta]
+      : [banner.line1En, banner.line2En, banner.line3En]
+    : locale === 'ta'
+      ? ['உங்கள் மரம்.', 'அதன் மகசூல்.', 'இயற்கை நெருக்கம்.']
+      : ['Your Tree.', 'Your Harvest.', 'Your Nature.'];
+  const eyebrow = banner
+    ? locale === 'ta' ? banner.eyebrowTa : banner.eyebrowEn
+    : locale === 'ta' ? 'உங்கள் குடும்பத்திற்கான ஒரு மரம் · மதுரை–திண்டுக்கல், தமிழ்நாடு' : 'One tree for your family · Madurai – Dindigul, Tamil Nadu';
+  const description = banner
+    ? locale === 'ta' ? banner.descriptionTa : banner.descriptionEn
+    : locale === 'ta'
+      ? 'தமிழ்நாட்டில் வேரூன்றிய மா, கொய்யா அல்லது தென்னை மரத்தைத் தேர்ந்தெடுக்கவும். அதன் பண்ணையை அறிந்து, பருவ வளர்ச்சியைப் பின்தொடர்ந்து, அறுவடையை எப்படிப் பெறுவது என்பதைத் தேர்வு செய்யுங்கள்.'
+      : 'Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.';
 
   return (
     <section ref={ref} className="relative min-h-[calc(100dvh-72px)] overflow-hidden bg-emerald">
@@ -32,7 +46,7 @@ function Hero() {
       </motion.div>
       <motion.div style={{ opacity: reducedMotion ? 1 : fade }} className="relative z-10 mx-auto flex min-h-[calc(100dvh-72px)] max-w-7xl flex-col justify-end px-5 pb-28 pt-12 md:px-8 md:pb-32 md:pt-16">
         <motion.p initial={{ y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }} className="eyebrow mb-6 flex items-center gap-2 text-ivory/85">
-          <MapPin className="h-3.5 w-3.5 text-harvest" /> One tree for your family · Madurai – Dindigul, Tamil Nadu
+          <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
         </motion.p>
         <h1 className="font-display text-[3rem] font-light leading-[0.95] text-ivory sm:text-7xl md:text-[6.5rem] lg:text-[7.5rem]">
           {words.map((w, i) => (
@@ -45,7 +59,7 @@ function Hero() {
           className="mt-10 grid gap-8 border-t border-ivory/20 pt-8 md:grid-cols-12">
           <div className="md:col-span-6">
             <p className="text-lg leading-relaxed text-ivory/90 md:text-xl">
-              Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.
+              {description}
             </p>
             <p className="mt-4 font-mono text-xs uppercase tracking-widest text-ivory/60" data-testid="text-hero-counts">
               {trees.isLoading || farms.isLoading ? 'Opening the orchard gate…'
@@ -57,14 +71,14 @@ function Hero() {
           </div>
           <div className="flex flex-wrap items-start gap-3 md:col-span-6 md:justify-end">
             <Link href="/adopt" className="group inline-flex items-center gap-2 rounded-full bg-harvest px-7 py-4 font-semibold text-ivory shadow-lg transition-transform hover:-translate-y-0.5 active:translate-y-0" data-testid="link-hero-adopt">
-              Choose your tree <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              {locale === 'ta' ? 'உங்கள் மரத்தைத் தேர்வு செய்யுங்கள்' : 'Choose your tree'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-ivory/40 px-7 py-4 font-semibold text-ivory transition-colors hover:bg-ivory/10" data-testid="link-hero-how">
-              How it works
+              {locale === 'ta' ? 'எப்படிச் செயல்படுகிறது' : 'How it works'}
             </Link>
           </div>
         </motion.div>
-        <p className="mt-8 text-[11px] text-ivory/55">Species &amp; orchard imagery</p>
+        <p className="mt-8 text-[11px] text-ivory/55">{locale === 'ta' ? 'இன மற்றும் தோட்டப் படங்கள்' : 'Species &amp; orchard imagery'}</p>
       </motion.div>
     </section>
   );

@@ -138,6 +138,7 @@ import type {
   ProductSafetyDocumentUploadUrl,
   ProfileInput,
   PublicFaq,
+  PublicHomeBanner,
   PublishedPlan,
   PurchaseVerification,
   Readiness,
@@ -5964,6 +5965,101 @@ export function useListPublicFaqs<TData = Awaited<ReturnType<typeof listPublicFa
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPublicFaqsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicHomeBannerUrl = () => {
+
+
+
+
+  return `/api/v1/public/home-banner`
+}
+
+export const getPublicHomeBanner = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicHomeBanner | null> => {
+
+  return customFetch<PublicHomeBanner | null>(getGetPublicHomeBannerUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicHomeBannerQueryKey = () => {
+    return [
+    `/api/v1/public/home-banner`
+    ] as const;
+    }
+
+
+export const getGetPublicHomeBannerQueryOptions = <TData = Awaited<ReturnType<typeof getPublicHomeBanner>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicHomeBannerQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicHomeBanner>>> = ({ signal }) => getPublicHomeBanner({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicHomeBannerQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicHomeBanner>>>
+export type GetPublicHomeBannerQueryError = ErrorType<unknown>
+
+
+export function useGetPublicHomeBanner<TData = Awaited<ReturnType<typeof getPublicHomeBanner>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicHomeBanner>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicHomeBanner>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicHomeBanner<TData = Awaited<ReturnType<typeof getPublicHomeBanner>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicHomeBanner>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicHomeBanner>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicHomeBanner<TData = Awaited<ReturnType<typeof getPublicHomeBanner>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicHomeBanner<TData = Awaited<ReturnType<typeof getPublicHomeBanner>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicHomeBanner>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicHomeBannerQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

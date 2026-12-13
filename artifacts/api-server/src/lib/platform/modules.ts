@@ -132,6 +132,12 @@ export const modules: ModuleDefinition[] = [
     f("questionEn", "Question in English"), f("answerEn", "Answer in English", "textarea"),
     f("questionTa", "Question in Tamil"), f("answerTa", "Answer in Tamil", "textarea"),
   ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
+  definition("home-banners", "Homepage hero", "Publish the current homepage headline and supporting copy in English and Tamil.", [...admin, "content-manager"], [
+    f("eyebrowEn", "Eyebrow in English"), f("eyebrowTa", "Eyebrow in Tamil"),
+    f("line1En", "Headline line 1 in English"), f("line2En", "Headline line 2 in English"), f("line3En", "Headline line 3 in English"),
+    f("line1Ta", "Headline line 1 in Tamil"), f("line2Ta", "Headline line 2 in Tamil"), f("line3Ta", "Headline line 3 in Tamil"),
+    f("descriptionEn", "Supporting copy in English", "textarea"), f("descriptionTa", "Supporting copy in Tamil", "textarea"),
+  ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
   definition("privacy-requests", "Privacy requests", "Access, correction and closure requests subject to approved retention obligations.", [...admin, "support", "customer"], [
     f("kind", "Request type", "select", true, ["access", "correction", "account-closure", "deletion"]),
     f("details", "Request details", "textarea"),

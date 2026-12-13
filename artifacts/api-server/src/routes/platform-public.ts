@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { db, workflowRecords, consentEvents } from "@workspace/db";
 import {
   ListPublicTreesQueryParams, ListPublicTreesResponse, GetPublicTreeResponse, ListPublicPlansResponse,
-  ListPublicFarmsResponse, ListArticlesResponse, ListPublicFaqsResponse, SubmitEnquiryBody, SubmitEnquiryResponse, GetReadinessResponse,
+  ListPublicFarmsResponse, ListArticlesResponse, ListPublicFaqsResponse, GetPublicHomeBannerResponse,
+  SubmitEnquiryBody, SubmitEnquiryResponse, GetReadinessResponse,
 } from "@workspace/api-zod";
 import { PlatformError } from "../lib/platform/access";
 import { isPublicFarm, isPublicTree, farmDTO, photos } from "../lib/platform/catalogue";
@@ -82,6 +83,30 @@ router.get("/v1/public/faqs", async (_req, res): Promise<void> => {
     answerTa: String(record.data.answerTa ?? ""),
   })).filter(item => item.category && item.questionEn && item.answerEn && item.questionTa && item.answerTa);
   res.json(ListPublicFaqsResponse.parse(faqs));
+});
+router.get("/v1/public/home-banner", async (_req, res): Promise<void> => {
+  const records = await db.select().from(workflowRecords).where(and(
+    eq(workflowRecords.module, "home-banners"), eq(workflowRecords.status, "published"),
+  )).orderBy(desc(workflowRecords.updatedAt), desc(workflowRecords.createdAt)).limit(50);
+  const keys = [
+    "eyebrowEn", "eyebrowTa", "line1En", "line2En", "line3En", "line1Ta", "line2Ta", "line3Ta",
+    "descriptionEn", "descriptionTa",
+  ] as const;
+  const record = records.find(candidate => keys.every(key =>
+    typeof candidate.data[key] === "string" && String(candidate.data[key]).trim().length > 0,
+  ));
+  if (!record) {
+    res.json(GetPublicHomeBannerResponse.parse(null));
+    return;
+  }
+  res.json(GetPublicHomeBannerResponse.parse({
+    id: record.id,
+    eyebrowEn: String(record.data.eyebrowEn),
+    eyebrowTa: String(record.data.eyebrowTa),
+    line1En: String(record.data.line1En), line2En: String(record.data.line2En), line3En: String(record.data.line3En),
+    line1Ta: String(record.data.line1Ta), line2Ta: String(record.data.line2Ta), line3Ta: String(record.data.line3Ta),
+    descriptionEn: String(record.data.descriptionEn), descriptionTa: String(record.data.descriptionTa),
+  }));
 });
 router.post("/v1/public/enquiries", async (req, res): Promise<void> => {
   const input = SubmitEnquiryBody.parse(req.body);

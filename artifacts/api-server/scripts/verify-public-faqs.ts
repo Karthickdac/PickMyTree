@@ -36,6 +36,18 @@ try {
       data: { category: "Plans", questionEn: "Missing translation?", answerEn: "No Tamil answer." },
     },
   ]);
+  const bannerBase = {
+    eyebrowEn: "Tree adoption", eyebrowTa: "மரத் தத்தெடுப்பு",
+    line1En: "Your Tree.", line2En: "Your Harvest.", line3En: "Your Nature.",
+    line1Ta: "உங்கள் மரம்.", line2Ta: "அதன் மகசூல்.", line3Ta: "இயற்கை நெருக்கம்.",
+    descriptionEn: "Learn about a tree and its harvest scheme.", descriptionTa: "மரம் மற்றும் அதன் அறுவடைத் திட்டத்தை அறியுங்கள்.",
+  };
+  await db.insert(workflowRecords).values([
+    { module: "home-banners", title: "Older", status: "published", createdAt: new Date("2026-01-01T00:00:00Z"), updatedAt: new Date("2026-01-01T00:00:00Z"), data: bannerBase },
+    { module: "home-banners", title: "Current", status: "published", createdAt: new Date("2026-01-02T00:00:00Z"), updatedAt: new Date("2026-01-02T00:00:00Z"), data: { ...bannerBase, line1En: "Current headline." } },
+    { module: "home-banners", title: "Incomplete", status: "published", createdAt: new Date("2026-01-04T00:00:00Z"), updatedAt: new Date("2026-01-04T00:00:00Z"), data: { ...bannerBase, descriptionTa: "" } },
+    { module: "home-banners", title: "Draft", status: "draft", createdAt: new Date("2026-01-05T00:00:00Z"), updatedAt: new Date("2026-01-05T00:00:00Z"), data: { ...bannerBase, line1En: "Unpublished headline." } },
+  ]);
 
   const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/public/faqs`);
   assert.equal(response.status, 200);
@@ -47,6 +59,12 @@ try {
   assert.equal(JSON.stringify(items).includes("Unpublished?"), false);
   assert.equal(JSON.stringify(items).includes("Missing translation?"), false);
   console.log("PASS public FAQ route returns only complete published English/Tamil answers in stable order");
+  const bannerResponse = await fetch(`http://127.0.0.1:${address.port}/api/v1/public/home-banner`);
+  assert.equal(bannerResponse.status, 200);
+  const banner = await bannerResponse.json() as Record<string, unknown>;
+  assert.equal(banner.line1En, "Current headline.");
+  assert.equal(banner.line1Ta, "உங்கள் மரம்.");
+  console.log("PASS homepage uses the newest complete bilingual published banner and ignores drafts");
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   pool.options.options = priorOptions;

@@ -793,6 +793,18 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/PublicFaq" } }
+  /v1/public/home-banner:
+    get:
+      operationId: getPublicHomeBanner
+      responses:
+        "200":
+          description: Current published homepage hero copy, or null when no banner is published
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/PublicHomeBanner" }
+                  - { type: "null" }
   /v1/public/enquiries:
     post:
       operationId: submitEnquiry
@@ -3366,6 +3378,21 @@ components:
         answerEn: { type: string, minLength: 10 }
         questionTa: { type: string, minLength: 2 }
         answerTa: { type: string, minLength: 10 }
+    PublicHomeBanner:
+      type: object
+      required: [id, eyebrowEn, eyebrowTa, line1En, line2En, line3En, line1Ta, line2Ta, line3Ta, descriptionEn, descriptionTa]
+      properties:
+        id: { type: string, format: uuid }
+        eyebrowEn: { type: string, minLength: 2 }
+        eyebrowTa: { type: string, minLength: 2 }
+        line1En: { type: string, minLength: 1 }
+        line2En: { type: string, minLength: 1 }
+        line3En: { type: string, minLength: 1 }
+        line1Ta: { type: string, minLength: 1 }
+        line2Ta: { type: string, minLength: 1 }
+        line3Ta: { type: string, minLength: 1 }
+        descriptionEn: { type: string, minLength: 10 }
+        descriptionTa: { type: string, minLength: 10 }
     EnquiryInput:
       type: object
       required: [kind, name, email, message, consent]

@@ -3392,6 +3392,37 @@ export const ListPublicFaqsResponseItem = zod.object({
 export const ListPublicFaqsResponse = zod.array(ListPublicFaqsResponseItem)
 
 
+export const getPublicHomeBannerResponseOneEyebrowEnMin = 2;
+
+export const getPublicHomeBannerResponseOneEyebrowTaMin = 2;
+
+
+
+
+
+
+
+export const getPublicHomeBannerResponseOneDescriptionEnMin = 10;
+
+export const getPublicHomeBannerResponseOneDescriptionTaMin = 10;
+
+
+
+export const GetPublicHomeBannerResponse = zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "eyebrowEn": zod.string().min(getPublicHomeBannerResponseOneEyebrowEnMin),
+  "eyebrowTa": zod.string().min(getPublicHomeBannerResponseOneEyebrowTaMin),
+  "line1En": zod.string().min(1),
+  "line2En": zod.string().min(1),
+  "line3En": zod.string().min(1),
+  "line1Ta": zod.string().min(1),
+  "line2Ta": zod.string().min(1),
+  "line3Ta": zod.string().min(1),
+  "descriptionEn": zod.string().min(getPublicHomeBannerResponseOneDescriptionEnMin),
+  "descriptionTa": zod.string().min(getPublicHomeBannerResponseOneDescriptionTaMin)
+}),zod.null()])
+
+
 export const submitEnquiryBodyNameMin = 2;
 export const submitEnquiryBodyNameMax = 120;
 
