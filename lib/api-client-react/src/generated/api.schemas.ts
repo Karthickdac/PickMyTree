@@ -240,6 +240,24 @@ export const SupportCaseInputSeverity = {
   urgent: 'urgent',
 } as const;
 
+export type SupportCaseInputAllocationType = typeof SupportCaseInputAllocationType[keyof typeof SupportCaseInputAllocationType];
+
+
+export const SupportCaseInputAllocationType = {
+  adoption: 'adoption',
+  gift: 'gift',
+} as const;
+
+export type SupportCaseInputRequestedOutcome = typeof SupportCaseInputRequestedOutcome[keyof typeof SupportCaseInputRequestedOutcome];
+
+
+export const SupportCaseInputRequestedOutcome = {
+  'review-shortfall': 'review-shortfall',
+  'review-delivery': 'review-delivery',
+  'review-quality': 'review-quality',
+  'review-refund': 'review-refund',
+} as const;
+
 export interface SupportCaseInput {
   /**
      * @minLength 2
@@ -254,6 +272,9 @@ export interface SupportCaseInput {
      */
   description: string;
   requestId: string;
+  allocationType?: SupportCaseInputAllocationType;
+  allocationId?: string;
+  requestedOutcome?: SupportCaseInputRequestedOutcome;
 }
 
 export type SupportCaseActionStatus = typeof SupportCaseActionStatus[keyof typeof SupportCaseActionStatus];
@@ -2269,6 +2290,7 @@ export const PublishedPlanFulfilmentMethodsItem = {
 export type PublishedPlan = Scheme & {
   description: string;
   species: string;
+  variety: string;
   allocationType: PublishedPlanAllocationType;
   taxBps: number;
   fulfilmentMethods: PublishedPlanFulfilmentMethodsItem[];

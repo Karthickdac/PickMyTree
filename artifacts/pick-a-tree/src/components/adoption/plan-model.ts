@@ -22,6 +22,8 @@ export const ALLOCATION: Record<string, string> = {
 export type PlanView = {
   key: string;
   name: string;
+  species: string;
+  variety: string;
   version: number;
   feePaise: number;
   taxBps: number;
@@ -46,10 +48,12 @@ export type PlanView = {
   offer?: AdoptionOffer;
 };
 
-function view(key: string, plan?: PublishedPlan, scheme?: Scheme, offer?: AdoptionOffer): PlanView {
+function view(key: string, plan?: PublishedPlan, scheme?: Scheme, offer?: AdoptionOffer, treeType?: { species: string; variety: string }): PlanView {
   return {
     key,
     name: offer?.name ?? plan?.name ?? scheme?.name ?? 'Harvest plan',
+    species: plan?.species ?? treeType?.species ?? '',
+    variety: plan?.variety ?? treeType?.variety ?? '',
     version: offer?.version ?? plan?.version ?? scheme?.version ?? 1,
     feePaise: offer?.feePaise ?? plan?.feePaise ?? scheme?.feePaise ?? 0,
     taxBps: offer?.taxBps ?? plan?.taxBps ?? 0,
@@ -75,23 +79,25 @@ function view(key: string, plan?: PublishedPlan, scheme?: Scheme, offer?: Adopti
   };
 }
 
-export function buildTreePlans(input: { treeId: string; species: string; plans: PublishedPlan[]; schemes: Scheme[]; offers: AdoptionOffer[] }) {
-  const { treeId, plans, schemes, offers } = input;
+export function buildTreePlans(input: { treeId: string; species: string; variety?: string; plans: PublishedPlan[]; schemes: Scheme[]; offers: AdoptionOffer[] }) {
+  const { treeId, species, variety = '', plans, schemes, offers } = input;
   const schemeIds = new Set(schemes.map(s => s.id));
   const forTree: PlanView[] = [];
   const seen = new Set<string>();
   const add = (key: string, plan?: PublishedPlan, scheme?: Scheme) => {
     if (seen.has(key)) return;
     seen.add(key);
-    forTree.push(view(key, plan, scheme ?? schemes.find(s => s.id === key), resolveAdoptionOffer(offers, key)));
+    forTree.push(view(key, plan, scheme ?? schemes.find(s => s.id === key), resolveAdoptionOffer(offers, key), { species, variety }));
   };
   for (const p of plans) {
     if (p.trees.some(t => t.id === treeId) || schemeIds.has(p.id)) add(p.id, p);
   }
   for (const s of schemes) add(s.id, undefined, s);
   for (const o of offers) add(o.schemeId, plans.find(p => p.id === o.schemeId));
+  const normalizedSpecies = species.trim().toLocaleLowerCase();
   const elsewhere = plans
-    .filter(p => !seen.has(p.id))
+    .filter(p => !seen.has(p.id) &&
+      p.species.trim().toLocaleLowerCase() === normalizedSpecies)
     .map(p => view(p.id, p));
   return { forTree, elsewhere };
 }

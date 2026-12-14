@@ -1,3 +1,5 @@
+import { notificationTemplateKeys } from "./notification-template-config";
+
 export type Field = { key: string; label: string; type: string; required: boolean; options?: string[]; help?: string };
 export type ModuleDefinition = {
   key: string; title: string; description: string; roles: string[]; createRoles: string[];
@@ -144,6 +146,22 @@ export const modules: ModuleDefinition[] = [
     f("questionEn", "Question in English"), f("answerEn", "Answer in English", "textarea"),
     f("questionTa", "Question in Tamil"), f("answerTa", "Answer in Tamil", "textarea"),
   ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
+  definition("notification-templates", "Notification templates", "Versioned English and Tamil copy for in-app customer events. External messages are not sent from this editor.", admin, [
+    f("templateKey", "Notification event", "select", true, [...notificationTemplateKeys]),
+    f("titleEn", "Title in English"), f("bodyEn", "Message in English", "textarea"),
+    f("titleTa", "Title in Tamil"), f("bodyTa", "Message in Tamil", "textarea"),
+  ], { draft: ["published", "archived"], published: ["draft", "archived"], archived: ["draft"] }, admin, admin),
+  definition("support-policies", "Support response targets", "Versioned business-hour targets for new support cases. Existing cases keep their saved deadlines.", admin, [
+    f("businessDays", "Business days", "select", true, ["Mon-Fri", "Mon-Sat", "Every day"]),
+    f("businessStart", "Local opening time, HH:MM"),
+    f("businessEnd", "Local closing time, HH:MM"),
+    f("normalResponseHours", "Normal first-response hours", "number"),
+    f("normalResolutionHours", "Normal resolution hours", "number"),
+    f("highResponseHours", "High first-response hours", "number"),
+    f("highResolutionHours", "High resolution hours", "number"),
+    f("urgentResponseHours", "Urgent first-response hours", "number"),
+    f("urgentResolutionHours", "Urgent resolution hours", "number"),
+  ], { draft: ["published", "archived"], published: ["draft", "archived"], archived: ["draft"] }, admin, admin),
   definition("home-banners", "Homepage hero", "Publish the current homepage headline and supporting copy in English and Tamil.", [...admin, "content-manager"], [
     f("eyebrowEn", "Eyebrow in English"), f("eyebrowTa", "Eyebrow in Tamil"),
     f("line1En", "Headline line 1 in English"), f("line2En", "Headline line 2 in English"), f("line3En", "Headline line 3 in English"),

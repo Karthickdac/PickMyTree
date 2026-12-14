@@ -4,7 +4,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
 import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
-import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportAttachments, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals, careOfferEvents, careOrders } from "@workspace/db";
+import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportAttachments, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals, harvestLots, harvestAllocations, careOfferEvents, careOrders } from "@workspace/db";
 import service from "../src/routes/customer-service";
 import access from "../src/routes/access-management";
 import account from "../src/routes/platform-account";
@@ -78,6 +78,24 @@ try {
     await db.insert(platformUsers).values({ id: p.id, authId: `https://verification.invalid/|${p.subject}`, displayName: p.key, profile: { language: "en", phone: p.phone } });
     if (p.role !== "customer") await db.insert(roleGrants).values({ userId: p.id, role: p.role, scope: "*", grantedBy: p.id, reason: "Private API verification" });
   }
+  const templateData = {
+    templateKey: "support-opened", titleEn: "Case received", bodyEn: "We are reviewing {{caseTitle}}.",
+    titleTa: "கோரிக்கை பெறப்பட்டது", bodyTa: "{{caseTitle}} கோரிக்கையை ஆய்வு செய்கிறோம்.",
+  };
+  await request("/v1/workspace/notification-templates/records", "POST",
+    { title: "Support case opened", data: templateData }, 403, "no-mfa");
+  await request("/v1/workspace/notification-templates/records", "POST",
+    { title: "Invalid template", data: { ...templateData, bodyEn: "Unsupported {{unknown}} token." } }, 400, "admin");
+  const template = await request("/v1/workspace/notification-templates/records", "POST",
+    { title: "Support case opened", data: templateData }, 201, "admin");
+  const publishedTemplate = await request(`/v1/workspace/notification-templates/records/${template.id}`, "PATCH",
+    { version: 1, status: "published", reason: "Approve bilingual support wording" }, 200, "owner");
+  assert.equal(publishedTemplate.version, 2);
+  const duplicateTemplate = await request("/v1/workspace/notification-templates/records", "POST",
+    { title: "Duplicate support case opened", data: templateData }, 201, "admin");
+  await request(`/v1/workspace/notification-templates/records/${duplicateTemplate.id}`, "PATCH",
+    { version: 1, status: "published", reason: "Attempt a second current template" }, 409, "owner");
+  console.log("PASS MFA-protected bilingual notification templates, versioned publication and unique active event keys");
   const scanFarmId = randomUUID(), assignedTreeId = randomUUID(), wrongTreeId = randomUUID(), scanTaskId = randomUUID();
   await db.insert(workflowRecords).values([
     { id: assignedTreeId, module: "trees", title: "Assigned tree", status: "verified", farmId: scanFarmId, createdBy: person("admin").id, data: { treeCode: "SCAN-ASSIGNED" } },
@@ -129,6 +147,10 @@ try {
   const input = { requestId: randomUUID(), title: "Harvest delivery enquiry", category: "delivery", severity: "normal", description: "Please confirm my delivery arrangements." };
   const created = await request("/v1/support/cases", "POST", input, 201);
   const id = created.record.id;
+  const [renderedNotice] = await db.select().from(customerNotifications).where(eq(customerNotifications.eventKey, `support:${id}:opened`));
+  assert.equal(renderedNotice?.templateVersion, `support-opened:${publishedTemplate.version}`);
+  assert.equal(renderedNotice?.title, templateData.titleEn);
+  assert.equal(renderedNotice?.body, `We are reviewing ${input.title}.`);
   assert.equal((await request("/v1/support/cases", "POST", input, 201)).record.id, id);
   await request("/v1/support/cases", "POST", { ...input, title: "Different subject" }, 409);
   assert.equal((await request("/v1/support/cases")).total, 1);
@@ -293,6 +315,29 @@ try {
     deliveryFeePaise: 0, totalPaise: 988800, fulfilment: "pickup", customerName: "Private verification customer", verifiedPhone: person("customer").phone,
     treeSnapshot: { name: "Accepted tree name", treeCode: "PRIVATE-001", farmId }, agreement, paymentId: "pay_PrivateFixture",
     expiresAt: new Date(Date.now() + 600000), activatedAt: new Date(Date.now() - 60000), endsAt: new Date(Date.now() + 86400000) });
+  const lotId = randomUUID(), allocationId = randomUUID();
+  await db.insert(harvestLots).values({ id: lotId, farmId, treeId, lotCode: "PRIVATE-LOT-001", season: "Test season",
+    harvestDate: today, state: "verified", currentRevision: 1, submittedRevision: 1, submittedBy: person("worker").id,
+    reviewSequence: 1, createdBy: person("worker").id });
+  await db.insert(harvestAllocations).values({ id: allocationId, lotId, lotRevision: 1, orderId, customerId: person("customer").id,
+    farmId, treeId, approvalId: offerId, season: "Test season", allocatedGrams: 4000, entitlementGrams: 10000,
+    fulfilment: "pickup", status: "allocated",
+    schemeSnapshot: { name: agreement.name, version: 1, configuration: { shortfallPolicy: "Review measured shortfall under the accepted plan." } },
+    harvestSnapshot: { treeName: "Accepted tree name", treeCode: "PRIVATE-001", lotCode: "PRIVATE-LOT-001", harvestDate: today, harvestTime: null },
+    reason: "Isolated private verification allocation", allocatedBy: person("admin").id });
+  const remedyInput = { requestId: randomUUID(), title: "Harvest allocation review", category: "harvest", severity: "normal",
+    description: "Please compare this allocation with my purchased plan terms.", allocationType: "adoption",
+    allocationId, requestedOutcome: "review-shortfall" };
+  const remedyCase = await request("/v1/support/cases", "POST", remedyInput, 201);
+  assert.equal(remedyCase.record.data.harvestRemedy.allocationId, allocationId);
+  assert.equal(remedyCase.record.data.harvestRemedy.policySnapshot.shortfallPolicy, "Review measured shortfall under the accepted plan.");
+  assert.equal((await request("/v1/support/cases", "POST", remedyInput, 201)).record.id, remedyInput.requestId);
+  await request("/v1/support/cases", "POST", { ...remedyInput, requestedOutcome: "review-refund" }, 409);
+  await request("/v1/support/cases", "POST", { ...remedyInput, requestId: randomUUID() }, 404, "other");
+  await request(`/v1/support/cases/${remedyCase.record.id}`, "GET", undefined, 404, "other");
+  const staffRemedyCase = await request(`/v1/support/cases/${remedyCase.record.id}`, "GET", undefined, 200, "support");
+  assert.equal(staffRemedyCase.record.data.harvestRemedy.allocatedGrams, 4000);
+  console.log("PASS linked adoption harvest reviews validate ownership, preserve purchased policy snapshots, remain idempotent and do not approve remedies");
   const passport = await request(`/v1/me/adoptions/${orderId}/passport`);
   assert.equal(passport.verified, true); assert.equal(passport.tree.treeCode, "PRIVATE-001");
   assert.equal(passport.adoption.agreement.name, agreement.name);

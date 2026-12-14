@@ -118,7 +118,7 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
     await notify(tx, { userId: a.id, eventKey: `adoption:${order!.id}:reserved`, title: "Your reservation is held",
       body: `${tree.title} is reserved for ten minutes. Payment must be verified before adoption is confirmed.`,
       titleTa: "உங்கள் முன்பதிவு செய்யப்பட்டது", bodyTa: `${tree.title} பத்து நிமிடங்களுக்கு ஒதுக்கப்பட்டுள்ளது. பணம் செலுத்தியது சரிபார்க்கப்பட்ட பிறகே தத்தெடுப்பு உறுதியாகும்.`,
-      href: `/adoption-orders/${order!.id}` });
+      href: `/adoption-orders/${order!.id}`, templateKey: "adoption-reserved", variables: { treeName: tree.title } });
     return order!;
   });
 }
@@ -229,7 +229,8 @@ export async function applyCapturedPayment(order: AdoptionOrderRecord, payment: 
       titleTa: canActivate ? (current.mode === "test" ? "நேரடி அல்லாத பணப்பரிமாற்றம் சரிபார்க்கப்பட்டது" : "உங்கள் தத்தெடுப்பு செயல்பாட்டில் உள்ளது") : "பணம் செலுத்தியதற்கு ஆய்வு தேவை",
       bodyTa: canActivate ? (current.mode === "test" ? "நேரடி அல்லாத பணப்பரிமாற்றம் சரிபார்க்கப்பட்டது. உண்மையான கட்டணம் அல்லது நேரடி தத்தெடுப்பு உருவாக்கப்படவில்லை." : "உங்கள் கட்டணம் சரிபார்க்கப்பட்டது. ஒப்பந்தம் மற்றும் ரசீதை இங்கே பார்க்கலாம்.") :
         "கட்டணம் பெறப்பட்டது, ஆனால் தத்தெடுப்பு உறுதியாகவில்லை. மீண்டும் பணம் செலுத்த வேண்டாம். உதவிக் குழுவைத் தொடர்புகொள்ளவும்.",
-      href: `/adoption-orders/${current.id}` });
+      href: `/adoption-orders/${current.id}`, templateKey: canActivate ? "adoption-active" : "adoption-review",
+      variables: { treeName: String(current.treeSnapshot.name ?? "") } });
     return changed!;
   });
 }

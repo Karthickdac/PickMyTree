@@ -34,7 +34,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
   const testMode = payment.mode === 'test' && (data.testOffers?.length ?? 0) > 0;
   const agentLinkBlocked = !!salesBookingToken && testMode;
   const offers = testMode ? data.testOffers! : data.offers;
-  const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, plans, schemes, offers }), [tree.id, tree.species, plans, schemes, offers]);
+  const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, variety: tree.variety, plans, schemes, offers }), [tree.id, tree.species, tree.variety, plans, schemes, offers]);
   const open = !agentLinkBlocked && offers.length > 0 && payment.acceptingPayments && (testMode || (tree.adoptionEligible === true && blockers.length === 0));
 
   const [init] = useState(() => {

@@ -60,7 +60,10 @@ export function MyGifts() {
       {g.allocations.length ? <ul className="mt-3 divide-y divide-leaf/15">
         {g.allocations.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
           <span>{item.season} · {item.treeName} · {item.farmName}<span className="block text-xs text-muted-foreground">{item.lotCode} · harvested {formatDate(item.harvestDate)}</span></span>
-          <span className="font-semibold text-emerald">{formatKg(item.allocatedGrams)}</span>
+           <span className="flex flex-wrap items-center gap-3"><span className="font-semibold text-emerald">{formatKg(item.allocatedGrams)}</span>
+             <Link href={`/portal/support?allocationType=gift&allocationId=${encodeURIComponent(item.id)}`}
+               className="rounded-full border border-emerald/30 px-3 py-1.5 text-xs font-semibold text-emerald transition hover:border-emerald hover:bg-secondary"
+               data-testid={`link-gift-harvest-review-${item.id}`}>Request a review</Link></span>
         </li>)}
       </ul> : <p className="mt-2 text-sm text-muted-foreground">Yield allocations appear here after the farm records and verifies a harvest.</p>}
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Allocated yield is an entitlement record. Packing, dispatch, delivery, and any sale proceeds are tracked separately.</p>

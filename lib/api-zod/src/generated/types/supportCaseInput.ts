@@ -5,7 +5,9 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { SupportCaseInputAllocationType } from './supportCaseInputAllocationType';
 import type { SupportCaseInputCategory } from './supportCaseInputCategory';
+import type { SupportCaseInputRequestedOutcome } from './supportCaseInputRequestedOutcome';
 import type { SupportCaseInputSeverity } from './supportCaseInputSeverity';
 
 export interface SupportCaseInput {
@@ -22,4 +24,7 @@ export interface SupportCaseInput {
      */
   description: string;
   requestId: string;
+  allocationType?: SupportCaseInputAllocationType;
+  allocationId?: string;
+  requestedOutcome?: SupportCaseInputRequestedOutcome;
 }

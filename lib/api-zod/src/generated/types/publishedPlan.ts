@@ -13,6 +13,7 @@ import type { Scheme } from './scheme';
 export type PublishedPlan = Scheme & {
   description: string;
   species: string;
+  variety: string;
   allocationType: PublishedPlanAllocationType;
   taxBps: number;
   fulfilmentMethods: PublishedPlanFulfilmentMethodsItem[];

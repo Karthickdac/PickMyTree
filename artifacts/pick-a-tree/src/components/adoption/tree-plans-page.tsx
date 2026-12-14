@@ -22,7 +22,7 @@ export function TreeDetailPage() {
   useSeo(data ? `${data.tree.name} (${data.tree.treeCode})` : 'Tree detail', data ? `${data.tree.species} · ${data.tree.variety} at ${data.tree.farmName}. Compare harvest plans.` : 'Tree listing on Pick My Tree.');
 
   const co = checkout.data;
-  const { forTree, elsewhere } = useMemo(() => data ? buildTreePlans({ treeId: data.tree.id, species: data.tree.species, plans: plansQ.data ?? [], schemes: data.schemes, offers: co?.offers ?? [] }) : { forTree: [], elsewhere: [] },
+  const { forTree, elsewhere } = useMemo(() => data ? buildTreePlans({ treeId: data.tree.id, species: data.tree.species, variety: data.tree.variety, plans: plansQ.data ?? [], schemes: data.schemes, offers: co?.offers ?? [] }) : { forTree: [], elsewhere: [] },
     [data, plansQ.data, co?.offers]);
   const all = useMemo(() => [...forTree, ...elsewhere], [forTree, elsewhere]);
 
@@ -65,7 +65,7 @@ export function TreeDetailPage() {
     <Section id="adoption-plans" className="scroll-mt-24 pb-14 pt-4 md:pb-16 md:pt-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-1.5 text-2xl font-medium text-emerald sm:text-3xl">Choose a plan</h2>
-          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Compare the one-time fee, harvest and options before continuing.</p></div>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Compare one-time fees and harvest options. Only {tree.species} plans appear here; other-tree offers identify the exact tree.</p></div>
       </div>
       <div className="mt-5" data-testid="text-adoption-availability">
         {checkout.isLoading ? <Skeleton className="h-12 rounded-2xl" />
@@ -78,13 +78,13 @@ export function TreeDetailPage() {
       {plansQ.isLoading && all.length === 0 ? <div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-96 rounded-[1.6rem]" />)}</div>
         : all.length === 0 ? <div className="mt-8">
           {plansQ.isError ? <ErrorState message={errorMessage(plansQ.error)} onRetry={() => plansQ.refetch()} />
-            : <EmptyState icon={<CalendarCheck className="h-6 w-6" />} title="No harvest plan is published yet." body="Tell us what you are looking for and our team will help, or explore other trees.">
+             : <EmptyState icon={<CalendarCheck className="h-6 w-6" />} title={`No ${tree.species} harvest plan is published yet.`} body="Tell us what you are looking for and our team will help, or explore other trees.">
                 <Link href="/contact" className="rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-enquire-plans">Send an enquiry</Link>
                 <Link href="/adopt" className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald">Other trees</Link>
               </EmptyState>}
         </div>
         : <div className="mt-8">
-          {forTree.length === 0 && <p className="mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">These plans are assigned to other trees. Each card shows which tree you can choose.</p>}
+          {forTree.length === 0 && <p className="mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">These plans are assigned to other {tree.species} trees. Plans for other tree types are kept separate; each card shows its exact tree.</p>}
           {all.length > 1 && <p className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground md:hidden">Swipe to compare plans <ArrowRight className="h-3.5 w-3.5" /></p>}
           <TierGrid count={all.length}>
             {all.map(p => {

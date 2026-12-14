@@ -16,6 +16,8 @@ function groupForItem(item: NavItem): string {
   const path = item.href;
   if (path === '/workspace') return 'Workspace';
   if (path === '/manage/access') return 'Access & governance';
+  if (path === '/workspace/notification-templates') return 'Access & governance';
+  if (path === '/workspace/support-policies') return 'People & support';
   if (path === '/manage/refunds' || path === '/manage/reports' || path === '/manage/sales') return 'Finance & sales';
   if (path === '/workspace/support' || path === '/workspace/tickets') return 'People & support';
   if (path === '/manage/gifts' || path === '/manage/schemes' || path === '/manage/adoption-readiness') return 'Programs & readiness';

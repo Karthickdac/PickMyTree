@@ -3,6 +3,7 @@ import { db, workflowRecords, auditEvents, platformUsers, roleGrants, type Workf
 import { type Actor, can, isAdmin, PlatformError, requireMfa } from "./access";
 import { businessDay } from "./adoption-eligibility";
 import { type ModuleDefinition } from "./modules";
+import { validateNotificationTemplate } from "./notification-template-config";
 
 export function validateData(m: ModuleDefinition, raw: Record<string, unknown>): Record<string, unknown> {
   const data: Record<string, unknown> = {};
@@ -61,6 +62,23 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
     }
     if (typeof data.customerTermsTa !== "string" || String(data.customerTermsTa).trim().length < 30) {
       throw new PlatformError(400, "A paid care offer needs clear, human-reviewed Tamil customer terms.");
+    }
+  }
+  if (m.key === "notification-templates") {
+    try { validateNotificationTemplate(data); }
+    catch (error) { throw new PlatformError(400, error instanceof Error ? error.message : "Invalid notification template."); }
+  }
+  if (m.key === "support-policies") {
+    const hourFields = [
+      "normalResponseHours", "normalResolutionHours", "highResponseHours", "highResolutionHours",
+      "urgentResponseHours", "urgentResolutionHours",
+    ];
+    if (hourFields.some(key => !Number.isSafeInteger(data[key]) || Number(data[key]) < 1)) {
+      throw new PlatformError(400, "All response and resolution targets must be positive whole hours.");
+    }
+    const time = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    if (!time(data.businessStart) || !time(data.businessEnd) || String(data.businessStart) >= String(data.businessEnd)) {
+      throw new PlatformError(400, "Choose a valid opening time before the closing time.");
     }
   }
   return data;
@@ -161,5 +179,5 @@ export const recordStateIsEditable = (m: ModuleDefinition, r: WorkflowRecord) =>
   [m.initial, "draft", "rejected", "planned"].includes(r.status) || (m.key === "tasks" && !["completed", "cancelled"].includes(r.status)) || (m.key === "tickets" && !["closed"].includes(r.status));
 
 export function staffMutation(a: Actor, m: ModuleDefinition): void {
-  if (!["tickets", "privacy-requests"].includes(m.key)) requireMfa(a);
+  if (m.key !== "tickets") requireMfa(a);
 }

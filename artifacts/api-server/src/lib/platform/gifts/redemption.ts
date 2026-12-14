@@ -63,7 +63,7 @@ export async function claimGift(a: Actor, input: z.infer<typeof RedeemGiftBody>)
     await notify(tx, { userId: a.id, eventKey: `gift:${item.id}:claimed`, title: order.mode === "test" ? "Test gift claimed" : "Your harvest gift is claimed",
       body: order.mode === "test" ? "Test Mode only. No live harvest entitlement was created." : `${order.agreement.benefit}. View your saved scheme and fulfilment details.`,
       titleTa: "உங்கள் அறுவடைப் பரிசு", bodyTa: order.mode === "test" ? "சோதனை மட்டுமே. உண்மையான அறுவடை உரிமை வழங்கப்படவில்லை." : String(order.agreement.benefit),
-      href: "/portal/gifts" });
+       href: "/portal/gifts", templateKey: "gift-claimed", variables: { benefit: String(order.agreement.benefit) } });
     return claimDTO(saved!, order, allocations);
   });
 }

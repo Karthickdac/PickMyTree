@@ -354,7 +354,7 @@ async function applyCapturedPayment(order: typeof careOrders.$inferSelect, payme
       body: "Your care payment is confirmed. The farm team will review and schedule the application.",
       titleTa: "பராமரிப்பு கட்டணம் உறுதி செய்யப்பட்டது",
       bodyTa: "உங்கள் கட்டணம் உறுதி செய்யப்பட்டது. பண்ணைக் குழு பயன்பாட்டை ஆய்வு செய்து திட்டமிடும்.",
-      href: "/portal/care",
+      href: "/portal/care", templateKey: "care-paid",
     });
     return paid!;
   });

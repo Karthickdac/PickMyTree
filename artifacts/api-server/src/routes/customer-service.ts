@@ -1,9 +1,13 @@
 import { Router, type IRouter } from "express";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import rateLimit from "express-rate-limit";
 import sharp from "sharp";
 import { and, eq, count, desc, ilike, inArray, isNull, sql } from "drizzle-orm";
-import { db, workflowRecords, supportCases, supportMessages, supportAttachments, customerNotifications, roleGrants, auditEvents } from "@workspace/db";
+import {
+  db, workflowRecords, supportCases, supportMessages, supportAttachments, customerNotifications,
+  roleGrants, auditEvents, harvestAllocations, giftHarvestAllocations, giftCertificates,
+} from "@workspace/db";
 import {
   ListSupportCasesQueryParams, ListSupportCasesResponse, CreateSupportCaseBody, CreateSupportCaseResponse,
   GetSupportCaseParams, GetSupportCaseResponse, UpdateSupportCaseBody, UpdateSupportCaseResponse,
@@ -37,6 +41,59 @@ function safeAttachmentName(value: string) {
   return value.replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(0, 160) || "Support image";
 }
 
+function snapshotObject(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function snapshotText(value: unknown, key: string, fallback = "") {
+  const text = snapshotObject(value)[key];
+  return typeof text === "string" ? text : fallback;
+}
+
+async function resolveHarvestRemedy(a: ReturnType<typeof actor>, input: ReturnType<typeof CreateSupportCaseBody.parse>) {
+  if (!input.allocationType && !input.allocationId && !input.requestedOutcome) return null;
+  if (!input.allocationType || !input.allocationId) throw new PlatformError(400, "Choose a valid harvest allocation.");
+  if (!["harvest", "delivery", "payment"].includes(input.category)) {
+    throw new PlatformError(400, "A linked harvest review must use the harvest, delivery or payment topic.");
+  }
+  const requestedOutcome = input.requestedOutcome ?? "review-shortfall";
+  if (input.allocationType === "adoption") {
+    const [row] = await db.select().from(harvestAllocations).where(and(
+      eq(harvestAllocations.id, input.allocationId), eq(harvestAllocations.customerId, a.id),
+    ));
+    if (!row) throw new PlatformError(404, "Harvest allocation not found.");
+    const config = snapshotObject(snapshotObject(row.schemeSnapshot).configuration);
+    return {
+      allocationType: "adoption" as const, allocationId: row.id, requestedOutcome,
+      schemeName: snapshotText(row.schemeSnapshot, "name", "Adoption plan"),
+      schemeVersion: Number(snapshotObject(row.schemeSnapshot).version ?? 1),
+      treeName: snapshotText(row.harvestSnapshot, "treeName", "Your tree"),
+      treeCode: snapshotText(row.harvestSnapshot, "treeCode"),
+      lotCode: snapshotText(row.harvestSnapshot, "lotCode"),
+      season: row.season, allocatedGrams: row.allocatedGrams, entitlementGrams: row.entitlementGrams,
+      policySnapshot: {
+        shortfallPolicy: typeof config.shortfallPolicy === "string" ? config.shortfallPolicy : "",
+        cancellationPolicy: typeof config.cancellationPolicy === "string" ? config.cancellationPolicy : "",
+      },
+    };
+  }
+  const [result] = await db.select({ allocation: giftHarvestAllocations }).from(giftHarvestAllocations)
+    .innerJoin(giftCertificates, eq(giftCertificates.id, giftHarvestAllocations.giftCertificateId))
+    .where(and(eq(giftHarvestAllocations.id, input.allocationId), eq(giftCertificates.claimedBy, a.id)));
+  if (!result) throw new PlatformError(404, "Claimed gift harvest allocation not found.");
+  const row = result.allocation, config = snapshotObject(snapshotObject(row.schemeSnapshot).configuration);
+  return {
+    allocationType: "gift" as const, allocationId: row.id, requestedOutcome,
+    schemeName: snapshotText(row.schemeSnapshot, "name", "Gift scheme"),
+    schemeVersion: Number(snapshotObject(row.schemeSnapshot).version ?? 1),
+    treeName: snapshotText(row.harvestSnapshot, "treeName", "Your tree"),
+    treeCode: snapshotText(row.harvestSnapshot, "treeCode"),
+    lotCode: snapshotText(row.harvestSnapshot, "lotCode"),
+    season: row.season, allocatedGrams: row.allocatedGrams, entitlementGrams: row.entitlementGrams,
+    policySnapshot: { shortfallPolicy: typeof config.shortfallPolicy === "string" ? config.shortfallPolicy : "" },
+  };
+}
+
 router.get("/v1/support/cases", async (req, res): Promise<void> => {
   const a = actor(req), q = ListSupportCasesQueryParams.parse(req.query), page = q.page ?? 1, pageSize = 20;
   if (q.view === "queue" && !supportStaff(a)) throw new PlatformError(403, "Global support access is required.");
@@ -51,24 +108,30 @@ router.get("/v1/support/cases", async (req, res): Promise<void> => {
 router.post("/v1/support/cases", async (req, res): Promise<void> => {
   const a = actor(req), input = CreateSupportCaseBody.parse(req.body);
   if (!input.title.trim() || input.description.trim().length < 10) throw new PlatformError(400, "Enter a subject and describe the issue.");
+  const harvestRemedy = await resolveHarvestRemedy(a, input);
   const result = await db.transaction(async tx => {
     // Serialization makes repeated requests return one case and one acknowledgment.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.requestId}, 0))`);
     const [existing] = await tx.select().from(workflowRecords).where(eq(workflowRecords.id, input.requestId));
     if (existing) {
       if (existing.module !== "tickets" || existing.customerId !== a.id || existing.title !== input.title ||
-        existing.data.category !== input.category || existing.data.severity !== input.severity || existing.data.description !== input.description)
+        existing.data.category !== input.category || existing.data.severity !== input.severity || existing.data.description !== input.description ||
+        !isDeepStrictEqual(existing.data.harvestRemedy ?? null, harvestRemedy))
         throw new PlatformError(409, "This request ID was used for different content. Start a new request.");
       return existing;
     }
     const [r] = await tx.insert(workflowRecords).values({ id: input.requestId, module: "tickets",
       title: input.title, status: "open", customerId: a.id, createdBy: a.id,
-      data: { category: input.category, severity: input.severity, description: input.description } }).returning();
+      data: { category: input.category, severity: input.severity, description: input.description,
+        ...(harvestRemedy ? { harvestRemedy } : {}) } }).returning();
     await tx.insert(supportCases).values(caseTargets(r!));
-    await tx.insert(auditEvents).values({ actorId: a.id, action: "support-opened", module: "tickets", recordId: r!.id, reason: "Customer opened a support case", after: { status: "open", severity: input.severity } });
+    await tx.insert(auditEvents).values({ actorId: a.id, action: "support-opened", module: "tickets", recordId: r!.id, reason: "Customer opened a support case", after: {
+      status: "open", severity: input.severity, ...(harvestRemedy ? { allocationType: harvestRemedy.allocationType, allocationId: harvestRemedy.allocationId } : {}),
+    } });
     await notify(tx, { userId: a.id, eventKey: `support:${r!.id}:opened`, title: "Support case received",
       body: `We have recorded your case: ${r!.title}`, titleTa: "உதவி கோரிக்கை பெறப்பட்டது",
-      bodyTa: `உங்கள் கோரிக்கை பதிவு செய்யப்பட்டது: ${r!.title}`, href: `/portal/support?case=${r!.id}` });
+      bodyTa: `உங்கள் கோரிக்கை பதிவு செய்யப்பட்டது: ${r!.title}`, href: `/portal/support?case=${r!.id}`,
+      templateKey: "support-opened", variables: { caseTitle: r!.title } });
     return r!;
   });
   res.status(201).json(CreateSupportCaseResponse.parse(await caseDTO(a, result)));
@@ -252,7 +315,8 @@ router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> =>
       await tx.update(supportCases).set({ firstResponseAt: new Date() }).where(and(eq(supportCases.ticketId, id), isNull(supportCases.firstResponseAt)));
       if (r.customerId) await notify(tx, { userId: r.customerId, eventKey: `support:reply:${m!.id}`,
         title: "A reply to your support case", body: `Open your case to read the response: ${r.title}`,
-        titleTa: "உங்கள் கோரிக்கைக்குப் பதில் வந்துள்ளது", bodyTa: `பதிலைப் படிக்க உங்கள் கோரிக்கையைத் திறக்கவும்: ${r.title}`, href: `/portal/support?case=${id}` });
+        titleTa: "உங்கள் கோரிக்கைக்குப் பதில் வந்துள்ளது", bodyTa: `பதிலைப் படிக்க உங்கள் கோரிக்கையைத் திறக்கவும்: ${r.title}`, href: `/portal/support?case=${id}`,
+        templateKey: "support-reply", variables: { caseTitle: r.title } });
     }
     await tx.update(workflowRecords).set({ updatedAt: new Date() }).where(eq(workflowRecords.id, id));
     // Never copy message content into the general audit feed.
@@ -306,7 +370,8 @@ router.patch("/v1/support/cases/:id", async (req, res): Promise<void> => {
       after: { status: input.status ?? r.status, ownerId: input.ownerId !== undefined ? input.ownerId : r.assigneeId, version: r.version + 1, rating: input.rating } });
     if (input.status && r.customerId) await notify(tx, { userId: r.customerId, eventKey: `support:${id}:v${r.version + 1}`,
       title: "Support case updated", body: `${r.title}: ${input.status}`, titleTa: "உதவி கோரிக்கை புதுப்பிக்கப்பட்டது",
-      bodyTa: `உங்கள் கோரிக்கையின் நிலை புதுப்பிக்கப்பட்டுள்ளது: ${r.title}`, href: `/portal/support?case=${id}` });
+      bodyTa: `உங்கள் கோரிக்கையின் நிலை புதுப்பிக்கப்பட்டுள்ளது: ${r.title}`, href: `/portal/support?case=${id}`,
+      templateKey: "support-status", variables: { caseTitle: r.title, caseStatus: input.status } });
   });
   res.json(UpdateSupportCaseResponse.parse(await caseDTO(a, await findCase(a, id))));
 });

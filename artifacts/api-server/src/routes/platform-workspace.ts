@@ -241,6 +241,21 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (body.status && !allowedTransitions(a, m, before).includes(body.status)) throw new PlatformError(403, "This transition is not permitted for your role or requires independent review.");
     if ((body.data || body.title) && !recordStateIsEditable(m, before)) throw new PlatformError(409, "Submitted or approved records cannot be silently rewritten. Create a corrected draft.");
     const data = body.data ? validateData(m, { ...before.data, ...body.data }) : before.data;
+    if (m.key === "notification-templates" && body.status === "published") {
+      const [duplicate] = await tx.select({ id: workflowRecords.id }).from(workflowRecords).where(and(
+        eq(workflowRecords.module, m.key), eq(workflowRecords.status, "published"),
+        sql`${workflowRecords.data}->>'templateKey' = ${String(data.templateKey)}`,
+        sql`${workflowRecords.id} <> ${before.id}::uuid`,
+      )).limit(1);
+      if (duplicate) throw new PlatformError(409, "A published template already exists for this notification event.");
+    }
+    if (m.key === "support-policies" && body.status === "published") {
+      const [duplicate] = await tx.select({ id: workflowRecords.id }).from(workflowRecords).where(and(
+        eq(workflowRecords.module, m.key), eq(workflowRecords.status, "published"),
+        sql`${workflowRecords.id} <> ${before.id}::uuid`,
+      )).limit(1);
+      if (duplicate) throw new PlatformError(409, "A published support response policy already exists. Retire it before publishing another.");
+    }
     // A farm or tree cannot be reassigned through a generic edit.
     if (data.farmId !== before.data.farmId || data.treeId !== before.data.treeId || data.treeCode !== before.data.treeCode) throw new PlatformError(409, "Identity and farm assignment are permanent. A separately approved reassignment is required.");
     if (m.key === "zones") await assertUniqueZoneCode(tx, before.farmId, data, before.id);

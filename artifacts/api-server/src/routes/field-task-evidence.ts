@@ -342,7 +342,7 @@ router.post("/v1/workspace/tasks/:taskId/evidence/review", async (req, res): Pro
           body: "The farm team’s application evidence has passed an independent review.",
           titleTa: "பராமரிப்பு பயன்பாடு சரிபார்க்கப்பட்டது",
           bodyTa: "பண்ணைக் குழுவின் பயன்பாட்டு ஆதாரம் சுயாதீனமாக ஆய்வு செய்யப்பட்டு உறுதிப்படுத்தப்பட்டது.",
-          href: "/portal/care",
+          href: "/portal/care", templateKey: "care-verified",
         });
       }
     }

@@ -36,7 +36,8 @@ export async function caseDTO(a: Actor, r: WorkflowRecord, includeMessages = tru
   const [owner] = r.assigneeId ? await db.select({ name: platformUsers.displayName }).from(platformUsers).where(eq(platformUsers.id, r.assigneeId)) : [];
   const finished = ["resolved", "closed"].includes(r.status);
   // Internal fields and note counts are never sent to the customer.
-  const data = Object.fromEntries(["category", "severity", "description", "resolution"].filter(k => r.data[k] !== undefined).map(k => [k, r.data[k]]));
+  const data = Object.fromEntries(["category", "severity", "description", "resolution", "harvestRemedy"]
+    .filter(k => r.data[k] !== undefined).map(k => [k, r.data[k]]));
   return {
     record: { id: r.id, title: r.title, status: r.status, version: r.version, createdAt: r.createdAt.toISOString(), data,
       allowedTransitions: staff ? caseTransitions[r.status] ?? [] : finished ? ["reopened"] : [] },
@@ -82,7 +83,7 @@ export async function escalateOverdueCases() {
       if (r.customerId) await notify(tx, { userId: r.customerId, eventKey: `support:escalated:${id}:v${r.version + 1}`,
         title: "Your case has been escalated", body: `The support target elapsed and your case was escalated: ${r.title}`,
         titleTa: "உங்கள் கோரிக்கை மேல்நிலைக்கு அனுப்பப்பட்டது", bodyTa: `குறித்த நேரம் கடந்ததால் உங்கள் கோரிக்கை மேல்நிலைக்கு அனுப்பப்பட்டது: ${r.title}`,
-        href: `/portal/support?case=${id}` });
+        href: `/portal/support?case=${id}`, templateKey: "support-escalated", variables: { caseTitle: r.title } });
     });
   } finally { escalating = false; }
 }

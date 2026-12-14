@@ -158,6 +158,9 @@ export function HarvestAllocationList({ items, empty }: { items: PlatformRecord[
             {record.status === 'received' && <p className="mt-2 text-xs font-semibold text-emerald">Receipt confirmed</p>}
           </div>)}
         {receiptFailure && <p role="alert" className="mt-2 text-sm text-destructive">{receiptFailure}</p>}
+        <Link href={`/portal/support?allocationType=adoption&allocationId=${encodeURIComponent(item.id)}`}
+          className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald/30 px-4 py-2 text-sm font-semibold text-emerald transition hover:border-emerald hover:bg-secondary"
+          data-testid={`link-harvest-review-${item.id}`}><LifeBuoy className="h-4 w-4" />Request a harvest review</Link>
       </article>;
     })}
   </div>;

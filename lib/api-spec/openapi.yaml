@@ -2575,6 +2575,9 @@ components:
         severity: { type: string, enum: [normal, high, urgent] }
         description: { type: string, minLength: 10, maxLength: 10000 }
         requestId: { type: string, format: uuid }
+        allocationType: { type: string, enum: [adoption, gift] }
+        allocationId: { type: string, format: uuid }
+        requestedOutcome: { type: string, enum: [review-shortfall, review-delivery, review-quality, review-refund] }
     SupportCaseAction:
       type: object
       required: [version, reason]
@@ -3705,10 +3708,11 @@ components:
       allOf:
         - $ref: "#/components/schemas/Scheme"
         - type: object
-          required: [description, species, allocationType, taxBps, fulfilmentMethods, deliveryFeePaise, deliveryRegions, fulfilmentPolicy, inclusions, exclusions, risks, shortfallPolicy, cancellationPolicy, trees]
+          required: [description, species, variety, allocationType, taxBps, fulfilmentMethods, deliveryFeePaise, deliveryRegions, fulfilmentPolicy, inclusions, exclusions, risks, shortfallPolicy, cancellationPolicy, trees]
           properties:
             description: { type: string }
             species: { type: string }
+            variety: { type: string }
             allocationType: { type: string, enum: [fixed-quantity, harvest-share, exclusive-harvest, sale-proceeds] }
             taxBps: { type: integer }
             fulfilmentMethods: { type: array, items: { type: string, enum: [pickup, delivery, sale-settlement] } }

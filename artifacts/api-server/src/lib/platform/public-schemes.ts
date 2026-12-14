@@ -23,7 +23,7 @@ export async function publishedPlanListings() {
     return [{
       id: record.id, name: record.title, version: record.version, feePaise: c.feePaise,
       durationMonths: c.durationMonths, entitlement: schemeBenefit(c), description: c.description,
-      species: c.species, allocationType: c.allocationType, taxBps: c.taxBps,
+      species: c.species, variety: c.variety, allocationType: c.allocationType, taxBps: c.taxBps,
       fulfilmentMethods: c.fulfilmentMethods, deliveryFeePaise: c.deliveryFeePaise, deliveryRegions: c.deliveryRegions,
       fulfilmentPolicy: c.fulfilmentPolicy, inclusions: c.inclusions, exclusions: c.exclusions,
       risks: c.risks, shortfallPolicy: c.shortfallPolicy, cancellationPolicy: c.cancellationPolicy,

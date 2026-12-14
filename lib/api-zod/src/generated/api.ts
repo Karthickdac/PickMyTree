@@ -3299,6 +3299,7 @@ export const ListPublicPlansResponseItem = zod.object({
 }).and(zod.object({
   "description": zod.string(),
   "species": zod.string(),
+  "variety": zod.string(),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "taxBps": zod.number().int(),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])),
@@ -7323,7 +7324,10 @@ export const CreateSupportCaseBody = zod.object({
   "category": zod.enum(['adoption', 'payment', 'tree identity', 'update', 'harvest', 'delivery', 'nutrition', 'gifting', 'farm visit', 'privacy', 'complaint']),
   "severity": zod.enum(['normal', 'high', 'urgent']),
   "description": zod.string().min(createSupportCaseBodyDescriptionMin).max(createSupportCaseBodyDescriptionMax),
-  "requestId": zod.string().uuid()
+  "requestId": zod.string().uuid(),
+  "allocationType": zod.enum(['adoption', 'gift']).optional(),
+  "allocationId": zod.string().uuid().optional(),
+  "requestedOutcome": zod.enum(['review-shortfall', 'review-delivery', 'review-quality', 'review-refund']).optional()
 })
 
 export const CreateSupportCaseResponse = zod.object({

@@ -4,8 +4,8 @@ import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Clock, Inbox, Load
 import {
   getGetCustomerDashboardQueryKey, getGetMeQueryKey, getGetSupportCaseQueryKey, getGetWorkspaceSummaryQueryKey, getListAccessUsersQueryKey, getListSupportCasesQueryKey, getListNotificationsQueryKey,
   useAddSupportMessage, useCompleteSupportAttachmentUpload, useCreateSupportCase, useGetMe, useGetSupportCase, useListAccessUsers, useListSupportCases, useRequestSupportAttachmentUpload, useUpdateSupportCase,
-  SupportCaseInputCategory, SupportCaseInputSeverity,
-  type SupportCaseActionStatus, type SupportCaseDetail, type SupportCaseInputCategory as Category, type SupportCaseInputSeverity as Severity,
+  SupportCaseInputCategory, SupportCaseInputRequestedOutcome, SupportCaseInputSeverity,
+  type SupportCaseActionStatus, type SupportCaseDetail, type SupportCaseInput, type SupportCaseInputCategory as Category, type SupportCaseInputRequestedOutcome as RequestedOutcome, type SupportCaseInputSeverity as Severity,
 } from '@workspace/api-client-react';
 import { EmptyState, ErrorState, StatusPill } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,6 +21,13 @@ const POLL = 30_000;
 const STATUSES = ['open', 'in-progress', 'escalated', 'resolved', 'reopened', 'closed'] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const newId = () => crypto.randomUUID();
+type LinkedAllocation = { type: 'adoption' | 'gift'; id: string };
+const REMEDY_OPTIONS: { value: RequestedOutcome; label: string }[] = [
+  { value: SupportCaseInputRequestedOutcome['review-shortfall'], label: 'Review possible shortfall' },
+  { value: SupportCaseInputRequestedOutcome['review-delivery'], label: 'Review delivery issue' },
+  { value: SupportCaseInputRequestedOutcome['review-quality'], label: 'Review quality or damage' },
+  { value: SupportCaseInputRequestedOutcome['review-refund'], label: 'Review refund eligibility' },
+];
 
 /** Draft text bound to a request ID. Same content keeps its ID (safe retry); changed content gets a new ID. */
 function useIdempotentDraft<T>(initial: T) {
@@ -100,8 +107,20 @@ function Pager({ page, total, pageSize, onPage, label }: { page: number; total: 
 }
 export { Pager };
 
-function NewCaseDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => void }) {
-  const draft = useIdempotentDraft({ title: '', category: 'adoption' as Category, severity: 'normal' as Severity, description: '' });
+function NewCaseDialog({ open, onOpenChange, onCreated, linkedAllocation }: {
+  open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => void; linkedAllocation?: LinkedAllocation;
+}) {
+  const initial = {
+    title: linkedAllocation ? 'Harvest review request' : '',
+    category: (linkedAllocation ? 'harvest' : 'adoption') as Category,
+    severity: 'normal' as Severity,
+    description: linkedAllocation ? 'Please review this recorded harvest against my purchased plan and advise the next steps.' : '',
+    ...(linkedAllocation ? {
+      allocationType: linkedAllocation.type, allocationId: linkedAllocation.id,
+      requestedOutcome: SupportCaseInputRequestedOutcome['review-shortfall'],
+    } : {}),
+  };
+  const draft = useIdempotentDraft<Omit<SupportCaseInput, 'requestId'>>(initial);
   const create = useCreateSupportCase();
   const invalidate = useInvalidateSupport();
   const { toast } = useToast();
@@ -130,6 +149,18 @@ function NewCaseDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpe
               <Select value={v.severity} onValueChange={(s) => draft.set({ ...v, severity: s as Severity })}><SelectTrigger data-testid="select-case-severity"><SelectValue /></SelectTrigger>
                 <SelectContent>{Object.values(SupportCaseInputSeverity).map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent></Select></div>
           </div>
+          {linkedAllocation && <>
+            <div className="rounded-xl border border-leaf/20 bg-sage/30 px-4 py-3 text-sm text-emerald">
+              Linked to your {linkedAllocation.type === 'gift' ? 'claimed gift' : 'adoption'} harvest allocation.
+            </div>
+            <div className="space-y-1.5"><Label>What should our team review?</Label>
+              <Select value={v.requestedOutcome ?? SupportCaseInputRequestedOutcome['review-shortfall']} onValueChange={(value) => draft.set({ ...v, requestedOutcome: value as RequestedOutcome })}>
+                <SelectTrigger data-testid="select-harvest-remedy"><SelectValue /></SelectTrigger>
+                <SelectContent>{REMEDY_OPTIONS.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <p className="rounded-xl bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">This asks for a review; it does not approve extra harvest, a replacement or a refund. Our team will check the saved plan terms. Refunds still use the separate approval process.</p>
+          </>}
           <div className="space-y-1.5"><Label htmlFor="case-desc">What happened</Label><Textarea id="case-desc" rows={6} maxLength={10000} value={v.description} onChange={(e) => draft.set({ ...v, description: e.target.value })} data-testid="input-case-description" />
             <p className="text-xs text-muted-foreground">At least 10 characters. Do not share card numbers, one-time codes or passwords.</p></div>
           {v.category === 'payment' && <p className="rounded-xl bg-secondary/60 px-4 py-3 text-xs text-emerald">Opening or resolving a case does not issue refunds or move money. Our team will explain any payment next steps in writing.</p>}
@@ -338,6 +369,9 @@ function CaseDetail({ id, staffView, onBack }: { id: string; staffView: boolean;
   if (isLoading || !c) return <div className="space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-20" /><Skeleton className="h-48" /></div>;
   const d = c.record.data;
   const staff = staffView && c.staff;
+  const remedy = typeof d.harvestRemedy === 'object' && d.harvestRemedy !== null ? d.harvestRemedy as Record<string, unknown> : null;
+  const policy = remedy && typeof remedy.policySnapshot === 'object' && remedy.policySnapshot !== null
+    ? remedy.policySnapshot as Record<string, unknown> : null;
   const msgs = staff ? c.messages : c.messages.filter((m) => m.audience === 'customer');
   return (
     <div className="animate-in fade-in slide-in-from-bottom-2 space-y-5 duration-300" data-testid={`panel-case-${id}`}>
@@ -350,6 +384,13 @@ function CaseDetail({ id, staffView, onBack }: { id: string; staffView: boolean;
       </div>
       <Clocks c={c} />
       {str(d.resolution) && <div className="rounded-2xl border-l-4 border-leaf bg-sage/40 px-5 py-4"><p className="eyebrow text-leaf">Resolution</p><p className="mt-1 whitespace-pre-wrap text-sm">{str(d.resolution)}</p></div>}
+      {remedy && <section className="rounded-2xl border border-leaf/25 bg-sage/25 p-4" data-testid="panel-harvest-remedy">
+        <p className="eyebrow text-leaf">Harvest review · {str(remedy.allocationType) === 'gift' ? 'Gift' : 'Adoption'}</p>
+        <p className="mt-2 font-semibold text-emerald">{str(remedy.schemeName)} · {str(remedy.treeName)} · {str(remedy.season)}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Recorded allocation: {Number(remedy.allocatedGrams).toLocaleString('en-IN')} g · Requested: {humanize(str(remedy.requestedOutcome) || 'review-shortfall')}</p>
+        {str(policy?.shortfallPolicy) && <p className="mt-3 whitespace-pre-wrap text-sm"><strong>Purchased shortfall terms:</strong> {str(policy?.shortfallPolicy)}</p>}
+        <p className="mt-2 text-xs text-muted-foreground">This case is a request for review, not an automatic replacement, additional harvest or refund.</p>
+      </section>}
       <ol className="space-y-3">
         <li className="rounded-2xl bg-secondary/50 px-5 py-4"><p className="eyebrow text-muted-foreground">Original request · {formatDate(c.record.createdAt)}</p><p className="mt-2 whitespace-pre-wrap text-sm">{str(d.description)}</p></li>
         {msgs.map((m) => (
@@ -376,7 +417,12 @@ export function SupportDesk({ mode, header }: { mode: 'customer' | 'staff'; head
     const value = new URLSearchParams(window.location.search).get('case');
     return value && UUID_RE.test(value) ? value : null;
   });
-  const [creating, setCreating] = useState(false);
+  const query = new URLSearchParams(window.location.search);
+  const allocationId = query.get('allocationId') ?? '';
+  const allocationType = query.get('allocationType');
+  const linkedAllocation: LinkedAllocation | undefined = mode === 'customer' && UUID_RE.test(allocationId) &&
+    (allocationType === 'adoption' || allocationType === 'gift') ? { type: allocationType, id: allocationId } : undefined;
+  const [creating, setCreating] = useState(!!linkedAllocation);
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
   const params = { view: mode === 'staff' ? 'queue' as const : 'mine' as const, page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
   const { data, isLoading, isError, error, refetch, isFetching } = useListSupportCases(params, { query: { queryKey: getListSupportCasesQueryKey(params), refetchInterval: POLL } });
@@ -421,7 +467,7 @@ export function SupportDesk({ mode, header }: { mode: 'customer' | 'staff'; head
           )}
         </div>
       </div>
-      {mode === 'customer' && <NewCaseDialog open={creating} onOpenChange={setCreating} onCreated={setSelected} />}
+      {mode === 'customer' && <NewCaseDialog open={creating} onOpenChange={setCreating} onCreated={setSelected} linkedAllocation={linkedAllocation} />}
     </>
   );
 }
