@@ -39,7 +39,7 @@ function Hero() {
   return (
     <section className="relative overflow-hidden bg-background">
       <div className="absolute inset-0 hero-paper" aria-hidden="true" />
-      <div className={`relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 xl:min-h-[700px] ${heroColumns} xl:gap-12 xl:px-16`}>
+      <div className={`relative mx-auto grid min-h-0 max-w-[1440px] items-center gap-7 px-5 pb-14 pt-10 md:px-10 md:pb-16 md:pt-12 xl:min-h-[590px] ${heroColumns} xl:gap-10 xl:px-16`}>
         <div className="relative z-10 max-w-2xl">
           <motion.p initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease }} className="eyebrow mb-6 flex items-center gap-2 text-leaf">
             <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
@@ -143,26 +143,26 @@ function LiveCatalogue() {
   const farms = useListPublicFarms();
   const trees = useListPublicTrees({});
   const farm = farms.data?.[0];
-  const list = (trees.data ?? []).slice(0, 4);
+  const list = (trees.data ?? []).slice(0, 2);
   return (
     <section className="topo-bg border-y border-border/60">
-      <Section className="py-16 md:py-24">
+      <Section className="py-12 md:py-16">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <Reveal>
             <Eyebrow>Growing right now</Eyebrow>
-            <h2 className="mt-4 max-w-3xl text-4xl font-light leading-tight text-emerald md:text-6xl">Walk the rows, <em className="text-harvest">tree by tree</em>.</h2>
+            <h2 className="mt-4 max-w-3xl text-3xl font-light leading-tight text-emerald md:text-5xl">Walk the rows, <em className="text-harvest">tree by tree</em>.</h2>
           </Reveal>
           <Reveal delay={0.1} className="max-w-sm">
             <p className="text-muted-foreground">Every tree has its own page with its variety, farm, photos, harvest plans and current availability.</p>
           </Reveal>
         </div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-12">
+        <div className="mt-8 grid gap-4 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            {farms.isLoading ? <Skeleton className="h-[520px] rounded-[2rem]" /> : farms.isError ? (
+            {farms.isLoading ? <Skeleton className="h-[360px] rounded-[2rem]" /> : farms.isError ? (
               <ErrorState message={errorMessage(farms.error)} onRetry={() => farms.refetch()} />
             ) : farm ? (
-              <Link href="/farms" className="group relative block h-full min-h-[460px] overflow-hidden rounded-[2rem] bg-emerald text-ivory" data-testid={`card-home-farm-${farm.id}`}>
+              <Link href="/farms" className="group relative block h-full min-h-[360px] overflow-hidden rounded-[2rem] bg-emerald text-ivory" data-testid={`card-home-farm-${farm.id}`}>
                 <img src={farm.images?.[0]?.url ?? farm.image ?? IMAGES.farmLandscape} alt={farm.images?.[0]?.name ?? farm.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[hsl(160_62%_8%/0.95)] via-[hsl(160_62%_8%/0.35)] to-transparent" />
                 <span className="absolute left-5 top-5 rounded-full bg-ivory px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald">The farm</span>
@@ -266,22 +266,22 @@ function HarvestChoices() {
   ];
   return (
     <section className="ring-lines relative overflow-hidden bg-emerald text-ivory">
-      <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+      <div className="mx-auto max-w-7xl px-5 py-12 md:px-8 md:py-16">
         <Reveal>
           <p className="eyebrow text-harvest">Harvest choices</p>
-          <h2 className="mt-5 max-w-4xl text-4xl font-light leading-tight md:text-6xl">What comes back from your tree is written down before you begin.</h2>
+          <h2 className="mt-4 max-w-4xl text-3xl font-light leading-tight md:text-5xl">What comes back from your tree is written down before you begin.</h2>
         </Reveal>
-        <div className="mt-16 grid gap-px overflow-hidden rounded-[2rem] bg-ivory/15 md:grid-cols-3">
+        <div className="mt-8 grid gap-px overflow-hidden rounded-[1.5rem] bg-ivory/15 md:grid-cols-3">
           {kinds.map((k, i) => (
-            <Reveal key={k.t} delay={i * 0.12} className="group bg-emerald p-8 transition-colors hover:bg-[hsl(160_55%_18%)] md:p-10">
-              <k.icon className="h-8 w-8 text-harvest transition-transform duration-500 group-hover:-translate-y-1" strokeWidth={1.4} />
-              <h3 className="mt-8 font-display text-3xl font-light md:text-4xl">{k.t}</h3>
-              <p className="mt-4 leading-relaxed text-ivory/75">{k.d}</p>
+            <Reveal key={k.t} delay={i * 0.08} className="group bg-emerald p-6 transition-colors hover:bg-[hsl(160_55%_18%)] md:p-7">
+              <k.icon className="h-7 w-7 text-harvest transition-transform duration-500 group-hover:-translate-y-1" strokeWidth={1.4} />
+              <h3 className="mt-4 font-display text-2xl font-light md:text-3xl">{k.t}</h3>
+              <p className="mt-2 leading-relaxed text-ivory/75">{k.d}</p>
             </Reveal>
           ))}
         </div>
         <Reveal delay={0.2}>
-          <p className="mt-10 flex max-w-3xl items-start gap-3 text-ivory/70">
+          <p className="mt-6 flex max-w-3xl items-start gap-3 text-sm text-ivory/70">
             <Scale className="mt-0.5 h-5 w-5 shrink-0 text-harvest" />
             Harvest yields vary with weather and season. Sale proceeds also depend on market prices and applicable costs. Review your scheme’s quantities, fulfilment and shortfall terms before choosing.
           </p>
@@ -439,17 +439,14 @@ function Region() {
 
 function FinalCta() {
   return (
-    <Section className="pb-24">
+    <Section className="py-8 md:py-12">
       <Reveal>
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-harvest px-7 py-16 text-ivory md:px-16 md:py-24">
-          <div className="absolute -right-24 -top-24 h-96 w-96 animate-sway rounded-full border-[40px] border-ivory/10" />
-          <h2 className="relative max-w-3xl font-display text-4xl font-light leading-tight md:text-6xl">Somewhere in the orchard, one tree is waiting for your name.</h2>
-          <p className="relative mt-5 max-w-xl text-ivory/85">Browse the trees, sign in with your mobile number, and open any tree to see its plans and availability.</p>
-          <div className="relative mt-9 flex flex-wrap gap-3">
-            <Link href="/adopt" className="rounded-full bg-emerald px-7 py-4 font-semibold transition-transform hover:-translate-y-0.5" data-testid="link-cta-trees">Find your tree</Link>
-            <Link href="/sign-in" className="rounded-full bg-ivory px-7 py-4 font-semibold text-emerald transition-transform hover:-translate-y-0.5" data-testid="link-cta-signup">Mobile sign-in</Link>
-            <Link href="/contact" className="rounded-full border border-ivory/50 px-7 py-4 font-semibold hover:bg-ivory/10" data-testid="link-cta-contact">Ask us anything</Link>
+        <div className="flex flex-col gap-5 rounded-[1.75rem] bg-harvest px-6 py-7 text-ivory sm:flex-row sm:items-center sm:justify-between md:px-10">
+          <div>
+            <h2 className="font-display text-2xl font-medium">Ready to choose your tree?</h2>
+            <p className="mt-1 text-sm text-ivory/80">Compare the current plans before you decide.</p>
           </div>
+          <Link href="/adopt" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 font-semibold transition-transform hover:-translate-y-0.5" data-testid="link-cta-trees">Browse available trees <ArrowRight className="h-4 w-4" /></Link>
         </div>
       </Reveal>
     </Section>
@@ -462,13 +459,8 @@ export default function HomePage() {
     <MotionConfig reducedMotion="user">
       <Hero />
       <QuickMenu />
-      <TheIdea />
       <LiveCatalogue />
-      <Species />
       <HarvestChoices />
-      <WhatComesWithIt />
-      <Journey />
-      <Region />
       <FinalCta />
     </MotionConfig>
   );
