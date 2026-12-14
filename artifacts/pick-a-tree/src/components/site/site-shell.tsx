@@ -61,7 +61,7 @@ function Header() {
   return (
     <header className={cn('sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'shadow-md')}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 md:px-8">
-        <Link href="/" data-testid="link-home"><Wordmark /></Link>
+        <Link href="/" className="-ml-3 md:-ml-5" data-testid="link-home"><Wordmark /></Link>
         <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || 'home'}`}
