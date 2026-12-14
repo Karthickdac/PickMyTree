@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@300..800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -119,9 +119,9 @@
   --chart-4: 42 70% 55%;
   --chart-5: 14 48% 40%;
 
-  --app-font-sans: 'Figtree', ui-sans-serif, sans-serif;
-  --app-font-serif: 'Manrope', 'Figtree', ui-sans-serif, sans-serif;
-  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --app-font-sans: 'DM Sans', ui-sans-serif, sans-serif;
+  --app-font-serif: 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, sans-serif;
+  --app-font-mono: 'DM Mono', ui-monospace, monospace;
   --radius: 0.85rem;
   --shadow-2xs: 0 1px 2px hsl(160 50% 12% / 0.04);
   --shadow-xs: 0 1px 3px hsl(160 50% 12% / 0.05);
@@ -199,7 +199,12 @@
     @apply font-sans antialiased bg-background text-foreground;
     font-feature-settings: 'ss01', 'cv11';
   }
-  h1, h2, h3, h4 { font-family: var(--app-font-serif); letter-spacing: -0.02em; }
+  h1, h2, h3, h4 {
+    font-family: var(--app-font-serif);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.16;
+  }
   ::selection { background: hsl(var(--harvest) / 0.25); color: hsl(var(--emerald)); }
 }
 
@@ -293,9 +298,10 @@ body::after {
 
 .font-display { font-family: var(--app-font-serif); }
 .eyebrow {
-  font-family: var(--app-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
+  font-family: var(--app-font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .topo-bg {

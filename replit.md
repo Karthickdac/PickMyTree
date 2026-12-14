@@ -60,6 +60,8 @@ Use **Pick My Tree**, concise mobile/OTP login, compact tree photos and clear
 navigation. Keep editable starting catalogue data with ordinary names and no
 public development labels. This never permits fabricated farm proof or hiding
 the non-live nature of a payment.
+Use DM Sans for English body copy, Plus Jakarta Sans for headings, and Noto Sans
+Tamil for Tamil text. Keep monospaced styling for codes, not promotional labels.
 
 ## Gotchas
 
