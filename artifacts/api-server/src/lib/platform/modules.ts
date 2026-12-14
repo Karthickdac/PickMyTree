@@ -169,8 +169,12 @@ export const modules: ModuleDefinition[] = [
     f("descriptionEn", "Supporting copy in English", "textarea"), f("descriptionTa", "Supporting copy in Tamil", "textarea"),
   ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
   definition("privacy-requests", "Privacy requests", "Access, correction and closure requests subject to approved retention obligations.", [...admin, "support", "customer"], [
-    f("kind", "Request type", "select", true, ["access", "correction", "account-closure", "deletion"]),
+    f("kind", "Request type", "select", true, ["access", "correction", "account-closure", "deletion", "grievance"]),
     f("details", "Request details", "textarea"),
+    f("relatedRequestId", "Related privacy request ID", "text", false, undefined, "Required when filing a grievance."),
+    f("resolutionSummary", "Customer-facing resolution", "textarea", false),
+    f("retentionBasis", "Reason information must be retained", "textarea", false),
+    f("retentionReviewDate", "Retention review date", "date", false),
   ], { received: ["reviewing"], reviewing: ["completed", "retention-required"], "retention-required": ["reviewing"], completed: [] }, [...admin, "support", "customer"], admin),
 ];
 export const moduleByKey = (key: string) => modules.find(m => m.key === key);

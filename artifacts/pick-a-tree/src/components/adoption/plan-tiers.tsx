@@ -56,7 +56,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
       {footer && <div className="mt-auto pt-5">{footer}</div>}
     </>
   );
-  const cls = cn('relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border bg-gradient-to-b from-[#f6f8f0] via-[#fffefa] to-[#fffdf8] p-4 pt-5 text-left shadow-sm transition-[transform,box-shadow,border-color] duration-300 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#3f7952] before:via-[#d48642] before:to-[#d8b568] motion-reduce:transition-none sm:p-5 sm:pt-6',
+  const cls = cn('relative flex h-full flex-col rounded-[1.6rem] border bg-gradient-to-b from-[#f6f8f0] via-[#fffefa] to-[#fffdf8] p-4 pt-5 text-left shadow-sm transition-[transform,box-shadow,border-color] duration-300 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-1 before:rounded-t-[1.6rem] before:bg-gradient-to-r before:from-[#3f7952] before:via-[#d48642] before:to-[#d8b568] motion-reduce:transition-none sm:p-5 sm:pt-6',
     selected ? 'border-harvest shadow-[0_18px_40px_-20px_hsl(var(--harvest)/0.55)] ring-1 ring-harvest md:-translate-y-1'
       : featured ? 'border-emerald/35 shadow-[0_20px_50px_-32px_hsl(var(--emerald)/0.5)]'
         : 'border-border hover:border-leaf/60');

@@ -19,6 +19,7 @@ import {
   TransitionHarvestFulfilmentBody, TransitionHarvestFulfilmentParams, TransitionHarvestFulfilmentResponse,
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
+import { notify } from "../lib/platform/notifications";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 import { clearTemporaryFulfilmentEvidenceSource, expirePendingFulfilmentEvidenceUpload } from "../lib/platform/harvest-fulfilment-evidence-cleanup";
 
@@ -129,10 +130,55 @@ async function appendEvent(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   input: { id: string; fromStatus: string | null; toStatus: string; action: string; reason: string; evidenceReference?: string; actorId: string; details?: Record<string, unknown> },
 ) {
-  await tx.insert(harvestFulfilmentEvents).values({
+  const [event] = await tx.insert(harvestFulfilmentEvents).values({
     fulfilmentId: input.id, fromStatus: input.fromStatus, toStatus: input.toStatus, action: input.action,
     reason: input.reason.trim(), evidenceReference: input.evidenceReference?.trim() ?? "",
     actorId: input.actorId, details: input.details ?? {},
+  }).returning({ id: harvestFulfilmentEvents.id });
+  return event!.id;
+}
+
+async function notifyFulfilmentCustomer(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  row: typeof harvestFulfilments.$inferSelect,
+  eventId: string,
+) {
+  let userId: string | null | undefined;
+  if (row.harvestAllocationId) {
+    const [allocation] = await tx.select().from(harvestAllocations).where(eq(harvestAllocations.id, row.harvestAllocationId));
+    if (allocation) {
+      const [order] = await tx.select({ customerId: adoptionOrders.customerId }).from(adoptionOrders)
+        .where(eq(adoptionOrders.id, allocation.orderId));
+      userId = order?.customerId;
+    }
+  } else if (row.giftHarvestAllocationId) {
+    const [allocation] = await tx.select().from(giftHarvestAllocations).where(eq(giftHarvestAllocations.id, row.giftHarvestAllocationId));
+    if (allocation) {
+      const [certificate] = await tx.select({ claimedBy: giftCertificates.claimedBy }).from(giftCertificates)
+        .where(eq(giftCertificates.id, allocation.giftCertificateId));
+      userId = certificate?.claimedBy;
+    }
+  }
+  if (!userId) return;
+  const labels: Record<string, { en: string; ta: string }> = {
+    packed: { en: "packed", ta: "பொதியிடப்பட்டது" },
+    ready: { en: "ready", ta: "தயார்" },
+    dispatched: { en: "on its way", ta: "அனுப்பப்பட்டது" },
+    delivered: { en: "marked delivered", ta: "வழங்கப்பட்டதாகப் பதிவு செய்யப்பட்டது" },
+    collected: { en: "collected", ta: "பெற்றுக்கொள்ளப்பட்டது" },
+    exception: { en: "needs staff attention", ta: "குழு கவனம் தேவை" },
+    cancelled: { en: "cancelled", ta: "ரத்து செய்யப்பட்டது" },
+  };
+  const label = labels[row.status] ?? { en: "updated", ta: "புதுப்பிக்கப்பட்டது" };
+  const trackingReference = row.trackingReference ?? "";
+  await notify(tx, {
+    userId, eventKey: `harvest-fulfilment:${eventId}`,
+    title: `Your harvest package is ${label.en}`,
+    body: `Package ${row.packageReference} is ${label.en}.${trackingReference ? ` Tracking: ${trackingReference}.` : ""} View your harvest details.`,
+    titleTa: `உங்கள் அறுவடைப் பொதி ${label.ta}`,
+    bodyTa: `${row.packageReference} என்ற பொதி ${label.ta}.${trackingReference ? ` கண்காணிப்பு: ${trackingReference}.` : ""} விவரங்களைப் பார்க்கவும்.`,
+    href: "/portal/harvest", templateKey: "harvest-fulfilment-update",
+    variables: { packageReference: row.packageReference, status: label.en, statusTa: label.ta, trackingReference },
   });
 }
 
@@ -186,12 +232,13 @@ router.post("/v1/harvest/fulfilments", async (req, res): Promise<void> => {
       packageReference: input.packageReference.trim(), status: "packed",
       packedBy: a.id, updatedBy: a.id,
     }).returning();
-    await appendEvent(tx, { id: saved!.id, fromStatus: null, toStatus: "packed", action: "packed",
+    const eventId = await appendEvent(tx, { id: saved!.id, fromStatus: null, toStatus: "packed", action: "packed",
       reason: input.reason, actorId: a.id });
     await tx.insert(auditEvents).values({
       actorId: a.id, action: "harvest-fulfilment-packed", module: "harvest-fulfilments", recordId: saved!.id,
       reason: input.reason.trim(), after: { allocationType: input.allocationType, quantityGrams: input.quantityGrams, packageReference: saved!.packageReference },
     });
+    await notifyFulfilmentCustomer(tx, saved!, eventId);
     return saved!;
   });
   res.status(201).json(CreateHarvestFulfilmentResponse.parse({ item: await fulfilmentDTO(result) }));
@@ -412,7 +459,7 @@ router.post("/v1/harvest/fulfilments/:id/transition", async (req, res): Promise<
       ...(evidenceReference ? { lastEvidenceReference: evidenceReference } : {}),
       updatedBy: a.id, updatedAt: new Date(),
     }).where(eq(harvestFulfilments.id, row.id)).returning();
-    await appendEvent(tx, {
+    const eventId = await appendEvent(tx, {
       id: row.id, fromStatus, toStatus: status, action: input.action, reason: input.reason,
       evidenceReference, actorId: a.id,
       details: { ...(input.action === "dispatch" ? { carrierName: input.carrierName!.trim(), trackingReference: input.trackingReference!.trim() } : {}) },
@@ -421,6 +468,7 @@ router.post("/v1/harvest/fulfilments/:id/transition", async (req, res): Promise<
       actorId: a.id, action: `harvest-fulfilment-${input.action}`, module: "harvest-fulfilments", recordId: row.id,
       reason: input.reason.trim(), before: { status: fromStatus }, after: { status },
     });
+    await notifyFulfilmentCustomer(tx, updated!, eventId);
     return updated!;
   });
   res.json(TransitionHarvestFulfilmentResponse.parse({ item: await fulfilmentDTO(saved) }));

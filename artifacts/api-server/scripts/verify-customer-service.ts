@@ -17,7 +17,7 @@ import farmAuthorityEvidenceRouter from "../src/routes/farm-authority-evidence";
 import reports from "../src/routes/operations-reports";
 import careCommerce from "../src/routes/care-commerce";
 import { PlatformError } from "../src/lib/platform/errors";
-import { escalateOverdueCases } from "../src/lib/platform/support";
+import { caseTargets, escalateOverdueCases } from "../src/lib/platform/support";
 import { contentBlockers } from "../src/lib/platform/adoption-eligibility";
 import { ObjectStorageService } from "../src/lib/objectStorage";
 
@@ -380,6 +380,9 @@ try {
     { version: 3, status: "approved", reason: "Creator cannot approve own observation" }, 403, "admin");
   await request(`/v1/workspace/updates/records/${observation.id}`, "PATCH",
     { version: 3, status: "approved", reason: "Independent content review approved" }, 200, "reviewer");
+  const updateNotices = await db.select().from(customerNotifications)
+    .where(eq(customerNotifications.userId, person("customer").id));
+  assert.equal(updateNotices.filter(item => item.eventKey.startsWith(`tree-update:${observation.id}:`)).length, 1);
   const updatedPassport = await request(`/v1/me/adoptions/${orderId}/passport`);
   const reviewed = updatedPassport.observations.find((item: any) => item.id === observation.id);
   assert.equal(reviewed.photos.length, 1); assert.equal(reviewed.photos[0].id, currentPhoto.id);
@@ -473,6 +476,9 @@ try {
   const approvedRecommendation = await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
     { version: 3, status: "approved", reason: "Qualified expert approved exact plan and safety terms" }, 200, "agronomist");
   assert.equal(approvedRecommendation.status, "approved");
+  const careOfferNotices = await db.select().from(customerNotifications)
+    .where(eq(customerNotifications.userId, person("customer").id));
+  assert.equal(careOfferNotices.filter(item => item.eventKey.startsWith(`care-offer:${recommendation.id}:`)).length, 1);
   console.log("PASS qualified agronomist approval requires a current exact-tree assessment, current independently reviewed product PDF and matching approved-use code");
   const originalFetch = globalThis.fetch;
   const priorPaymentEnv = {
@@ -575,9 +581,74 @@ try {
   assert.match(supplierModule.description, /does not verify legal status/i);
   await request("/v1/workspace/suppliers/records", "GET", undefined, 403, "customer");
   console.log("PASS supplier directory draft, submission and approval are staff-only and do not claim external verification");
+  const supportPolicyData = {
+    businessDays: "Mon-Fri", businessStart: "09:00", businessEnd: "17:00",
+    normalResponseHours: 2, normalResolutionHours: 4,
+    highResponseHours: 1, highResolutionHours: 3,
+    urgentResponseHours: 1, urgentResolutionHours: 2,
+  };
+  await request("/v1/workspace/support-policies/records", "POST",
+    { title: "Support targets", data: supportPolicyData }, 403, "no-mfa");
+  const supportPolicy = await request("/v1/workspace/support-policies/records", "POST",
+    { title: "Weekday support targets", data: supportPolicyData }, 201, "admin");
+  const publishedPolicy = await request(`/v1/workspace/support-policies/records/${supportPolicy.id}`, "PATCH",
+    { version: 1, status: "published", reason: "Approve weekday support targets" }, 200, "owner");
+  const duplicatePolicy = await request("/v1/workspace/support-policies/records", "POST",
+    { title: "Duplicate support targets", data: supportPolicyData }, 201, "admin");
+  await request(`/v1/workspace/support-policies/records/${duplicatePolicy.id}`, "PATCH",
+    { version: 1, status: "published", reason: "Attempt duplicate active targets" }, 409, "owner");
+  const businessHoursFixture = {
+    id: randomUUID(), createdAt: new Date("2026-12-14T03:00:00.000Z"),
+    data: { severity: "normal", supportPolicySnapshot: { version: 2, ...supportPolicyData } },
+  } as any;
+  const calculatedTargets = caseTargets(businessHoursFixture);
+  assert.equal(calculatedTargets.responseDueAt.toISOString(), "2026-12-14T05:30:00.000Z");
+  assert.equal(calculatedTargets.resolutionDueAt.toISOString(), "2026-12-14T07:30:00.000Z");
+  const policyCaseId = randomUUID();
+  await request("/v1/support/cases", "POST", {
+    requestId: policyCaseId, title: "Policy deadline test", category: "complaint",
+    severity: "normal", description: "Verify saved response targets apply to new cases.",
+  }, 201, "customer");
+  const [policyCase] = await db.select().from(workflowRecords).where(eq(workflowRecords.id, policyCaseId));
+  const [savedTargets] = await db.select().from(supportCases).where(eq(supportCases.ticketId, policyCaseId));
+  assert.equal(policyCase?.data.supportPolicySnapshot && (policyCase.data.supportPolicySnapshot as any).version, publishedPolicy.version);
+  assert.equal(savedTargets?.responseDueAt.getTime(), caseTargets(policyCase!).responseDueAt.getTime());
+  console.log("PASS MFA-protected, independently published business-hour support targets are snapshotted for new cases");
+  const privacyRequest = await request("/v1/workspace/privacy-requests/records", "POST", {
+    title: "Account deletion request",
+    data: { kind: "deletion", details: "Please review my request to delete my account and personal information." },
+  }, 201, "customer");
+  await request("/v1/workspace/privacy-requests/records", "POST", {
+    title: "Other person's grievance",
+    data: { kind: "grievance", details: "Attempt to access another customer's privacy case.", relatedRequestId: privacyRequest.id },
+  }, 404, "other");
+  const grievance = await request("/v1/workspace/privacy-requests/records", "POST", {
+    title: "Appeal of privacy decision",
+    data: { kind: "grievance", details: "I would like a separate review of the decision on my privacy request.", relatedRequestId: privacyRequest.id },
+  }, 201, "customer");
+  const reviewingPrivacyRequest = await request(`/v1/workspace/privacy-requests/records/${privacyRequest.id}`, "PATCH",
+    { version: 1, status: "reviewing", reason: "Start the privacy request review" }, 200, "admin");
+  await request(`/v1/workspace/privacy-requests/records/${privacyRequest.id}`, "PATCH", {
+    version: reviewingPrivacyRequest.version, status: "completed", reason: "Attempt completion without deletion workflow",
+    data: { resolutionSummary: "This request has been reviewed and completed after processing." },
+  }, 409, "owner");
+  const retentionCase = await request(`/v1/workspace/privacy-requests/records/${privacyRequest.id}`, "PATCH", {
+    version: reviewingPrivacyRequest.version, status: "retention-required", reason: "Record a policy-bound retention decision",
+    data: { retentionBasis: "The records remain subject to the approved statutory retention schedule.", retentionReviewDate: "2099-01-01" },
+  }, 200, "owner");
+  const grievanceReview = await request(`/v1/workspace/privacy-requests/records/${grievance.id}`, "PATCH",
+    { version: 1, status: "reviewing", reason: "Begin the linked grievance review" }, 200, "admin");
+  const resolvedGrievance = await request(`/v1/workspace/privacy-requests/records/${grievance.id}`, "PATCH", {
+    version: grievanceReview.version, status: "completed", reason: "Record the grievance review outcome",
+    data: { resolutionSummary: "A separate reviewer examined the request and documented this customer-facing outcome." },
+  }, 200, "owner");
+  assert.equal(retentionCase.status, "retention-required");
+  assert.equal(resolvedGrievance.status, "completed");
+  assert((await db.select().from(workflowRecords).where(eq(workflowRecords.id, privacyRequest.id))).length === 1);
+  console.log("PASS linked privacy grievances, MFA-reviewed retention decisions and fail-closed deletion requests");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Seventeen customer-service, supplier, care-commerce, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Twenty customer-service, supplier, care-commerce, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   const storage = new ObjectStorageService();
   const supportFiles = await db.select({

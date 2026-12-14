@@ -17,7 +17,7 @@ import {
   CompleteSupportAttachmentUploadParams, CompleteSupportAttachmentUploadResponse, GetSupportAttachmentFileParams,
 } from "@workspace/api-zod";
 import { identify, actor, requireMfa, PlatformError } from "../lib/platform/access";
-import { supportStaff, caseDTO, caseTargets, findCase, caseTransitions } from "../lib/platform/support";
+import { supportStaff, caseDTO, caseTargets, currentSupportPolicy, findCase, caseTransitions } from "../lib/platform/support";
 import { notify, notificationDTO } from "../lib/platform/notifications";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 
@@ -120,9 +120,11 @@ router.post("/v1/support/cases", async (req, res): Promise<void> => {
         throw new PlatformError(409, "This request ID was used for different content. Start a new request.");
       return existing;
     }
+    const policy = await currentSupportPolicy(tx);
     const [r] = await tx.insert(workflowRecords).values({ id: input.requestId, module: "tickets",
       title: input.title, status: "open", customerId: a.id, createdBy: a.id,
       data: { category: input.category, severity: input.severity, description: input.description,
+        ...(policy ? { supportPolicySnapshot: policy } : {}),
         ...(harvestRemedy ? { harvestRemedy } : {}) } }).returning();
     await tx.insert(supportCases).values(caseTargets(r!));
     await tx.insert(auditEvents).values({ actorId: a.id, action: "support-opened", module: "tickets", recordId: r!.id, reason: "Customer opened a support case", after: {

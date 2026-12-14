@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { and, asc, count, eq } from "drizzle-orm";
 import {
   db, pool, adoptionApprovals, adoptionOrders, auditEvents, fieldTaskEvidence, giftAllocations, giftCampaigns,
-  giftCertificates, giftHarvestAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
+  customerNotifications, giftCertificates, giftHarvestAllocations, giftOrders, harvestAllocations, harvestAllocationRuns,
   harvestFulfilmentEvidence, harvestLotEvidence, harvestLots, harvestLotRevisions, harvestLotReviews, platformUsers, roleGrants, workflowRecords,
 } from "@workspace/db";
 import harvest from "../src/routes/harvest-ledger";
@@ -500,10 +500,17 @@ try {
   assert.equal(allocation.items.find((item: any) => item.orderId === fixedOrderId)?.allocatedGrams, 2000);
   assert.equal(allocation.items.find((item: any) => item.orderId === shareOrderId)?.allocatedGrams, 4500);
   const fixedAllocation = allocation.items.find((item: any) => item.orderId === fixedOrderId)!;
+  const allocationNotice = await db.select().from(customerNotifications)
+    .where(eq(customerNotifications.eventKey, `harvest-allocation:${fixedAllocation.id}`));
+  assert.equal(allocationNotice.length, 1);
+  assert.match(allocationNotice[0]!.body, /2,000 g/);
   const pickupPackage = await request("/v1/harvest/fulfilments", "POST", {
     allocationType: "adoption", allocationId: fixedAllocation.id,
     quantityGrams: 2000, packageReference: "ADP-PICKUP-01", reason: "Pack the adopter's measured harvest share.",
   }, 201, "second-manager");
+  const packedNotice = await db.select().from(customerNotifications)
+    .where(eq(customerNotifications.userId, person("customer").id));
+  assert(packedNotice.some(item => item.title === "Your harvest package is packed" && item.body.includes("ADP-PICKUP-01")));
   await request(`/v1/harvest/fulfilments/${pickupPackage.item.id}/transition`, "POST", {
     action: "ready", reason: "Pickup package passed its weight check.",
   }, 200, "second-manager");
@@ -511,6 +518,10 @@ try {
     action: "collected", reason: "Adopter collected the prepared package.",
     evidenceReference: "PICKUP-SIGN-001",
   }, 200, "second-manager");
+  const statusNotices = await db.select().from(customerNotifications)
+    .where(eq(customerNotifications.userId, person("customer").id));
+  assert(statusNotices.some(item => item.title === "Your harvest package is ready"));
+  assert(statusNotices.some(item => item.title === "Your harvest package is collected"));
   assert.equal(collected.item.status, "collected");
   const replay = await request(`/v1/harvest/lots/${allocationLot}/allocate`, "POST", { reason: "Retry the same verified harvest allocation." }, 200, "second-manager");
   assert.equal(replay.runId, allocation.runId); assert.equal(replay.created, false); assert.equal(replay.items.length, 2);

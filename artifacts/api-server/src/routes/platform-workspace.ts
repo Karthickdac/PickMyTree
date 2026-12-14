@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq, ilike, desc, count, inArray, or, sql } from "drizzle-orm";
-import { db, workflowRecords, auditEvents, harvestLots, inventoryBatches, observationEvidence, productSafetyEvidence, platformUsers, roleGrants } from "@workspace/db";
+import { db, workflowRecords, auditEvents, adoptionOrders, harvestLots, inventoryBatches, observationEvidence, productSafetyEvidence, platformUsers, roleGrants } from "@workspace/db";
 import {
   ListWorkspaceModulesResponse, ListRecordsParams, ListRecordsQueryParams, ListRecordsResponse,
   CreateRecordBody, CreateRecordResponse, UpdateRecordParams, UpdateRecordBody, UpdateRecordResponse, GetWorkspaceSummaryResponse,
@@ -11,6 +11,7 @@ import { modules, moduleByKey } from "../lib/platform/modules";
 import { validateData, presentRecord, ensureReferences, allowedTransitions, transitionGuard, recordStateIsEditable, staffMutation } from "../lib/platform/records";
 import { businessDay, calendarDate } from "../lib/platform/adoption-eligibility";
 import { qrOrigin, treeIdentityLabelMarkup } from "../lib/platform/certificates/qr-codes";
+import { notify } from "../lib/platform/notifications";
 const router: IRouter = Router();
 router.use("/v1/workspace", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 type WorkspaceTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -196,6 +197,13 @@ router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => 
   }
   const data = validateData(m, body.data);
   if (m.key === "tickets" && data.resolution !== undefined) throw new PlatformError(400, "Resolution is reserved for the support workflow.");
+  if (m.key === "privacy-requests" && data.kind === "grievance" && typeof data.relatedRequestId === "string") {
+    const [related] = await db.select().from(workflowRecords).where(and(
+      eq(workflowRecords.id, data.relatedRequestId), eq(workflowRecords.module, "privacy-requests"),
+      eq(workflowRecords.customerId, a.id),
+    ));
+    if (!related || related.data.kind === "grievance") throw new PlatformError(404, "Related privacy request not found.");
+  }
   const refs = await ensureReferences(a, m, data, body.farmId, body.treeId);
   const row = await db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(73421891)`);
@@ -241,6 +249,9 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (body.status && !allowedTransitions(a, m, before).includes(body.status)) throw new PlatformError(403, "This transition is not permitted for your role or requires independent review.");
     if ((body.data || body.title) && !recordStateIsEditable(m, before)) throw new PlatformError(409, "Submitted or approved records cannot be silently rewritten. Create a corrected draft.");
     const data = body.data ? validateData(m, { ...before.data, ...body.data }) : before.data;
+    if (m.key === "privacy-requests" && data.relatedRequestId !== before.data.relatedRequestId) {
+      throw new PlatformError(409, "A privacy grievance must keep its original request link.");
+    }
     if (m.key === "notification-templates" && body.status === "published") {
       const [duplicate] = await tx.select({ id: workflowRecords.id }).from(workflowRecords).where(and(
         eq(workflowRecords.module, m.key), eq(workflowRecords.status, "published"),
@@ -337,6 +348,41 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
         eq(observationEvidence.sourceVersion, before.version - 1),
         eq(observationEvidence.status, "ready"),
       ));
+      if (after!.treeId) {
+        const [tree] = await tx.select({ title: workflowRecords.title }).from(workflowRecords)
+          .where(and(eq(workflowRecords.id, after!.treeId), eq(workflowRecords.module, "trees")));
+        const adopters = await tx.select({
+          id: adoptionOrders.id, customerId: adoptionOrders.customerId,
+        }).from(adoptionOrders).where(and(eq(adoptionOrders.treeId, after!.treeId), eq(adoptionOrders.state, "active")));
+        for (const order of adopters) {
+          await notify(tx, {
+            userId: order.customerId,
+            eventKey: `tree-update:${after!.id}:v${after!.version}:adoption:${order.id}`,
+            title: "A new update for your tree",
+            body: `${tree?.title ?? "Your tree"} has a newly approved farm update: ${after!.title}. Open your Tree Passport to view it.`,
+            titleTa: "உங்கள் மரத்திற்கு புதிய புதுப்பிப்பு",
+            bodyTa: "உங்கள் மரத்திற்கான புதிய பண்ணை புதுப்பிப்பு ஒப்புதல் பெற்றுள்ளது. Tree Passport-இல் பார்க்கவும்.",
+            href: `/portal/trees/${order.id}`, templateKey: "tree-update",
+            variables: { treeName: tree?.title ?? "your tree", updateTitle: after!.title },
+          });
+        }
+      }
+    }
+    if (m.key === "recommendations" && body.status === "approved" && Number(after!.data.pricePaise ?? 0) > 0 && after!.treeId) {
+      const adopters = await tx.select({
+        id: adoptionOrders.id, customerId: adoptionOrders.customerId,
+      }).from(adoptionOrders).where(and(eq(adoptionOrders.treeId, after!.treeId), eq(adoptionOrders.state, "active")));
+      for (const order of adopters) {
+        await notify(tx, {
+          userId: order.customerId,
+          eventKey: `care-offer:${after!.id}:v${after!.version}:adoption:${order.id}`,
+          title: "An optional care offer is available",
+          body: "A qualified professional has shared an optional care offer for your tree. Review the safety details and terms before deciding.",
+          titleTa: "விருப்பமான பராமரிப்பு பரிந்துரை கிடைக்கிறது",
+          bodyTa: "உங்கள் மரத்திற்கான விருப்பமான பராமரிப்பு பரிந்துரையைத் தகுதியான நிபுணர் பகிர்ந்துள்ளார். முடிவு செய்வதற்கு முன் பாதுகாப்பு விவரங்களையும் நிபந்தனைகளையும் பார்க்கவும்.",
+          href: "/portal/care", templateKey: "care-offer-available",
+        });
+      }
     }
     if (m.key === "updates" && body.status === "rejected") {
       await tx.update(observationEvidence).set({

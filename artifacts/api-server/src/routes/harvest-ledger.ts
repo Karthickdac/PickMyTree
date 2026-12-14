@@ -22,6 +22,7 @@ import {
   DownloadHarvestLotEvidenceParams,
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
+import { notify } from "../lib/platform/notifications";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 import { giftHarvestAllocationDTO } from "../lib/platform/gifts/harvest";
 import { clearTemporaryHarvestEvidenceSource, expirePendingHarvestEvidenceUpload } from "../lib/platform/harvest-evidence-cleanup";
@@ -1088,6 +1089,42 @@ router.post("/v1/harvest/lots/:lotId/allocate", async (req, res): Promise<void> 
     const savedGiftItems = giftAllocationInputs.length ? await tx.select().from(giftHarvestAllocations).where(and(
       eq(giftHarvestAllocations.lotId, lot.id), eq(giftHarvestAllocations.lotRevision, lot.currentRevision),
     )) : [];
+    for (const allocation of saved) {
+      const treeName = String(allocation.harvestSnapshot.treeName ?? "your tree");
+      const season = String(allocation.season);
+      const quantity = `${new Intl.NumberFormat("en-IN").format(allocation.allocatedGrams)} g`;
+      await notify(tx, {
+        userId: allocation.customerId, eventKey: `harvest-allocation:${allocation.id}`,
+        title: "Your harvest allocation is ready",
+        body: `${quantity} from ${treeName} has been allocated for ${season}. View your harvest details.`,
+        titleTa: "உங்கள் அறுவடைப் பங்கு ஒதுக்கப்பட்டது",
+        bodyTa: `${treeName} மரத்தின் ${season} அறுவடையில் ${quantity} ஒதுக்கப்பட்டுள்ளது. விவரங்களைப் பார்க்கவும்.`,
+        href: "/portal/harvest", templateKey: "harvest-allocated",
+        variables: { treeName, season, quantity },
+      });
+    }
+    if (savedGiftItems.length) {
+      const recipientRows = await tx.select({
+        certificateId: giftCertificates.id, userId: giftCertificates.claimedBy,
+      }).from(giftCertificates).where(inArray(giftCertificates.id, savedGiftItems.map(item => item.giftCertificateId)));
+      const recipients = new Map(recipientRows.map(item => [item.certificateId, item.userId]));
+      for (const allocation of savedGiftItems) {
+        const userId = recipients.get(allocation.giftCertificateId);
+        if (!userId) continue;
+        const treeName = String(allocation.harvestSnapshot.treeName ?? "your tree");
+        const season = String(allocation.season);
+        const quantity = `${new Intl.NumberFormat("en-IN").format(allocation.allocatedGrams)} g`;
+        await notify(tx, {
+          userId, eventKey: `harvest-allocation:${allocation.id}`,
+          title: "Your gifted harvest allocation is ready",
+          body: `${quantity} from ${treeName} has been allocated for ${season}. View your harvest details.`,
+          titleTa: "உங்கள் பரிசு அறுவடைப் பங்கு ஒதுக்கப்பட்டது",
+          bodyTa: `${treeName} மரத்தின் ${season} அறுவடையில் ${quantity} ஒதுக்கப்பட்டுள்ளது. விவரங்களைப் பார்க்கவும்.`,
+          href: "/portal/harvest", templateKey: "harvest-allocated",
+          variables: { treeName, season, quantity },
+        });
+      }
+    }
     return { lot, run: run!, items: saved, giftItems: savedGiftItems, created: true, message };
   });
   const response = AllocateHarvestLotResponse.parse({

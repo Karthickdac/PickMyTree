@@ -26,7 +26,7 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
       if (typeof value !== "string" || value.length > 20000) throw new PlatformError(400, `${field.label} is invalid or too long.`);
       if (field.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(value).toISOString().slice(0, 10) !== value)) throw new PlatformError(400, `${field.label} needs a valid calendar date.`);
       if (field.type === "select" && !field.options?.includes(value)) throw new PlatformError(400, `${field.label} is not an allowed choice.`);
-      if (["farmId", "treeId", "assigneeId", "assessmentId", "productId", "careOrderId"].includes(field.key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new PlatformError(400, `${field.label} needs a valid record ID.`);
+      if (["farmId", "treeId", "assigneeId", "assessmentId", "productId", "careOrderId", "relatedRequestId"].includes(field.key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new PlatformError(400, `${field.label} needs a valid record ID.`);
     }
     data[field.key] = field.key === "zoneCode" && typeof value === "string"
       ? value.trim().toUpperCase()
@@ -80,6 +80,12 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
     if (!time(data.businessStart) || !time(data.businessEnd) || String(data.businessStart) >= String(data.businessEnd)) {
       throw new PlatformError(400, "Choose a valid opening time before the closing time.");
     }
+  }
+  if (m.key === "privacy-requests" && data.kind === "grievance" && !data.relatedRequestId) {
+    throw new PlatformError(400, "Link the privacy request that this grievance concerns.");
+  }
+  if (m.key === "privacy-requests" && data.kind !== "grievance" && data.relatedRequestId !== undefined) {
+    throw new PlatformError(400, "Only a grievance can link to another privacy request.");
   }
   return data;
 }
@@ -156,6 +162,20 @@ export async function ensureReferences(a: Actor, m: ModuleDefinition, data: Reco
   return { farmId, treeId, assigneeId };
 }
 export async function transitionGuard(m: ModuleDefinition, r: WorkflowRecord, target: string, data: Record<string, unknown>) {
+  if (m.key === "privacy-requests" && target === "completed") {
+    if (["deletion", "account-closure"].includes(String(data.kind))) {
+      throw new PlatformError(409, "Deletion and account closure stay pending until an approved retention and deletion fulfilment process is enabled.");
+    }
+    if (typeof data.resolutionSummary !== "string" || data.resolutionSummary.trim().length < 30) {
+      throw new PlatformError(409, "Record a clear customer-facing resolution before completing this privacy request.");
+    }
+  }
+  if (m.key === "privacy-requests" && target === "retention-required") {
+    if (typeof data.retentionBasis !== "string" || data.retentionBasis.trim().length < 30 ||
+        !data.retentionReviewDate || String(data.retentionReviewDate) <= businessDay()) {
+      throw new PlatformError(409, "A retention decision needs a reasoned basis and a future review date.");
+    }
+  }
   if (m.key === "farms" && target === "approved") {
     if (data.authorityReviewed !== true || String(data.agreementExpires) <= new Date().toISOString().slice(0, 10)) throw new PlatformError(409, "Reviewed, unexpired farm authority is required.");
   }
@@ -176,8 +196,11 @@ export async function audit(actorId: string, action: string, module: string, rec
     before: before as Record<string, unknown>, after: after as Record<string, unknown> });
 }
 export const recordStateIsEditable = (m: ModuleDefinition, r: WorkflowRecord) =>
-  [m.initial, "draft", "rejected", "planned"].includes(r.status) || (m.key === "tasks" && !["completed", "cancelled"].includes(r.status)) || (m.key === "tickets" && !["closed"].includes(r.status));
+  [m.initial, "draft", "rejected", "planned"].includes(r.status) ||
+  (m.key === "tasks" && !["completed", "cancelled"].includes(r.status)) ||
+  (m.key === "tickets" && !["closed"].includes(r.status)) ||
+  (m.key === "privacy-requests" && r.status !== "completed");
 
 export function staffMutation(a: Actor, m: ModuleDefinition): void {
-  if (m.key !== "tickets") requireMfa(a);
+  if (m.key !== "tickets" && a.grants.some(g => g.role !== "customer")) requireMfa(a);
 }
