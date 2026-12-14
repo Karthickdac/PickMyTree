@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import heroOrchard from '@assets/generated_images/hero-orchard.jpg';
 import mango from '@assets/generated_images/mango.jpg';
 import guava from '@assets/generated_images/guava.jpg';
@@ -13,16 +14,31 @@ export const ILLUSTRATIVE_LABEL = 'Species & orchard imagery';
 export const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export function useSeo(title: string, description: string) {
+  const { locale } = useSiteLanguage();
+  const localizedTitle = translatePublicCopy(title, locale);
+  const localizedDescription = translatePublicCopy(description, locale);
   useEffect(() => {
-    document.title = title.includes('Pick My Tree') ? title : `${title} · Pick My Tree`;
-    let meta = document.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.setAttribute('name', 'description');
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute('content', description);
-  }, [title, description]);
+    const pageTitle = localizedTitle.includes('Pick My Tree')
+      ? localizedTitle
+      : `${localizedTitle} · Pick My Tree`;
+    document.title = pageTitle;
+
+    const setMeta = (selector: string, attribute: 'name' | 'property', key: string, content: string) => {
+      let meta = document.querySelector<HTMLMetaElement>(selector);
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute(attribute, key);
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', 'name', 'description', localizedDescription);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', localizedDescription);
+    setMeta('meta[property="og:locale"]', 'property', 'og:locale', locale === 'ta' ? 'ta_IN' : 'en_IN');
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', localizedDescription);
+  }, [localizedTitle, localizedDescription, locale]);
 }
 
 export function formatPaise(paise: number) {

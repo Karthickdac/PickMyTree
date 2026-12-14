@@ -93,7 +93,7 @@ function QuickMenu() {
     { href: '/gift', icon: Gift, t: 'Gift a tree', d: 'For someone you love' },
   ];
   return (
-    <div className="relative z-20 mx-auto -mt-16 max-w-7xl px-5 md:-mt-20 md:px-8">
+    <div className="relative z-20 mx-auto -mt-2 max-w-7xl px-5 md:-mt-4 md:px-8">
       <nav aria-label="Explore" className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.75rem] border border-border bg-border shadow-xl md:grid-cols-4">
         {items.map((it) => (
           <Link key={it.href} href={it.href} className="group flex flex-col gap-3 bg-card p-5 transition-colors hover:bg-secondary md:flex-row md:items-center md:p-6" data-testid={`link-quick-${it.href.slice(1)}`}>
