@@ -22,6 +22,11 @@ export interface CareOffer {
   timing: string;
   safety: string;
   customerTerms: string;
+  purposeTa: string;
+  methodTa: string;
+  timingTa: string;
+  safetyTa: string;
+  customerTermsTa: string;
   /** @minimum 1 */
   pricePaise: number;
   validUntil: Date;

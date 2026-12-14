@@ -3698,6 +3698,11 @@ export const GetMyCareResponse = zod.object({
   "timing": zod.string(),
   "safety": zod.string(),
   "customerTerms": zod.string(),
+  "purposeTa": zod.string(),
+  "methodTa": zod.string(),
+  "timingTa": zod.string(),
+  "safetyTa": zod.string(),
+  "customerTermsTa": zod.string(),
   "pricePaise": zod.number().int().min(1),
   "validUntil": zod.coerce.date()
 })),
