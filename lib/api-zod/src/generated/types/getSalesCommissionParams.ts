@@ -26,4 +26,5 @@ from?: string;
  */
 to?: string;
 status?: GetSalesCommissionStatus;
+teamId?: string;
 };

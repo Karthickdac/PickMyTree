@@ -7,6 +7,7 @@
  */
 
 export interface SalesWithdrawalInput {
+  teamId: string;
   /**
      * @minimum 1
      * @maximum 1000000000

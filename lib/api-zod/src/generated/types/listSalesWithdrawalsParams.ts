@@ -27,4 +27,5 @@ from?: string;
 to?: string;
 status?: ListSalesWithdrawalsStatus;
 agentId?: string;
+teamId?: string;
 };

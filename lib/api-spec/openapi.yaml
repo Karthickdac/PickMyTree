@@ -2142,6 +2142,8 @@ paths:
   /v1/sales/history-agents:
     get:
       operationId: listSalesHistoryAgents
+      parameters:
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Agent names and filter IDs restricted to the current sales team or finance authority
@@ -2280,6 +2282,7 @@ paths:
         - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
         - { in: query, name: status, schema: { type: string, enum: [open, claimed, expired, cancelled] } }
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Paged booking links filtered within the current Agent or authorized team
@@ -2309,6 +2312,7 @@ paths:
         - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
         - { in: query, name: status, schema: { type: string, enum: [reserved, creating-payment, payment-pending, active, expired, payment-review] } }
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Paged attributed bookings scoped to the current Agent, Team Head, or Super Admin
@@ -2351,6 +2355,7 @@ paths:
         - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
         - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
         - { in: query, name: status, schema: { type: string, enum: [earned, reversal, withdrawn] } }
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Own commission summary and paged, filtered ledger entries
@@ -2367,6 +2372,7 @@ paths:
         - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
         - { in: query, name: status, schema: { type: string, enum: [requested, approved, rejected, paid] } }
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Paged withdrawal requests; Team Heads may filter within their team
@@ -2389,6 +2395,8 @@ paths:
   /v1/sales/withdrawals.csv:
     get:
       operationId: exportSalesWithdrawals
+      parameters:
+        - { in: query, name: teamId, required: true, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: CSV export of the current Agent or Team Head withdrawal history
@@ -3171,10 +3179,14 @@ components:
         reason: { type: string, minLength: 10, maxLength: 1000 }
     SalesDashboard:
       type: object
-      required: [role, teams, settings, canCreateTeam, canManageSettings, canRequestWithdrawal, canReviewWithdrawals]
+      required: [role, roles, teams, agentTeam, settings, canCreateTeam, canManageSettings, canRequestWithdrawal, canReviewWithdrawals]
       properties:
         role: { type: string, enum: [super-administrator, finance, team-head, sales-agent, none] }
+        roles:
+          type: array
+          items: { type: string, enum: [super-administrator, finance, team-head, sales-agent] }
         teams: { type: array, items: { $ref: "#/components/schemas/SalesTeam" } }
+        agentTeam: { oneOf: [{ $ref: "#/components/schemas/SalesTeam" }, { type: "null" }] }
         settings: { $ref: "#/components/schemas/SalesSettings" }
         canCreateTeam: { type: boolean }
         canManageSettings: { type: boolean }
@@ -3312,8 +3324,9 @@ components:
         pageSize: { type: integer }
     SalesWithdrawalInput:
       type: object
-      required: [amountPaise, idempotencyKey, requestReason]
+      required: [teamId, amountPaise, idempotencyKey, requestReason]
       properties:
+        teamId: { type: string, format: uuid }
         amountPaise: { type: integer, minimum: 1, maximum: 1000000000 }
         idempotencyKey: { type: string, format: uuid }
         requestReason: { type: string, maxLength: 500 }

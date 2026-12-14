@@ -7691,6 +7691,12 @@ export const getSalesDashboardResponseTeamsItemCommissionRateBpsMax = 10000;
 export const getSalesDashboardResponseTeamsItemAgentsItemShareBpsMin = 0;
 export const getSalesDashboardResponseTeamsItemAgentsItemShareBpsMax = 10000;
 
+export const getSalesDashboardResponseAgentTeamOneCommissionRateBpsMin = 0;
+export const getSalesDashboardResponseAgentTeamOneCommissionRateBpsMax = 10000;
+
+export const getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMin = 0;
+export const getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMax = 10000;
+
 
 export const getSalesDashboardResponseSettingsAvailabilityDaysMin = 0;
 export const getSalesDashboardResponseSettingsAvailabilityDaysMax = 365;
@@ -7699,6 +7705,7 @@ export const getSalesDashboardResponseSettingsAvailabilityDaysMax = 365;
 
 export const GetSalesDashboardResponse = zod.object({
   "role": zod.enum(['super-administrator', 'finance', 'team-head', 'sales-agent', 'none']),
+  "roles": zod.array(zod.enum(['super-administrator', 'finance', 'team-head', 'sales-agent'])),
   "teams": zod.array(zod.object({
   "id": zod.string().uuid(),
   "name": zod.string(),
@@ -7717,6 +7724,24 @@ export const GetSalesDashboardResponse = zod.object({
 })),
   "createdAt": zod.coerce.date()
 })),
+  "agentTeam": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "teamHeadId": zod.string().uuid(),
+  "teamHeadName": zod.string(),
+  "commissionRateBps": zod.number().int().min(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMin).max(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "agents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "teamId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "shareBps": zod.number().int().min(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMin).max(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMax),
+  "status": zod.enum(['active', 'suspended']),
+  "createdAt": zod.coerce.date()
+})),
+  "createdAt": zod.coerce.date()
+}),zod.null()]),
   "settings": zod.object({
   "configured": zod.boolean(),
   "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
@@ -7729,6 +7754,10 @@ export const GetSalesDashboardResponse = zod.object({
   "canReviewWithdrawals": zod.boolean()
 })
 
+
+export const ListSalesHistoryAgentsQueryParams = zod.object({
+  "teamId": zod.coerce.string().uuid().optional()
+})
 
 export const ListSalesHistoryAgentsResponseItem = zod.object({
   "id": zod.string().uuid(),
@@ -8034,7 +8063,8 @@ export const ListSalesBookingIntentsQueryParams = zod.object({
   "from": zod.coerce.string().regex(listSalesBookingIntentsQueryFromRegExp).optional(),
   "to": zod.coerce.string().regex(listSalesBookingIntentsQueryToRegExp).optional(),
   "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']).optional(),
-  "agentId": zod.coerce.string().uuid().optional()
+  "agentId": zod.coerce.string().uuid().optional(),
+  "teamId": zod.coerce.string().uuid().optional()
 })
 
 export const ListSalesBookingIntentsResponse = zod.object({
@@ -8081,7 +8111,8 @@ export const ListSalesBookingsQueryParams = zod.object({
   "from": zod.coerce.string().regex(listSalesBookingsQueryFromRegExp).optional(),
   "to": zod.coerce.string().regex(listSalesBookingsQueryToRegExp).optional(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']).optional(),
-  "agentId": zod.coerce.string().uuid().optional()
+  "agentId": zod.coerce.string().uuid().optional(),
+  "teamId": zod.coerce.string().uuid().optional()
 })
 
 
@@ -8160,7 +8191,8 @@ export const GetSalesCommissionQueryParams = zod.object({
   "pageSize": zod.coerce.number().int().min(1).max(getSalesCommissionQueryPageSizeMax).default(getSalesCommissionQueryPageSizeDefault),
   "from": zod.coerce.string().regex(getSalesCommissionQueryFromRegExp).optional(),
   "to": zod.coerce.string().regex(getSalesCommissionQueryToRegExp).optional(),
-  "status": zod.enum(['earned', 'reversal', 'withdrawn']).optional()
+  "status": zod.enum(['earned', 'reversal', 'withdrawn']).optional(),
+  "teamId": zod.coerce.string().uuid().optional()
 })
 
 export const GetSalesCommissionResponse = zod.object({
@@ -8198,7 +8230,8 @@ export const ListSalesWithdrawalsQueryParams = zod.object({
   "from": zod.coerce.string().regex(listSalesWithdrawalsQueryFromRegExp).optional(),
   "to": zod.coerce.string().regex(listSalesWithdrawalsQueryToRegExp).optional(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']).optional(),
-  "agentId": zod.coerce.string().uuid().optional()
+  "agentId": zod.coerce.string().uuid().optional(),
+  "teamId": zod.coerce.string().uuid().optional()
 })
 
 
@@ -8233,6 +8266,7 @@ export const requestSalesWithdrawalBodyRequestReasonMax = 500;
 
 
 export const RequestSalesWithdrawalBody = zod.object({
+  "teamId": zod.string().uuid(),
   "amountPaise": zod.number().int().min(1).max(requestSalesWithdrawalBodyAmountPaiseMax),
   "idempotencyKey": zod.string().uuid(),
   "requestReason": zod.string().max(requestSalesWithdrawalBodyRequestReasonMax)
@@ -8257,6 +8291,10 @@ export const RequestSalesWithdrawalResponse = zod.object({
   "paidAt": zod.coerce.date().nullable()
 })
 
+
+export const ExportSalesWithdrawalsQueryParams = zod.object({
+  "teamId": zod.coerce.string().uuid()
+})
 
 export const ExportSalesWithdrawalsResponse = zod.unknown()
 

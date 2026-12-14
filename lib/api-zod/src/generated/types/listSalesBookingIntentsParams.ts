@@ -27,4 +27,5 @@ from?: string;
 to?: string;
 status?: ListSalesBookingIntentsStatus;
 agentId?: string;
+teamId?: string;
 };

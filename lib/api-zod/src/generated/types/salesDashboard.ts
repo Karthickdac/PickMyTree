@@ -6,12 +6,15 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { SalesDashboardRole } from './salesDashboardRole';
+import type { SalesDashboardRolesItem } from './salesDashboardRolesItem';
 import type { SalesSettings } from './salesSettings';
 import type { SalesTeam } from './salesTeam';
 
 export interface SalesDashboard {
   role: SalesDashboardRole;
+  roles: SalesDashboardRolesItem[];
   teams: SalesTeam[];
+  agentTeam: SalesTeam | null;
   settings: SalesSettings;
   canCreateTeam: boolean;
   canManageSettings: boolean;

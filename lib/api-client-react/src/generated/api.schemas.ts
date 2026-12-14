@@ -1258,9 +1258,21 @@ export const SalesDashboardRole = {
   none: 'none',
 } as const;
 
+export type SalesDashboardRolesItem = typeof SalesDashboardRolesItem[keyof typeof SalesDashboardRolesItem];
+
+
+export const SalesDashboardRolesItem = {
+  'super-administrator': 'super-administrator',
+  finance: 'finance',
+  'team-head': 'team-head',
+  'sales-agent': 'sales-agent',
+} as const;
+
 export interface SalesDashboard {
   role: SalesDashboardRole;
+  roles: SalesDashboardRolesItem[];
   teams: SalesTeam[];
+  agentTeam: SalesTeam | null;
   settings: SalesSettings;
   canCreateTeam: boolean;
   canManageSettings: boolean;
@@ -1474,6 +1486,7 @@ export interface SalesWithdrawalPage {
 }
 
 export interface SalesWithdrawalInput {
+  teamId: string;
   /**
      * @minimum 1
      * @maximum 1000000000
@@ -3991,6 +4004,10 @@ export type ListAccessReviewParams = {
 page?: number;
 };
 
+export type ListSalesHistoryAgentsParams = {
+teamId?: string;
+};
+
 export type ListSalesBookingIntentsParams = {
 /**
  * @minimum 1
@@ -4011,6 +4028,7 @@ from?: string;
 to?: string;
 status?: ListSalesBookingIntentsStatus;
 agentId?: string;
+teamId?: string;
 };
 
 export type ListSalesBookingIntentsStatus = typeof ListSalesBookingIntentsStatus[keyof typeof ListSalesBookingIntentsStatus];
@@ -4043,6 +4061,7 @@ from?: string;
 to?: string;
 status?: ListSalesBookingsStatus;
 agentId?: string;
+teamId?: string;
 };
 
 export type ListSalesBookingsStatus = typeof ListSalesBookingsStatus[keyof typeof ListSalesBookingsStatus];
@@ -4076,6 +4095,7 @@ from?: string;
  */
 to?: string;
 status?: GetSalesCommissionStatus;
+teamId?: string;
 };
 
 export type GetSalesCommissionStatus = typeof GetSalesCommissionStatus[keyof typeof GetSalesCommissionStatus];
@@ -4107,6 +4127,7 @@ from?: string;
 to?: string;
 status?: ListSalesWithdrawalsStatus;
 agentId?: string;
+teamId?: string;
 };
 
 export type ListSalesWithdrawalsStatus = typeof ListSalesWithdrawalsStatus[keyof typeof ListSalesWithdrawalsStatus];
@@ -4118,6 +4139,10 @@ export const ListSalesWithdrawalsStatus = {
   rejected: 'rejected',
   paid: 'paid',
 } as const;
+
+export type ExportSalesWithdrawalsParams = {
+teamId: string;
+};
 
 export type ListAdminSalesWithdrawalsParams = {
 /**
