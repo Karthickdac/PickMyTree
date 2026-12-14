@@ -17,6 +17,7 @@ import {
 } from '@/pages/info';
 import SignInPage from '@/pages/sign-in';
 import PortalPage from '@/pages/portal';
+import CarePage from '@/pages/care';
 import WorkspacePage from '@/pages/workspace';
 import { ManageFarmDetailPage, ManageFarmsPage } from '@/pages/manage';
 import { SchemesPage, SchemeEditorPage, SchemeCheckoutPreviewPage } from '@/pages/schemes';
@@ -90,6 +91,7 @@ function Router() {
         <Route path="/sign-up/*?"><PublicLanguageArea><SignInPage /></PublicLanguageArea></Route>
         <Route path="/portal"><RequireSession><PortalPage /></RequireSession></Route>
         <Route path="/portal/trees/:id"><RequireSession><PrivatePassportPage /></RequireSession></Route>
+        <Route path="/portal/care"><RequireSession><CarePage /></RequireSession></Route>
         <Route path="/portal/:section"><RequireSession><PortalPage /></RequireSession></Route>
         <Route path="/workspace"><RequireSession><WorkspacePage /></RequireSession></Route>
         <Route path="/workspace/tickets"><RequireSession><Redirect to="/workspace/support" /></RequireSession></Route>

@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import sharp from "sharp";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import {
-  db, fieldTaskEvidence, workflowRecords, auditEvents,
+  db, fieldTaskEvidence, workflowRecords, auditEvents, careOrders,
 } from "@workspace/db";
 import {
   RequestTaskEvidenceUploadParams, RequestTaskEvidenceUploadBody, RequestTaskEvidenceUploadResponse,
@@ -20,6 +20,7 @@ import { moduleByKey } from "../lib/platform/modules";
 import { presentRecord } from "../lib/platform/records";
 import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 import { clearTemporaryTaskEvidenceSource, expirePendingTaskEvidenceUpload } from "../lib/platform/field-task-evidence-cleanup";
+import { notify } from "../lib/platform/notifications";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
@@ -326,6 +327,25 @@ router.post("/v1/workspace/tasks/:taskId/evidence/review", async (req, res): Pro
       reason: body.reason.trim(), before: { version: task.version, status: task.status, submissionId: body.submissionId },
       after: { version: updated.version, status: updated.status, evidenceCount: evidence.length },
     });
+    const careOrderId = typeof task.data.careOrderId === "string" ? task.data.careOrderId : undefined;
+    if (careOrderId) {
+      const [careOrder] = await tx.select().from(careOrders).where(eq(careOrders.id, careOrderId)).for("update");
+      if (careOrder) {
+        await tx.update(careOrders).set({
+          state: approved ? "verified" : "in-progress",
+          verifiedAt: approved ? new Date() : careOrder.verifiedAt,
+          updatedAt: new Date(),
+        }).where(eq(careOrders.id, careOrder.id));
+        if (approved) await notify(tx, {
+          userId: careOrder.customerId, eventKey: `care:${careOrder.id}:verified`,
+          title: "Care application verified",
+          body: "The farm team’s application evidence has passed an independent review.",
+          titleTa: "பராமரிப்பு பயன்பாடு சரிபார்க்கப்பட்டது",
+          bodyTa: "பண்ணைக் குழுவின் பயன்பாட்டு ஆதாரம் சுயாதீனமாக ஆய்வு செய்யப்பட்டு உறுதிப்படுத்தப்பட்டது.",
+          href: "/portal/care",
+        });
+      }
+    }
     return { updated, evidence };
   });
   const response = {

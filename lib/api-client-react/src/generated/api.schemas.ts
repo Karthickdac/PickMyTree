@@ -803,6 +803,7 @@ export const CareOrderState = {
   'creating-payment': 'creating-payment',
   'payment-pending': 'payment-pending',
   'payment-review': 'payment-review',
+  'test-payment-verified': 'test-payment-verified',
   'application-pending': 'application-pending',
   'in-progress': 'in-progress',
   'evidence-submitted': 'evidence-submitted',
@@ -848,9 +849,24 @@ export interface CareOrder {
   createdAt: string;
 }
 
+export type CareDashboardPaymentMode = typeof CareDashboardPaymentMode[keyof typeof CareDashboardPaymentMode];
+
+
+export const CareDashboardPaymentMode = {
+  test: 'test',
+  live: 'live',
+  unconfigured: 'unconfigured',
+} as const;
+
+export type CareDashboardPayment = {
+  mode: CareDashboardPaymentMode;
+  acceptingPayments: boolean;
+};
+
 export interface CareDashboard {
   offers: CareOffer[];
   orders: CareOrder[];
+  payment: CareDashboardPayment;
 }
 
 export type CareCheckoutResponseCurrency = typeof CareCheckoutResponseCurrency[keyof typeof CareCheckoutResponseCurrency];

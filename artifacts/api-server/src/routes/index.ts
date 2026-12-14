@@ -23,6 +23,7 @@ import observationEvidenceRouter from "./observation-evidence";
 import productSafetyEvidenceRouter from "./product-safety-evidence";
 import teamSalesRouter from "./team-sales";
 import adoptionRefundsRouter from "./adoption-refunds";
+import careCommerceRouter from "./care-commerce";
 
 const router: IRouter = Router();
 
@@ -40,6 +41,7 @@ router.use(accountRouter);
 router.use(customerServiceRouter);
 router.use(teamSalesRouter);
 router.use(adoptionRefundsRouter);
+router.use(careCommerceRouter);
 router.use(accessManagementRouter);
 router.use(passportRouter);
 router.use(operationsReportsRouter);

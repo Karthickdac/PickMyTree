@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
 import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
-import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportAttachments, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals } from "@workspace/db";
+import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportAttachments, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals, careOfferEvents, careOrders } from "@workspace/db";
 import service from "../src/routes/customer-service";
 import access from "../src/routes/access-management";
 import account from "../src/routes/platform-account";
@@ -15,6 +15,7 @@ import productSafetyEvidenceRouter from "../src/routes/product-safety-evidence";
 import fieldTaskEvidenceRouter from "../src/routes/field-task-evidence";
 import farmAuthorityEvidenceRouter from "../src/routes/farm-authority-evidence";
 import reports from "../src/routes/operations-reports";
+import careCommerce from "../src/routes/care-commerce";
 import { PlatformError } from "../src/lib/platform/errors";
 import { escalateOverdueCases } from "../src/lib/platform/support";
 import { contentBlockers } from "../src/lib/platform/adoption-eligibility";
@@ -52,7 +53,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
-app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, fieldTaskEvidenceRouter, farmAuthorityEvidenceRouter, reports);
+app.use("/api", service, access, account, workspace, passports, observationEvidenceRouter, productSafetyEvidenceRouter, fieldTaskEvidenceRouter, farmAuthorityEvidenceRouter, reports, careCommerce);
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (!(error instanceof PlatformError) && error?.name !== "ZodError") console.error(error);
   res.status(error instanceof PlatformError ? error.status : error?.name === "ZodError" ? 400 : 500).json({ error: error instanceof PlatformError ? error.message : "Invalid request" });
@@ -408,7 +409,13 @@ try {
       productId: product.id, approvedUseCode: "UNAPPROVED-CODE", product: "Approved orchard treatment",
       dose: "As stated on approved product label", quantity: "100 g", quantityUnits: 100, unit: "g",
       method: "Apply only as recorded by the qualified agronomist", timing: "During the next supervised care visit",
-      safety: "Follow current product-label protective measures." },
+      safety: "Follow current product-label protective measures.", pricePaise: 12500, validUntil: tomorrow,
+      customerTerms: "The fee covers the separately approved treatment and farm application. Follow the listed safety restrictions.",
+      purposeTa: "பதிவுசெய்யப்பட்ட ஊட்டச்சத்து குறைபாட்டை சரிசெய்ய பரிந்துரை செய்யப்பட்டுள்ளது.",
+      methodTa: "தகுதியான வேளாண் நிபுணர் குறிப்பிட்ட முறையிலேயே பயன்படுத்தவும்.",
+      timingTa: "அடுத்த மேற்பார்வையுள்ள பராமரிப்பு வருகையில் பயன்படுத்தவும்.",
+      safetyTa: "தற்போதைய தயாரிப்பு லேபிளில் உள்ள பாதுகாப்பு வழிமுறைகளைப் பின்பற்றவும்.",
+      customerTermsTa: "இந்தக் கட்டணம் தனியாக அங்கீகரிக்கப்பட்ட சிகிச்சை மற்றும் பண்ணைப் பயன்பாட்டிற்கானது. குறிப்பிடப்பட்ட பாதுகாப்பு நிபந்தனைகளைப் பின்பற்றவும்." },
   }, 201, "admin");
   await request(`/v1/workspace/recommendations/records/${recommendation.id}`, "PATCH",
     { version: 1, status: "submitted", reason: "Unapproved product code must be blocked" }, 409, "admin");
@@ -422,6 +429,63 @@ try {
     { version: 3, status: "approved", reason: "Qualified expert approved exact plan and safety terms" }, 200, "agronomist");
   assert.equal(approvedRecommendation.status, "approved");
   console.log("PASS qualified agronomist approval requires a current exact-tree assessment, current independently reviewed product PDF and matching approved-use code");
+  const originalFetch = globalThis.fetch;
+  const priorPaymentEnv = {
+    id: process.env.RAZORPAY_KEY_ID, secret: process.env.RAZORPAY_KEY_SECRET,
+    enabled: process.env.PAYMENTS_LIVE_ENABLED,
+  };
+  process.env.RAZORPAY_KEY_ID = "rzp_test_verification";
+  process.env.RAZORPAY_KEY_SECRET = "verification_secret";
+  process.env.PAYMENTS_LIVE_ENABLED = "false";
+  let providerCalls = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.startsWith("https://api.razorpay.com/v1/")) return originalFetch(input, init);
+    providerCalls += 1;
+    if (url.endsWith("/orders")) {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      return new Response(JSON.stringify({ id: "order_CAREVERIFY", amount: body.amount, currency: body.currency, receipt: body.receipt, status: "created" }), { status: 200 });
+    }
+    if (url.endsWith("/payments/pay_CAREVERIFY")) {
+      return new Response(JSON.stringify({ id: "pay_CAREVERIFY", order_id: "order_CAREVERIFY", amount: 12500, currency: "INR", status: "captured", captured: true, created_at: Math.floor(Date.now() / 1000) }), { status: 200 });
+    }
+    return new Response("unexpected provider path", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const careHome = await request("/v1/me/care", "GET", undefined, 200, "customer");
+    assert.equal(careHome.offers.length, 1); assert.equal(careHome.offers[0].pricePaise, 12500);
+    assert.equal(careHome.offers[0].treeTitle, "Private verification Mango");
+    assert.equal((await db.select().from(careOfferEvents).where(and(
+      eq(careOfferEvents.customerId, person("customer").id), eq(careOfferEvents.event, "viewed"),
+    ))).length, 1);
+    await request("/v1/me/care", "GET", undefined, 200, "other").then(result => assert.equal(result.offers.length, 0));
+    const careSession = await request(`/v1/me/care-offers/${recommendation.id}/checkout`, "POST", {
+      requestId: randomUUID(), idempotencyKey: randomUUID(), recommendationVersion: approvedRecommendation.version, explicitConsent: true,
+    }, 200, "customer");
+    assert.equal(careSession.amount, 12500); assert.equal(careSession.order.mode, "test");
+    assert.equal(careSession.order.state, "payment-pending");
+    assert.equal(careSession.order.terms.cancellation, "No cancellations or refunds after purchase.");
+    await request(`/v1/me/care-orders/${careSession.order.id}`, "GET", undefined, 404, "other");
+    await request(`/v1/me/care-orders/${careSession.order.id}/verify`, "POST", {
+      providerOrderId: "order_CAREVERIFY", paymentId: "pay_CAREVERIFY", signature: "0".repeat(64),
+    }, 400, "customer");
+    const signature = createHmac("sha256", "verification_secret").update("order_CAREVERIFY|pay_CAREVERIFY").digest("hex");
+    const paidCare = await request(`/v1/me/care-orders/${careSession.order.id}/verify`, "POST", {
+      providerOrderId: "order_CAREVERIFY", paymentId: "pay_CAREVERIFY", signature,
+    }, 200, "customer");
+    assert.equal(paidCare.state, "test-payment-verified"); assert.equal(paidCare.taskStatus, null);
+    const [careLedger] = await db.select().from(careOrders).where(eq(careOrders.id, careSession.order.id));
+    assert.equal(careLedger!.applicationTaskId, null); assert.equal(careLedger!.amountPaise, 12500);
+    assert.equal(providerCalls, 2);
+    const exportWithCare = await request("/v1/me/export", "GET", undefined, 200, "customer");
+    assert.equal(exportWithCare.data.careOrders.length, 1); assert.equal(exportWithCare.data.careOrders[0].amountPaise, 12500);
+    console.log("PASS separate care offer presentation, viewed event, explicit consent, no-refund disclosure, separate test checkout, signed payment verification, no live task in test mode and customer export");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (priorPaymentEnv.id === undefined) delete process.env.RAZORPAY_KEY_ID; else process.env.RAZORPAY_KEY_ID = priorPaymentEnv.id;
+    if (priorPaymentEnv.secret === undefined) delete process.env.RAZORPAY_KEY_SECRET; else process.env.RAZORPAY_KEY_SECRET = priorPaymentEnv.secret;
+    if (priorPaymentEnv.enabled === undefined) delete process.env.PAYMENTS_LIVE_ENABLED; else process.env.PAYMENTS_LIVE_ENABLED = priorPaymentEnv.enabled;
+  }
   await db.update(workflowRecords).set({ status: "suspended", version: 2 }).where(eq(workflowRecords.id, treeId));
   const suspended = await request(`/v1/me/adoptions/${orderId}/passport`);
   assert.equal(suspended.tree.status, "suspended"); assert.equal(suspended.verified, false);

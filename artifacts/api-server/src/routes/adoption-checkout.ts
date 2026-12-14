@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, adoptionOrders, razorpayTestOrders, giftOrders, workflowRecords } from "@workspace/db";
+import { db, adoptionOrders, razorpayTestOrders, giftOrders, careOrders, workflowRecords } from "@workspace/db";
 import {
   GetAdoptionCheckoutParams, GetAdoptionCheckoutResponse, ReserveAdoptionBody, ReserveAdoptionResponse,
   GetAdoptionOrderParams, GetAdoptionOrderResponse, StartAdoptionPaymentParams, StartAdoptionPaymentResponse,
@@ -18,6 +18,7 @@ import { checkGiftPayment } from "../lib/platform/gifts/payments";
 import rateLimit from "express-rate-limit";
 import { adoptionAgreementPdf } from "../lib/platform/certificates/agreement-pdf";
 import { recordAdoptionRefundWebhook } from "./adoption-refunds";
+import { checkCarePayment } from "./care-commerce";
 
 declare global { namespace Express { interface Request { rawPaymentBody?: Buffer } } }
 const router: IRouter = Router();
@@ -51,11 +52,15 @@ router.post("/v1/payments/razorpay/webhook", async (req, res): Promise<void> => 
       const [order] = await db.select().from(adoptionOrders).where(eq(adoptionOrders.providerOrderId, p.order_id));
       if (order) await checkPayment(order, p.id);
       else {
-        const [gift] = await db.select().from(giftOrders).where(eq(giftOrders.providerOrderId, p.order_id));
-        if (gift) await checkGiftPayment(gift, p.id);
-        else if (paymentAvailability().mode === "test") {
-        const [testOrder] = await db.select().from(razorpayTestOrders).where(eq(razorpayTestOrders.providerOrderId, p.order_id));
-        if (testOrder) await checkTestPayment(testOrder, p.id);
+        const [care] = await db.select().from(careOrders).where(eq(careOrders.providerOrderId, p.order_id));
+        if (care) await checkCarePayment(care, p.id);
+        else {
+          const [gift] = await db.select().from(giftOrders).where(eq(giftOrders.providerOrderId, p.order_id));
+          if (gift) await checkGiftPayment(gift, p.id);
+          else if (paymentAvailability().mode === "test") {
+            const [testOrder] = await db.select().from(razorpayTestOrders).where(eq(razorpayTestOrders.providerOrderId, p.order_id));
+            if (testOrder) await checkTestPayment(testOrder, p.id);
+          }
         }
       }
     }

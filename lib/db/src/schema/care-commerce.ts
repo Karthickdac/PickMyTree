@@ -39,6 +39,7 @@ export const careOrders = pgTable("pat_care_orders", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, t => [
@@ -51,5 +52,5 @@ export const careOrders = pgTable("pat_care_orders", {
   check("pat_care_order_version", sql`${t.recommendationVersion} > 0`),
   check("pat_care_order_amount", sql`${t.amountPaise} > 0`),
   check("pat_care_order_mode", sql`${t.mode} IN ('test','live')`),
-  check("pat_care_order_state", sql`${t.state} IN ('creating-payment','payment-pending','payment-review','application-pending','in-progress','evidence-submitted','verified','paused')`),
+  check("pat_care_order_state", sql`${t.state} IN ('creating-payment','payment-pending','payment-review','test-payment-verified','application-pending','in-progress','evidence-submitted','verified','paused')`),
 ]);

@@ -13,6 +13,7 @@ export const CareOrderState = {
   'creating-payment': 'creating-payment',
   'payment-pending': 'payment-pending',
   'payment-review': 'payment-review',
+  'test-payment-verified': 'test-payment-verified',
   'application-pending': 'application-pending',
   'in-progress': 'in-progress',
   'evidence-submitted': 'evidence-submitted',

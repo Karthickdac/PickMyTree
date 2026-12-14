@@ -170,10 +170,10 @@ release quarantined stock. The reviewer can inspect the photo, and the system
 records its SHA-256 fingerprint; this does not establish the supplier, invoice
 contents, product safety, product approval or batch quality. Product safety
 source PDFs have a separate private upload/review flow; application evidence is
-still a reference only and is not uploaded here. This stock ledger does not create
-customer-funded care or replace Nourish consent and payment controls. Temporary
-batch-photo uploads expire after 30 minutes and the cleanup job removes abandoned
-originals.
+   still a reference only and is not uploaded here. Optional customer-funded care
+   uses a separate Nourish checkout and does not use this stock ledger. Temporary
+   batch-photo uploads expire after 30 minutes and the cleanup job removes abandoned
+   originals.
 
 ## Agronomy review
 
@@ -183,10 +183,17 @@ MFA-verified agronomist reviews it. A care recommendation must reference that
 current assessment for the same tree, an independently approved product with a
 current private safety PDF, and an exact approved-use code from the product
 record. The recommending agronomist must review and approve the dose, quantity,
-unit, method, timing and safety restrictions. These approvals create an internal
-recommendation only: they do not create a customer order, charge, or authorize
-application. Follow-up queues, assessment-photo uploads and real professional
-credential acceptance remain separate operational requirements.
+unit, method, timing and safety restrictions. A paid recommendation also needs
+an offer expiry date and customer-facing service terms. It appears only to the
+owner of an active adoption for that tree. Customers can view or decline it, or
+accept a versioned consent and pay through a separate checkout. The checkout
+shows the independent fee and the selected no-cancellation/no-refund policy;
+it never adds care to the adoption amount. A captured live payment creates an
+unassigned farm task; only an assigned worker and independent reviewer can
+complete the application through the normal task evidence flow. Test payments
+never schedule a real task. The API has no customer cancellation or refund
+action for care orders. Legal review of those terms, real professional
+credential acceptance and actual field service acceptance remain required.
 
 Field tasks should be assigned from the farm, tree and authorized-worker lists.
 The server requires a farm-worker role grant for that exact farm, and task access

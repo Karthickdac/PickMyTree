@@ -5,10 +5,12 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { CareDashboardPayment } from './careDashboardPayment';
 import type { CareOffer } from './careOffer';
 import type { CareOrder } from './careOrder';
 
 export interface CareDashboard {
   offers: CareOffer[];
   orders: CareOrder[];
+  payment: CareDashboardPayment;
 }

@@ -25,7 +25,7 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
       if (typeof value !== "string" || value.length > 20000) throw new PlatformError(400, `${field.label} is invalid or too long.`);
       if (field.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(value).toISOString().slice(0, 10) !== value)) throw new PlatformError(400, `${field.label} needs a valid calendar date.`);
       if (field.type === "select" && !field.options?.includes(value)) throw new PlatformError(400, `${field.label} is not an allowed choice.`);
-      if (["farmId", "treeId", "assigneeId", "assessmentId", "productId"].includes(field.key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new PlatformError(400, `${field.label} needs a valid record ID.`);
+      if (["farmId", "treeId", "assigneeId", "assessmentId", "productId", "careOrderId"].includes(field.key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new PlatformError(400, `${field.label} needs a valid record ID.`);
     }
     data[field.key] = field.key === "zoneCode" && typeof value === "string"
       ? value.trim().toUpperCase()
@@ -53,6 +53,14 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
     }
     if (typeof data.customerTerms !== "string" || data.customerTerms.trim().length < 30) {
       throw new PlatformError(400, "A paid care offer needs clear customer-facing service terms.");
+    }
+    for (const field of ["purposeTa", "methodTa", "timingTa", "safetyTa"]) {
+      if (typeof data[field] !== "string" || !String(data[field]).trim()) {
+        throw new PlatformError(400, "A paid care offer needs human-reviewed Tamil care and safety details.");
+      }
+    }
+    if (typeof data.customerTermsTa !== "string" || String(data.customerTermsTa).trim().length < 30) {
+      throw new PlatformError(400, "A paid care offer needs clear, human-reviewed Tamil customer terms.");
     }
   }
   return data;

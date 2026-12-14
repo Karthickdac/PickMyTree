@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
 import { and, eq, desc, inArray } from "drizzle-orm";
 import {
-  db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, customerNotifications, harvestAllocations,
+  db, platformUsers, workflowRecords, auditEvents, consentEvents, adoptionOrders, careOrders, careOfferEvents, customerNotifications, harvestAllocations,
   giftOrders, giftCertificates, supportCases, supportMessages,
 } from "@workspace/db";
 import { GetMeResponse, UpdateProfileBody, UpdateProfileResponse, GetCustomerDashboardResponse, GetPhoneAuthConfigResponse, GetMyDataExportResponse } from "@workspace/api-zod";
@@ -40,8 +40,10 @@ router.get("/v1/me/export", identify, dataExportLimit, async (req, res): Promise
   }).from(platformUsers).where(eq(platformUsers.id, a.id));
   if (!account) throw new PlatformError(404, "Account not found.");
 
-  const [orders, records, inbox, consents, gifts] = await Promise.all([
+  const [orders, carePurchaseOrders, careDecisions, records, inbox, consents, gifts] = await Promise.all([
     db.select().from(adoptionOrders).where(eq(adoptionOrders.customerId, a.id)).orderBy(desc(adoptionOrders.createdAt)),
+    db.select().from(careOrders).where(eq(careOrders.customerId, a.id)).orderBy(desc(careOrders.createdAt)),
+    db.select().from(careOfferEvents).where(eq(careOfferEvents.customerId, a.id)).orderBy(desc(careOfferEvents.createdAt)),
     db.select().from(workflowRecords).where(eq(workflowRecords.customerId, a.id)).orderBy(desc(workflowRecords.createdAt)),
     db.select().from(customerNotifications).where(eq(customerNotifications.userId, a.id)).orderBy(desc(customerNotifications.createdAt)),
     db.select().from(consentEvents).where(eq(consentEvents.userId, a.id)).orderBy(desc(consentEvents.createdAt)),
@@ -65,6 +67,7 @@ router.get("/v1/me/export", identify, dataExportLimit, async (req, res): Promise
     scope: [
       "Account profile and saved delivery addresses",
       "Your adoption orders, accepted terms and payment status",
+      "Your optional care purchases, offer decisions and payment/application status",
       "Your customer-created records and privacy requests",
       "Your customer-visible support messages; internal staff notes are excluded",
       "Your gift orders and certificate claim status; recipient contact details and private QR tokens are excluded",
@@ -81,6 +84,16 @@ router.get("/v1/me/export", identify, dataExportLimit, async (req, res): Promise
         ...orderDTO(order),
         adopterName: order.customerName,
         deliveryAddress: order.deliveryAddress,
+      })),
+      careOrders: carePurchaseOrders.map(order => ({
+        id: order.id, adoptionOrderId: order.adoptionOrderId, recommendationId: order.recommendationId,
+        recommendationVersion: order.recommendationVersion, state: order.state, mode: order.mode,
+        amountPaise: order.amountPaise, snapshot: order.snapshot,
+        paidAt: order.paidAt?.toISOString() ?? null, createdAt: order.createdAt.toISOString(),
+      })),
+      careOfferDecisions: careDecisions.map(event => ({
+        recommendationId: event.recommendationId, recommendationVersion: event.recommendationVersion,
+        event: event.event, snapshot: event.snapshot, createdAt: event.createdAt.toISOString(),
       })),
       customerRecords: records.filter(record => record.module !== "tickets").map(record => ({
         id: record.id, module: record.module, title: record.title, status: record.status,

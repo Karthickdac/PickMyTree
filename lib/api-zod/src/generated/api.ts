@@ -3706,7 +3706,7 @@ export const GetMyCareResponse = zod.object({
   "recommendationId": zod.string().uuid(),
   "recommendationVersion": zod.number().int(),
   "adoptionOrderId": zod.string().uuid(),
-  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
   "amountPaise": zod.number().int(),
   "currency": zod.enum(['INR']),
@@ -3717,7 +3717,11 @@ export const GetMyCareResponse = zod.object({
   "taskStatus": zod.string().nullable(),
   "verifiedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "payment": zod.object({
+  "mode": zod.enum(['test', 'live', 'unconfigured']),
+  "acceptingPayments": zod.boolean()
+})
 })
 
 
@@ -3778,7 +3782,7 @@ export const StartCareCheckoutResponse = zod.object({
   "recommendationId": zod.string().uuid(),
   "recommendationVersion": zod.number().int(),
   "adoptionOrderId": zod.string().uuid(),
-  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
   "amountPaise": zod.number().int(),
   "currency": zod.enum(['INR']),
@@ -3808,7 +3812,7 @@ export const GetMyCareOrderResponse = zod.object({
   "recommendationId": zod.string().uuid(),
   "recommendationVersion": zod.number().int(),
   "adoptionOrderId": zod.string().uuid(),
-  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
   "amountPaise": zod.number().int(),
   "currency": zod.enum(['INR']),
@@ -3842,7 +3846,7 @@ export const VerifyCarePaymentResponse = zod.object({
   "recommendationId": zod.string().uuid(),
   "recommendationVersion": zod.number().int(),
   "adoptionOrderId": zod.string().uuid(),
-  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
   "amountPaise": zod.number().int(),
   "currency": zod.enum(['INR']),

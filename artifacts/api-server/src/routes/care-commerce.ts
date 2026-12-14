@@ -1,15 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db, adoptionOrders, auditEvents, careOfferEvents, careOrders, platformUsers, productSafetyEvidence, roleGrants, workflowRecords } from "@workspace/db";
 import {
-  CareDashboard, CareOrder, CareOfferEventInput, CareCheckoutInput, CareCheckoutResponse,
-  VerifyCarePaymentInput, Confirmation, GetMyCareOrderParams, GetMyCareParams,
+  GetMyCareResponse, GetMyCareOrderParams, GetMyCareOrderResponse,
+  RecordCareOfferViewParams, RecordCareOfferViewBody, RecordCareOfferViewResponse,
+  DeclineCareOfferParams, DeclineCareOfferBody, DeclineCareOfferResponse,
+  StartCareCheckoutParams, StartCareCheckoutBody, StartCareCheckoutResponse,
+  VerifyCarePaymentParams, VerifyCarePaymentBody, VerifyCarePaymentResponse,
 } from "@workspace/api-zod";
 import { actor, identify, PlatformError } from "../lib/platform/access";
 import { businessDay, calendarDate } from "../lib/platform/adoption-eligibility";
 import { paymentAvailability, razorpayRequest, verifyCheckoutSignature, type GatewayOrder, type GatewayPayment } from "../lib/platform/razorpay";
 import { notify } from "../lib/platform/notifications";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 const lock = sql`SELECT pg_advisory_xact_lock(73421973)`;
@@ -25,7 +30,9 @@ function offerSnapshot(recommendation: typeof workflowRecords.$inferSelect, adop
     purpose: String(d.purpose), product: String(d.product), dose: String(d.dose),
     quantity: String(d.quantity), quantityUnits: Number(d.quantityUnits), unit: String(d.unit),
     method: String(d.method), timing: String(d.timing), safety: String(d.safety),
-    customerTerms: String(d.customerTerms), pricePaise: Number(d.pricePaise), validUntil: String(d.validUntil),
+    customerTerms: String(d.customerTerms), purposeTa: String(d.purposeTa), methodTa: String(d.methodTa),
+    timingTa: String(d.timingTa), safetyTa: String(d.safetyTa), customerTermsTa: String(d.customerTermsTa),
+    pricePaise: Number(d.pricePaise), validUntil: String(d.validUntil),
   };
 }
 
@@ -55,6 +62,8 @@ async function currentOffer(tx: Tx, customerId: string, recommendationId: string
   }
   const data = recommendation.data;
   if (!recommendation.farmId || !recommendation.treeId || !nonEmpty(data.customerTerms) ||
+      !nonEmpty(data.customerTermsTa) || !nonEmpty(data.purposeTa) || !nonEmpty(data.methodTa) ||
+      !nonEmpty(data.timingTa) || !nonEmpty(data.safetyTa) ||
       !Number.isSafeInteger(data.pricePaise) || Number(data.pricePaise) <= 0 ||
       !Number.isSafeInteger(data.quantityUnits) || Number(data.quantityUnits) <= 0 ||
       !calendarDate(String(data.validUntil ?? "")) || String(data.validUntil) < businessDay()) {
@@ -90,7 +99,7 @@ async function currentOffer(tx: Tx, customerId: string, recommendationId: string
   return { recommendation, adoption, tree, snapshot: offerSnapshot(recommendation, adoption, tree) };
 }
 
-async function recordEvent(customerId: string, recommendationId: string, input: CareOfferEventInput, event: "viewed" | "declined" | "accepted") {
+async function recordEvent(customerId: string, recommendationId: string, input: z.infer<typeof RecordCareOfferViewBody>, event: "viewed" | "declined" | "accepted") {
   return db.transaction(async tx => {
     await tx.execute(lock);
     const current = await currentOffer(tx, customerId, recommendationId, input.recommendationVersion);
@@ -126,7 +135,7 @@ async function careOrderDto(order: typeof careOrders.$inferSelect) {
     await db.update(careOrders).set({ state, updatedAt: new Date() }).where(eq(careOrders.id, order.id));
   }
   const snapshot = order.snapshot;
-  return CareOrder.parse({
+  return GetMyCareOrderResponse.parse({
     id: order.id, recommendationId: order.recommendationId, recommendationVersion: order.recommendationVersion,
     adoptionOrderId: order.adoptionOrderId, state, mode: order.mode, amountPaise: order.amountPaise,
     currency: "INR", treeTitle: String(snapshot.treeTitle ?? "Your adopted tree"),
@@ -138,6 +147,8 @@ async function careOrderDto(order: typeof careOrders.$inferSelect) {
 }
 
 router.use("/v1/me/care", identify, (_req, res, next) => { res.setHeader("Cache-Control", "private, no-store"); next(); });
+router.use("/v1/me/care-offers", identify, (_req, res, next) => { res.setHeader("Cache-Control", "private, no-store"); next(); });
+router.use("/v1/me/care-orders", identify, (_req, res, next) => { res.setHeader("Cache-Control", "private, no-store"); next(); });
 router.get("/v1/me/care", async (req, res): Promise<void> => {
   const user = actor(req), mode = paymentAvailability().mode;
   const adoptions = await db.select().from(adoptionOrders).where(and(
@@ -177,22 +188,28 @@ router.get("/v1/me/care", async (req, res): Promise<void> => {
     }
   }
   const orders = await db.select().from(careOrders).where(eq(careOrders.customerId, user.id)).orderBy(desc(careOrders.createdAt)).limit(50);
-  res.json(CareDashboard.parse({ offers, orders: await Promise.all(orders.map(careOrderDto)) }));
+  res.json(GetMyCareResponse.parse({
+    offers, orders: await Promise.all(orders.map(careOrderDto)),
+    payment: { mode, acceptingPayments: paymentAvailability().acceptingPayments },
+  }));
 });
 
 router.post("/v1/me/care-offers/:recommendationId/view", async (req, res): Promise<void> => {
-  const input = CareOfferEventInput.parse(req.body);
-  const event = await recordEvent(actor(req).id, req.params.recommendationId!, input, "viewed");
-  res.json(Confirmation.parse({ id: event.id, message: "Care offer view recorded." }));
+  const { recommendationId } = RecordCareOfferViewParams.parse(req.params);
+  const input = RecordCareOfferViewBody.parse(req.body);
+  const event = await recordEvent(actor(req).id, recommendationId, input, "viewed");
+  res.json(RecordCareOfferViewResponse.parse({ id: event.id, message: "Care offer view recorded." }));
 });
 router.post("/v1/me/care-offers/:recommendationId/decline", async (req, res): Promise<void> => {
-  const input = CareOfferEventInput.parse(req.body);
-  const event = await recordEvent(actor(req).id, req.params.recommendationId!, input, "declined");
-  res.json(Confirmation.parse({ id: event.id, message: "Care offer declined." }));
+  const { recommendationId } = DeclineCareOfferParams.parse(req.params);
+  const input = DeclineCareOfferBody.parse(req.body);
+  const event = await recordEvent(actor(req).id, recommendationId, input, "declined");
+  res.json(DeclineCareOfferResponse.parse({ id: event.id, message: "Care offer declined." }));
 });
 
 router.post("/v1/me/care-offers/:recommendationId/checkout", async (req, res): Promise<void> => {
-  const user = actor(req), input = CareCheckoutInput.parse(req.body);
+  const { recommendationId } = StartCareCheckoutParams.parse(req.params);
+  const user = actor(req), input = StartCareCheckoutBody.parse(req.body);
   if (!input.explicitConsent) throw new PlatformError(400, "Confirm the separate care fee and terms before checkout.");
   const payment = paymentAvailability();
   if (!payment.acceptingPayments) throw new PlatformError(503, "Care payments are not enabled in this environment.");
@@ -202,7 +219,7 @@ router.post("/v1/me/care-offers/:recommendationId/checkout", async (req, res): P
       eq(careOrders.customerId, user.id), eq(careOrders.idempotencyKey, input.idempotencyKey),
     ));
     if (existingByIdempotency) return existingByIdempotency;
-    const current = await currentOffer(tx, user.id, req.params.recommendationId!, input.recommendationVersion);
+    const current = await currentOffer(tx, user.id, recommendationId, input.recommendationVersion);
     if (current.adoption.mode !== payment.mode) throw new PlatformError(409, "This adoption belongs to a different payment environment.");
     const [declined] = await tx.select().from(careOfferEvents).where(and(
       eq(careOfferEvents.customerId, user.id), eq(careOfferEvents.recommendationId, current.recommendation.id),
@@ -250,7 +267,7 @@ router.post("/v1/me/care-offers/:recommendationId/checkout", async (req, res): P
     const profile = await db.select({ displayName: platformUsers.displayName }).from(platformUsers).where(eq(platformUsers.id, user.id)).then(rows => rows[0]);
     const mobile = req.patSession?.mobileIdentity?.phone;
     if (!mobile) throw new PlatformError(401, "Verified mobile identity is required.");
-    res.json(CareCheckoutResponse.parse({
+    res.json(StartCareCheckoutResponse.parse({
       order: await careOrderDto(order), keyId: process.env.RAZORPAY_KEY_ID!, providerOrderId: order.providerOrderId,
       amount: order.amountPaise, currency: "INR", name: profile?.displayName ?? "Pick My Tree customer", contact: mobile,
     }));
@@ -274,7 +291,7 @@ router.post("/v1/me/care-offers/:recommendationId/checkout", async (req, res): P
   const [profile] = await db.select({ displayName: platformUsers.displayName }).from(platformUsers).where(eq(platformUsers.id, user.id));
   const mobile = req.patSession?.mobileIdentity?.phone;
   if (!mobile) throw new PlatformError(401, "Verified mobile identity is required.");
-  res.json(CareCheckoutResponse.parse({
+  res.json(StartCareCheckoutResponse.parse({
     order: await careOrderDto(order), keyId: process.env.RAZORPAY_KEY_ID!, providerOrderId: order.providerOrderId!,
     amount: order.amountPaise, currency: "INR", name: profile?.displayName ?? "Pick My Tree customer", contact: mobile,
   }));
@@ -294,6 +311,17 @@ async function applyCapturedPayment(order: typeof careOrders.$inferSelect, payme
         after: { paymentId, amountPaise: current.amountPaise },
       });
       return review!;
+    }
+    if (current.mode === "test") {
+      const [tested] = await tx.update(careOrders).set({
+        state: "test-payment-verified", paymentId, paidAt: new Date(), updatedAt: new Date(),
+      }).where(eq(careOrders.id, current.id)).returning();
+      await tx.insert(auditEvents).values({
+        actorId: null, module: "care", recordId: current.id, action: "care-test-payment-verified",
+        reason: "Test payment verified; test mode never schedules a live care application",
+        after: { paymentId, amountPaise: current.amountPaise },
+      });
+      return tested!;
     }
     const [rec] = await tx.select().from(workflowRecords).where(and(
       eq(workflowRecords.id, current.recommendationId), eq(workflowRecords.version, current.recommendationVersion),
@@ -347,6 +375,24 @@ export async function checkCarePayment(order: typeof careOrders.$inferSelect, pa
   return confirmed.status === "captured" ? applyCapturedPayment(order, confirmed.id) : order;
 }
 
+let reconcilingCare = false;
+export async function reconcilePendingCarePayments() {
+  if (reconcilingCare || !paymentAvailability().configured) return;
+  reconcilingCare = true;
+  try {
+    const pending = await db.select().from(careOrders).where(and(
+      eq(careOrders.state, "payment-pending"), eq(careOrders.mode, paymentAvailability().mode),
+      isNotNull(careOrders.providerOrderId), gt(careOrders.createdAt, new Date(Date.now() - 7 * 86400_000)),
+      or(isNull(careOrders.lastCheckedAt), lt(careOrders.lastCheckedAt, new Date(Date.now() - 60_000))),
+    )).orderBy(sql`${careOrders.lastCheckedAt} ASC NULLS FIRST`, desc(careOrders.createdAt)).limit(5);
+    for (const order of pending) {
+      try { await checkCarePayment(order); }
+      catch { logger.warn({ event: "care-payment-reconciliation-delayed", careOrderId: order.id }, "Care payment reconciliation will retry"); }
+      await db.update(careOrders).set({ lastCheckedAt: new Date() }).where(eq(careOrders.id, order.id));
+    }
+  } finally { reconcilingCare = false; }
+}
+
 router.get("/v1/me/care-orders/:orderId", async (req, res): Promise<void> => {
   const { orderId } = GetMyCareOrderParams.parse(req.params), user = actor(req);
   let [order] = await db.select().from(careOrders).where(and(eq(careOrders.id, orderId), eq(careOrders.customerId, user.id)));
@@ -357,14 +403,14 @@ router.get("/v1/me/care-orders/:orderId", async (req, res): Promise<void> => {
   res.json(await careOrderDto(order));
 });
 router.post("/v1/me/care-orders/:orderId/verify", async (req, res): Promise<void> => {
-  const { orderId } = GetMyCareOrderParams.parse(req.params), input = VerifyCarePaymentInput.parse(req.body), user = actor(req);
+  const { orderId } = VerifyCarePaymentParams.parse(req.params), input = VerifyCarePaymentBody.parse(req.body), user = actor(req);
   const [order] = await db.select().from(careOrders).where(and(eq(careOrders.id, orderId), eq(careOrders.customerId, user.id)));
   if (!order) throw new PlatformError(404, "Care order not found.");
   if (!order.providerOrderId || order.providerOrderId !== input.providerOrderId ||
       !verifyCheckoutSignature(order.providerOrderId, input.paymentId, input.signature)) {
     throw new PlatformError(400, "Payment signature verification failed. No care application has been scheduled.");
   }
-  res.json(await careOrderDto(await checkCarePayment(order, input.paymentId)));
+  res.json(VerifyCarePaymentResponse.parse(await careOrderDto(await checkCarePayment(order, input.paymentId))));
 });
 
 export default router;

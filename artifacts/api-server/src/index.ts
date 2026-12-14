@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { reconcilePendingPayments } from "./lib/platform/adoption-orders";
+import { reconcilePendingCarePayments } from "./routes/care-commerce";
 import { escalateOverdueCases } from "./lib/platform/support";
 import { cleanupExpiredTaskEvidenceUploads } from "./lib/platform/field-task-evidence-cleanup";
 import { cleanupExpiredHarvestEvidenceUploads } from "./lib/platform/harvest-evidence-cleanup";
@@ -34,6 +35,7 @@ app.listen(port, (err) => {
   logger.info({ port }, "Server listening");
   const reconciliation = setInterval(() => {
     void reconcilePendingPayments().catch(() => logger.warn({ event: "payment-reconciliation-delayed" }, "Payment reconciliation will retry"));
+    void reconcilePendingCarePayments().catch(() => logger.warn({ event: "care-payment-reconciliation-delayed" }, "Care payment reconciliation will retry"));
   }, 60_000);
   reconciliation.unref();
   const supportEscalation = setInterval(() => {

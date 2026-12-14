@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Briefcase, Download, Gift, Home, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
+import { Bell, Briefcase, Download, Gift, Home, Leaf, LifeBuoy, Loader2, Package, Plus, ShieldCheck, Sprout, TreeDeciduous, User, Wheat } from 'lucide-react';
 import {
   getGetMeQueryKey, getListNotificationsQueryKey, getGetCustomerDashboardQueryKey,
   getListMyHarvestFulfilmentsQueryKey, useConfirmHarvestFulfilmentReceipt, useListMyHarvestFulfilments,
@@ -33,6 +33,7 @@ const NAV: NavItem[] = [
   { href: '/portal/harvest', label: 'Harvest', icon: Wheat },
   { href: '/portal/orders', label: 'Orders', icon: Package },
   { href: '/portal/gifts', label: 'Gifts', icon: Gift },
+  { href: '/portal/care', label: 'Tree care', icon: Leaf },
   { href: '/portal/notifications', label: 'Notifications', icon: Bell },
   { href: '/portal/support', label: 'Support', icon: LifeBuoy },
   { href: '/portal/profile', label: 'Profile', icon: User },

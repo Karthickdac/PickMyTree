@@ -2892,7 +2892,7 @@ components:
         signature: { type: string, pattern: "^[a-f0-9]{64}$" }
     CareOffer:
       type: object
-      required: [recommendationId, version, adoptionOrderId, treeId, treeTitle, purpose, product, dose, quantity, quantityUnits, unit, method, timing, safety, customerTerms, pricePaise, validUntil]
+      required: [recommendationId, version, adoptionOrderId, treeId, treeTitle, purpose, product, dose, quantity, quantityUnits, unit, method, timing, safety, customerTerms, purposeTa, methodTa, timingTa, safetyTa, customerTermsTa, pricePaise, validUntil]
       properties:
         recommendationId: { type: string, format: uuid }
         version: { type: integer }
@@ -2909,6 +2909,11 @@ components:
         timing: { type: string }
         safety: { type: string }
         customerTerms: { type: string }
+        purposeTa: { type: string }
+        methodTa: { type: string }
+        timingTa: { type: string }
+        safetyTa: { type: string }
+        customerTermsTa: { type: string }
         pricePaise: { type: integer, minimum: 1 }
         validUntil: { type: string, format: date }
     CareOrder:
@@ -2919,7 +2924,7 @@ components:
         recommendationId: { type: string, format: uuid }
         recommendationVersion: { type: integer }
         adoptionOrderId: { type: string, format: uuid }
-        state: { type: string, enum: [creating-payment, payment-pending, payment-review, application-pending, in-progress, evidence-submitted, verified, paused] }
+        state: { type: string, enum: [creating-payment, payment-pending, payment-review, test-payment-verified, application-pending, in-progress, evidence-submitted, verified, paused] }
         mode: { type: string, enum: [test, live] }
         amountPaise: { type: integer }
         currency: { type: string, enum: [INR] }
@@ -2932,10 +2937,16 @@ components:
         createdAt: { type: string, format: date-time }
     CareDashboard:
       type: object
-      required: [offers, orders]
+      required: [offers, orders, payment]
       properties:
         offers: { type: array, items: { $ref: "#/components/schemas/CareOffer" } }
         orders: { type: array, items: { $ref: "#/components/schemas/CareOrder" } }
+        payment:
+          type: object
+          required: [mode, acceptingPayments]
+          properties:
+            mode: { type: string, enum: [test, live, unconfigured] }
+            acceptingPayments: { type: boolean }
     CareCheckoutResponse:
       type: object
       required: [order, keyId, providerOrderId, amount, currency, name, contact]
