@@ -53,16 +53,16 @@ export const BASELINE_FAQS = [
 export const BASELINE_HOME_BANNER = {
   title: 'Pick My Tree homepage hero',
   data: {
-    eyebrowEn: 'One tree for your family · Madurai – Dindigul, Tamil Nadu',
-    eyebrowTa: 'உங்கள் குடும்பத்திற்கான ஒரு மரம் · மதுரை–திண்டுக்கல், தமிழ்நாடு',
-    line1En: 'Your Tree.',
-    line2En: 'Your Harvest.',
-    line3En: 'Your Nature.',
-    line1Ta: 'உங்கள் மரம்.',
-    line2Ta: 'அதன் மகசூல்.',
-    line3Ta: 'இயற்கை நெருக்கம்.',
-    descriptionEn: 'Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.',
-    descriptionTa: 'தமிழ்நாட்டில் வேரூன்றிய மா, கொய்யா அல்லது தென்னை மரத்தைத் தேர்ந்தெடுக்கவும். அதன் பண்ணையை அறிந்து, பருவ வளர்ச்சியைப் பின்தொடர்ந்து, அறுவடையை எப்படிப் பெறுவது என்பதைத் தேர்வு செய்யுங்கள்.',
+    eyebrowEn: 'Mango · guava · coconut · grown in Tamil Nadu',
+    eyebrowTa: 'மா · கொய்யா · தென்னை · தமிழ்நாட்டில் வளரும்',
+    line1En: 'Choose a tree.',
+    line2En: 'Follow its seasons.',
+    line3En: 'Explore the harvest.',
+    line1Ta: 'மரத்தைத் தேர்ந்தெடுங்கள்.',
+    line2Ta: 'பருவ வளர்ச்சியைப் பின்தொடருங்கள்.',
+    line3Ta: 'அறுவடை விருப்பங்களை அறியுங்கள்.',
+    descriptionEn: 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each one through the seasons and compare its plan’s harvest options before you choose.',
+    descriptionTa: 'தமிழ்நாட்டின் மா, கொய்யா, தென்னை மரங்களைப் பாருங்கள். பருவம் தோறும் ஒவ்வொரு மரத்தின் வளர்ச்சியையும் பின்தொடர்ந்து, தேர்வுக்கு முன் அதன் திட்டத்தில் உள்ள அறுவடை விருப்பங்களை ஒப்பிடுங்கள்.',
   },
 } as const;
 

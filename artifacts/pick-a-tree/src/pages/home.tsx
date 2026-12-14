@@ -446,7 +446,7 @@ function FinalCta() {
 }
 
 export default function HomePage() {
-  useSeo('Pick My Tree — Your Tree. Your Harvest. Your Nature.', 'Choose a named mango, guava or coconut tree on a Tamil Nadu farm, follow its season, and receive its harvest the way your plan describes.');
+  useSeo('Pick My Tree — Choose a tree, follow its seasons', 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each one through the seasons and compare its plan’s harvest options before you choose.');
   return (
     <MotionConfig reducedMotion="user">
       <Hero />
