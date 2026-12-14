@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
+import { markAgentAssistedOrder } from '@/lib/analytics';
 import { invalidateCatalogue } from '@/lib/manage';
 import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
@@ -118,6 +119,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
       const request = await prepareAdoptionRequest(fingerprint);
       reserve.mutate({ data: { ...payload, idempotencyKey: request.idempotencyKey } }, {
         onSuccess: (order) => {
+          if (salesBookingToken && !testMode && order.paymentMode === 'live') markAgentAssistedOrder(order.id);
           clearAdoptionRequest(request.storageKey);
           clearDraft(tree.id);
           qc.setQueryData(testMode ? getGetRazorpayTestOrderQueryKey(order.id) : getGetAdoptionOrderQueryKey(order.id), order);

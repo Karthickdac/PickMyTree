@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { basePath, errorMessage, formatDate, formatPaise, useSeo } from "@/lib/brand";
+import { trackCommissionReversal, trackEvent } from "@/lib/analytics";
 
 const NAV: NavItem[] = [
   { href: "/workspace", label: "Workspace", icon: Users },
@@ -227,6 +228,10 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
       onSuccess: (result) => {
         const link = new URL(`${basePath}${result.checkoutUrl}`, window.location.origin).toString();
         setCreatedLink(link); onSaved();
+        const paymentMode = checkout.data?.payment.mode;
+        if (paymentMode === "live" || paymentMode === "test") {
+          trackEvent("agent_sales_link_created", { payment_mode: paymentMode });
+        }
       },
       onError: (error) => toast({ title: "Could not create booking link", description: errorMessage(error), variant: "destructive" }),
     });
@@ -259,12 +264,18 @@ function CommissionPanel() {
     data: { amountPaise: Math.round(values.amountRupees * 100), idempotencyKey: crypto.randomUUID(), requestReason: values.requestReason.trim() },
   }, {
     onSuccess: () => {
+      trackEvent("sales_withdrawal_requested", { payment_mode: "live", outcome: "requested" });
       toast({ title: "Withdrawal request submitted" }); form.reset(); void refetchWithdrawals();
       void qc.invalidateQueries({ queryKey: getGetSalesCommissionQueryKey() });
     },
     onError: (e) => toast({ title: "Could not request withdrawal", description: errorMessage(e), variant: "destructive" }),
   }));
   const available = data?.availablePaise ?? 0;
+  useEffect(() => {
+    for (const entry of data?.entries ?? []) {
+      if (entry.kind === "reversal") trackCommissionReversal(entry.id);
+    }
+  }, [data?.entries]);
   const minimumWithdrawal = dashboard?.settings.minimumWithdrawalPaise ?? null;
   const withdrawalEligible = dashboard?.settings.configured === true && minimumWithdrawal !== null && available >= minimumWithdrawal;
   if (isLoading) return <Card title="Commission balance"><Skeleton className="h-40 rounded-xl" /></Card>;
@@ -374,6 +385,10 @@ function WithdrawalReviewRow({ item, decide, onSaved, refetch }: {
     data: { action, reason: reason.trim(), ...(action === "paid" ? { payoutReference: reference.trim() } : {}) },
   }, {
     onSuccess: () => {
+      trackEvent("sales_withdrawal_outcome", {
+        payment_mode: "live",
+        outcome: action === "paid" ? "paid" : action === "approve" ? "approved" : "rejected",
+      });
       toast({ title: action === "paid" ? "Manual payout recorded" : `Withdrawal ${action}d` });
       setReason(""); setReference(""); onSaved(); void refetch();
     },
