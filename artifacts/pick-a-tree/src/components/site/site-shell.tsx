@@ -117,9 +117,7 @@ function Header() {
 }
 
 function Footer() {
-  const [location] = useLocation();
-  const { locale } = useSiteLanguage();
-  const isHome = location === '/';
+  const { t } = useSiteLanguage();
   const cols = [
     { title: 'Adopt', links: [['/adopt', 'Catalogue'], ['/how-it-works', 'How it works'], ['/tree-passport', 'Tree Passport'], ['/nourish', 'Nourish (optional)']] },
     { title: 'Trust', links: [['/farms', 'Farms'], ['/transparency', 'Transparency Centre'], ['/learn', 'Learn agriculture'], ['/faq', 'Questions'], ['/manage/farms', 'Farm owner sign-in']] },
@@ -128,31 +126,30 @@ function Footer() {
   ];
   return (
     <footer className="ring-lines relative overflow-hidden bg-emerald text-ivory">
-      <div className={cn('mx-auto max-w-7xl px-5 pb-10 md:px-8', isHome ? 'pt-16 md:pt-20' : 'pt-9 md:pt-11')}>
-        {isHome && <>
-          <p className="font-display text-4xl font-light leading-tight md:text-6xl">
-            {locale === 'ta'
-              ? <>உங்கள் மரம். <em className="text-harvest">அதன் மகசூல்.</em><br />இயற்கை நெருக்கம்.</>
-              : <>Your Tree. <em className="text-harvest">Your Harvest.</em><br />Your Nature.</>}
-          </p>
-          <p className="mt-5 max-w-xl text-ivory/70">Reimagining Agriculture. Reconnecting People with Nature. Beginning in the Madurai–Dindigul belt of Tamil Nadu.</p>
-        </>}
-        <div className={cn('grid grid-cols-2 gap-8 border-t border-ivory/15 pt-8 md:grid-cols-5', isHome ? 'mt-12 md:pt-10' : 'mt-0')}>
+      <div className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-12">
+        <div className="grid grid-cols-2 gap-x-7 gap-y-8 md:grid-cols-5 md:gap-8">
           <div className="col-span-2 md:col-span-1"><Wordmark light /></div>
           {cols.map((c) => (
             <div key={c.title}>
-              <p className="eyebrow text-ivory/50">{c.title}</p>
+              <p className="eyebrow text-ivory/50">{t(c.title)}</p>
               <ul className="mt-4 space-y-2.5">
                 {c.links.map(([href, label]) => (
-                  <li key={href}><Link href={href} className="text-sm text-ivory/85 transition-colors hover:text-harvest">{label}</Link></li>
+                  <li key={href}><Link href={href} className="text-sm text-ivory/85 transition-colors hover:text-harvest">{t(label)}</Link></li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="mt-14 flex flex-col justify-between gap-3 border-t border-ivory/15 pt-6 text-xs text-ivory/55 md:flex-row">
-          <span>One tree. A closer connection to your harvest. <Link href="/contact" className="underline underline-offset-4 hover:text-harvest">Talk to our team</Link><span className="mx-2">·</span><Link href="/manage/farms" className="underline underline-offset-4 hover:text-harvest" data-testid="link-footer-manage">Farm management</Link><span className="mt-2 block">Pick My Tree belongs to Kavora Agro Ventures Private Limited.</span></span>
-          <span>Harvest benefits, fulfilment and costs follow your selected scheme. Yields vary with the season.</span>
+        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-ivory/15 pt-5 text-xs text-ivory/65 md:flex-row md:items-end">
+          <div className="flex flex-col gap-2">
+            <span>© {new Date().getFullYear()} Kavora Agro Ventures Private Limited · Pick My Tree</span>
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
+              <Link href="/contact" className="underline underline-offset-4 hover:text-harvest">{t('Talk to our team')}</Link>
+              <span aria-hidden="true">·</span>
+              <Link href="/manage/farms" className="underline underline-offset-4 hover:text-harvest" data-testid="link-footer-manage">{t('Farm management')}</Link>
+            </div>
+          </div>
+          <span className="max-w-md md:text-right">{t('Your selected plan sets harvest options and costs. Actual yields vary by season.')}</span>
         </div>
       </div>
     </footer>

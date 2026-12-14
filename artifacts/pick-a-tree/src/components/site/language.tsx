@@ -42,6 +42,7 @@ const TAMIL: Record<string, string> = {
   'Farm management': 'பண்ணை நிர்வாகம்',
   'One tree. A closer connection to your harvest.': 'ஒரு மரம். உங்கள் அறுவடையுடன் நெருக்கமான உறவு.',
   'Harvest benefits, fulfilment and costs follow your selected scheme. Yields vary with the season.': 'அறுவடைப் பலன்கள், வழங்கும் முறை மற்றும் செலவுகள் நீங்கள் தேர்ந்தெடுக்கும் திட்டத்தைப் பொறுத்தது. பருவத்துக்கு ஏற்ப மகசூல் மாறும்.',
+  'Your selected plan sets harvest options and costs. Actual yields vary by season.': 'நீங்கள் தேர்ந்தெடுக்கும் திட்டமே அறுவடை விருப்பங்களையும் செலவுகளையும் நிர்ணயிக்கும். உண்மையான மகசூல் பருவத்துக்கு ஏற்ப மாறும்.',
   'Your Tree.': 'உங்கள் மரம்.',
   'Your Harvest.': 'உங்கள் அறுவடை.',
   'Your Nature.': 'உங்கள் இயற்கை.',
