@@ -73,7 +73,7 @@ function todayInIndia() {
 }
 
 function checkedMeasurement(raw: unknown): HarvestMeasurementData {
-  const parsed = CreateHarvestLotBody.shape.measurement.parse(raw);
+  const parsed = CreateHarvestLotBody.shape.measurement.parse(raw) as HarvestMeasurementData;
   const calibrationReference = parsed.calibrationReference?.trim() || null;
   if (parsed.grossGrams !== parsed.rejectedGrams + parsed.retainedGrams) {
     throw new PlatformError(400, "Gross weight must equal retained weight plus rejected weight.");

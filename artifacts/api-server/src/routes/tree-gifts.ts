@@ -62,7 +62,7 @@ router.get("/v1/gift-orders/:id", async (req, res): Promise<void> => {
 router.patch("/v1/gift-orders/:id/recipients", async (req, res): Promise<void> => {
   const { id } = api.GetGiftOrderParams.parse(req.params);
   const input = api.UpdateGiftRecipientsBody.parse(req.body);
-  const sequences = input.recipients.map(item => item.sequence);
+  const sequences = input.recipients.map((item: { sequence: number }) => item.sequence);
   if (new Set(sequences).size !== sequences.length) throw new PlatformError(400, "Choose each certificate number only once.");
   const order = await db.transaction(async tx => {
     await tx.execute(commerceLock);

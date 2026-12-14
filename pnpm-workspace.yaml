@@ -28,7 +28,7 @@ catalog:
   tsx: 4.23.15
   vite: ^7.3.2
   wouter: ^3.3.5
-  zod: 3.25.76
+  zod: 4.6.6
 
 minimumReleaseAge: 1440
 
@@ -44,6 +44,8 @@ onlyBuiltDependencies:
 
 overrides:
   '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
+  body-parser@^2: ^2.4.0
+  cross-spawn@^7: ^7.1.1
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-arm64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-x64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-freebsd-ia32': '-'
@@ -129,3 +131,6 @@ overrides:
   rollup>@rollup/rollup-win32-x64-gnu: '-'
   rollup>@rollup/rollup-win32-x64-msvc: '-'
   source-map-js@^1: ^1.2.2
+  undici@^7: ^7.30.1
+  uuid@^9: ^11.1.1
+  zod@^4: ^4.6.6

@@ -24,13 +24,14 @@ export async function campaignAvailability(campaign: GiftCampaignRecord, reader:
   const [scheme] = await reader.select().from(workflowRecords).where(and(eq(workflowRecords.id, campaign.schemeId), eq(workflowRecords.module, "schemes")));
   const input = CreateManagedSchemeBody.safeParse({ name: scheme?.title, configuration: scheme?.data.configuration });
   if (!input.success) throw new PlatformError(409, "The linked scheme needs configuration in Scheme Management.");
-  const c = input.data.configuration, testOnly = paymentAvailability().mode === "test";
+  const c = input.data.configuration as z.infer<typeof CreateManagedSchemeBody>["configuration"];
+  const testOnly = paymentAvailability().mode === "test";
   if (c.allocationType !== "fixed-quantity" && c.allocationType !== "harvest-share") throw new PlatformError(409, "Bulk gifts require a fixed-yield or shared-harvest scheme, not an exclusive-tree or sale-proceeds scheme.");
   if (!c.fulfilmentMethods.includes("pickup") && !(c.fulfilmentMethods.includes("delivery") && c.deliveryFeePaise === 0)) {
     throw new PlatformError(409, "Gift schemes need pickup or included delivery so recipients do not pay again.");
   }
   const treeIds = campaign.allocationMode === "shared-tree" ? [campaign.groupTreeId!] : c.treeIds;
-  if (!treeIds.length || treeIds.some(id => !c.treeIds.includes(id))) throw new PlatformError(409, "Choose scheme-compatible backing trees for this gift plan.");
+  if (!treeIds.length || treeIds.some((id: string) => !c.treeIds.includes(id))) throw new PlatformError(409, "Choose scheme-compatible backing trees for this gift plan.");
   const trees = await reader.select().from(workflowRecords).where(eq(workflowRecords.module, "trees"));
   const candidates = trees.filter(t => treeIds.includes(t.id));
   const slots: { tree: typeof candidates[number]; approvalId: string | null; slots: number; capacityBps: number }[] = [];
@@ -50,7 +51,7 @@ export async function campaignAvailability(campaign: GiftCampaignRecord, reader:
   if (agreement) {
     // Recipients never enter a second checkout. Charged delivery / cash settlement
     // cannot be silently selected when claiming an already prepaid gift.
-    agreement = { ...agreement, fulfilmentMethods: agreement.fulfilmentMethods.filter(m => m === "pickup" || (m === "delivery" && c.deliveryFeePaise === 0)) };
+     agreement = { ...agreement, fulfilmentMethods: agreement.fulfilmentMethods.filter((m: string) => m === "pickup" || (m === "delivery" && c.deliveryFeePaise === 0)) };
   }
   const [farm] = c.farmId ? await reader.select().from(workflowRecords).where(eq(workflowRecords.id, c.farmId)) : [];
   return { c, scheme, agreement, slots, farmName: farm?.title ?? "", available: Math.min(campaign.maxQuantity, slots.reduce((sum, s) => sum + s.slots, 0)) };
@@ -82,9 +83,10 @@ export async function catalogue() {
 export async function saveCampaign(a: Actor, input: z.infer<typeof CreateGiftCampaignBody>, id?: string) {
   giftStaff(a); requireMfa(a);
   if (input.minQuantity > input.maxQuantity) throw new PlatformError(400, "Maximum quantity must be at least the minimum.");
-  if (input.priceTiers.some((tier, index) =>
+  const priceTiers = input.priceTiers as GiftCampaignRecord["priceTiers"];
+  if (priceTiers.some((tier, index) =>
     tier.minimumQuantity < input.minQuantity || tier.minimumQuantity > input.maxQuantity ||
-    (index > 0 && tier.minimumQuantity <= input.priceTiers[index - 1]!.minimumQuantity))) {
+    (index > 0 && tier.minimumQuantity <= priceTiers[index - 1]!.minimumQuantity))) {
     throw new PlatformError(400, "Price tiers must use unique, increasing quantities within the campaign range.");
   }
   if ((input.allocationMode === "shared-tree") !== Boolean(input.groupTreeId)) throw new PlatformError(400, "Choose a group tree only for shared-tree gifting.");

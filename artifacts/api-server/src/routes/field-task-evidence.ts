@@ -251,7 +251,7 @@ router.post("/v1/workspace/tasks/:taskId/evidence", async (req, res): Promise<vo
     }
     if (task.version !== body.version) throw new PlatformError(409, "This task changed. Reload before submitting evidence.");
     if (task.status !== "in-progress") throw new PlatformError(409, "Only in-progress tasks can submit evidence.");
-    const uniqueIds = [...new Set(body.evidenceIds)];
+    const uniqueIds: string[] = [...new Set(body.evidenceIds as string[])];
     if (uniqueIds.length !== body.evidenceIds.length) throw new PlatformError(400, "Remove duplicate photos before submitting.");
     const evidence = await tx.select().from(fieldTaskEvidence).where(and(
       eq(fieldTaskEvidence.taskId, taskId), inArray(fieldTaskEvidence.id, uniqueIds),
