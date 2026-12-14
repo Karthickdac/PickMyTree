@@ -24,6 +24,11 @@ import {
 import { actor, can, identify, PlatformError, requireMfa } from "../lib/platform/access";
 import { treeOffers } from "../lib/platform/adoption-eligibility";
 import { paymentAvailability } from "../lib/platform/razorpay";
+import {
+  canReviewGlobalSalesWithdrawals,
+  resolveRequestedSalesAgent,
+  salesHistoryPagination,
+} from "./sales-history-access";
 
 const router: IRouter = Router();
 const salesLock = sql`SELECT pg_advisory_xact_lock(73421893)`;
@@ -590,14 +595,16 @@ router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void
       eq(salesAgents.userId, user.id), inArray(salesAgents.teamId, teamIds),
     ));
     if (!agent) throw new PlatformError(403, "Agent membership is required.");
+    resolveRequestedSalesAgent(query.agentId, agent.id, "You can only view your own booking links.");
     clauses.push(eq(salesBookingIntents.agentId, agent.id));
-    if (query.agentId && query.agentId !== agent.id) throw new PlatformError(403, "You can only view your own booking links.");
   } else if (query.agentId) {
     const [agent] = await db.select({ id: salesAgents.id }).from(salesAgents).where(and(
       eq(salesAgents.id, query.agentId), inArray(salesAgents.teamId, teamIds),
     ));
-    if (!agent) throw new PlatformError(403, "That Agent is outside your authorized sales teams.");
-    clauses.push(eq(salesBookingIntents.agentId, agent.id));
+    const requestedAgentId = resolveRequestedSalesAgent(
+      query.agentId, agent?.id, "That Agent is outside your authorized sales teams.",
+    );
+    if (requestedAgentId) clauses.push(eq(salesBookingIntents.agentId, requestedAgentId));
   }
   const statusFilter = query.status === "expired"
     ? or(eq(salesBookingIntents.status, "expired"), and(eq(salesBookingIntents.status, "open"), lte(salesBookingIntents.expiresAt, new Date())))
@@ -647,13 +654,16 @@ async function salesBookingsFor(
     ));
     if (!agent) throw new PlatformError(403, "Agent membership is required.");
     clauses.push(eq(salesOrderAttributions.agentId, agent.id));
-    if (query?.agentId && query.agentId !== agent.id) throw new PlatformError(403, "You can only view your own attributed bookings.");
+    resolveRequestedSalesAgent(query?.agentId, agent.id, "You can only view your own attributed bookings.");
   } else if (query?.agentId) {
     const [agent] = await db.select({ id: salesAgents.id }).from(salesAgents).where(and(
       eq(salesAgents.id, query.agentId), inArray(salesAgents.teamId, teams.map((team) => team.id)),
     ));
+    const requestedAgentId = resolveRequestedSalesAgent(
+      query.agentId, agent?.id, "That Agent is outside your authorized sales teams.",
+    );
     if (!agent) throw new PlatformError(403, "That Agent is outside your authorized sales teams.");
-    clauses.push(eq(salesOrderAttributions.agentId, agent.id));
+    if (requestedAgentId) clauses.push(eq(salesOrderAttributions.agentId, requestedAgentId));
   }
   if (query) {
     const bounds = salesDateBounds(query.from, query.to);
@@ -677,8 +687,9 @@ async function salesBookingsFor(
     .innerJoin(salesAgents, eq(salesAgents.id, salesOrderAttributions.agentId))
     .innerJoin(platformUsers, eq(platformUsers.id, salesAgents.userId))
     .where(where).orderBy(desc(adoptionOrders.createdAt), desc(adoptionOrders.id));
-  const rows = query
-    ? await selectRows().limit(query.pageSize).offset(pageOffset(query.page, query.pageSize))
+  const pagination = salesHistoryPagination(query);
+  const rows = pagination
+    ? await selectRows().limit(pagination.limit).offset(pagination.offset)
     : await selectRows();
   const items = rows.map(({ order, attribution, tree, scheme, teamName, agentName }) => {
     const poolPaise = order.mode === "live" && order.paymentId
@@ -866,13 +877,15 @@ router.get("/v1/sales/withdrawals", identify, async (req, res): Promise<void> =>
   ];
   if (query.agentId) {
     if (canReviewTeam) {
-      const [teamAgent] = await db.select({ userId: salesAgents.userId }).from(salesAgents).where(and(
+      const [teamAgent] = await db.select({ id: salesAgents.id, userId: salesAgents.userId }).from(salesAgents).where(and(
         eq(salesAgents.id, query.agentId), eq(salesAgents.teamId, team.id),
       ));
-      if (!teamAgent) throw new PlatformError(403, "That Agent is outside your authorized sales team.");
-      clauses.push(eq(salesCommissionWithdrawals.userId, teamAgent.userId));
-    } else if (!agent || query.agentId !== agent.id) {
-      throw new PlatformError(403, "You can only view your own withdrawal history.");
+      const requestedAgentId = resolveRequestedSalesAgent(
+        query.agentId, teamAgent?.id, "That Agent is outside your authorized sales team.",
+      );
+      if (requestedAgentId && teamAgent) clauses.push(eq(salesCommissionWithdrawals.userId, teamAgent.userId));
+    } else {
+      resolveRequestedSalesAgent(query.agentId, agent?.id, "You can only view your own withdrawal history.");
     }
   }
   const where = and(...clauses);
@@ -960,7 +973,7 @@ router.post("/v1/sales/withdrawals", identify, async (req, res): Promise<void> =
 
 router.get("/v1/administration/sales-withdrawals", identify, async (req, res): Promise<void> => {
   const user = actor(req), query = ListAdminSalesWithdrawalsQueryParams.parse(req.query);
-  if (!isSuperAdmin(user) && !isFinance(user)) throw new PlatformError(403, "Finance access is required to review withdrawals.");
+  if (!canReviewGlobalSalesWithdrawals(user.grants)) throw new PlatformError(403, "Finance access is required to review withdrawals.");
   const bounds = salesDateBounds(query.from, query.to);
   const clauses: (SQL | undefined)[] = [
     query.status ? eq(salesCommissionWithdrawals.status, query.status) : undefined,
@@ -989,7 +1002,7 @@ router.get("/v1/administration/sales-withdrawals", identify, async (req, res): P
 router.post("/v1/administration/sales-withdrawals/:withdrawalId/decision", identify, async (req, res): Promise<void> => {
   const user = actor(req), withdrawalId = req.params.withdrawalId as string, input = DecideSalesWithdrawalBody.parse(req.body);
   requireMfa(user);
-  if (!isSuperAdmin(user) && !isFinance(user)) throw new PlatformError(403, "Finance access is required to process withdrawals.");
+  if (!canReviewGlobalSalesWithdrawals(user.grants)) throw new PlatformError(403, "Finance access is required to process withdrawals.");
   const changed = await db.transaction(async (tx) => {
     await tx.execute(salesLock);
     const [current] = await tx.select().from(salesCommissionWithdrawals).where(eq(salesCommissionWithdrawals.id, withdrawalId)).for("update");

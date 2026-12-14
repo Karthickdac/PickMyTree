@@ -2285,7 +2285,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Paged booking links filtered within the current Agent or authorized team
+          description: Paged booking links scoped to the current Agent or authorized Team Head/Super Admin teams; agentId filters cannot broaden that scope
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesBookingIntentPage" }
@@ -2315,7 +2315,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Paged attributed bookings scoped to the current Agent, Team Head, or Super Admin
+          description: Paged attributed bookings scoped to the current Agent or authorized Team Head/Super Admin teams; agentId filters cannot broaden that scope
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesBookingPage" }
@@ -2326,7 +2326,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: CSV export of the same permission-scoped attributed bookings
+          description: Unpaginated CSV export of all attributed bookings authorized for the current Agent, Team Head, or Super Admin; teamId narrows the export but cannot broaden access
           content:
             text/csv:
               schema: { type: string }
@@ -2377,7 +2377,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Paged withdrawal requests for one membership team; Team Heads may filter within their scoped team
+          description: Paged withdrawal history for the current Agent or authorized Team Head/Super Admin team; agentId filters cannot broaden that scope
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesWithdrawalPage" }
@@ -2401,7 +2401,7 @@ paths:
         - { in: query, name: teamId, required: true, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: CSV export of the current Agent or Team Head withdrawal history
+          description: Unpaginated CSV export of all withdrawal rows authorized in the requested team; Agents see only their own rows and Team Heads see only their authorized team
           content:
             text/csv:
               schema: { type: string }
@@ -2417,7 +2417,7 @@ paths:
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Paged Super Admin and Finance review queue, with date, status, and Agent filters
+          description: Global, role-gated paged withdrawal review queue for Finance and Super Admin; filters only narrow the global queue
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesWithdrawalPage" }
