@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
 import { LanguageToggle, useSiteLanguage } from '@/components/site/language';
+import brandLogo from '@assets/PickMyTree_Adopt_a_Tree_Logo_1797224176638.png';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -27,12 +28,14 @@ const MORE = [
 
 export function Wordmark({ light = false }: { light?: boolean }) {
   return (
-    <img
-      src={`${import.meta.env.BASE_URL}${light ? 'logo-light.svg' : 'logo.svg'}`}
-      alt="Pick My Tree — Adopt, Grow, Harvest"
-      className="h-9 w-auto max-w-[145px] object-contain sm:max-w-[180px]"
-      data-testid="img-brand-logo"
-    />
+    <span className={cn('inline-flex shrink-0 overflow-hidden rounded-md bg-white', light && 'shadow-sm ring-1 ring-white/20')}>
+      <img
+        src={brandLogo}
+        alt="Pick My Tree — Adopt a tree, enjoy nature."
+        className="h-11 w-auto max-w-[140px] object-contain sm:max-w-[180px]"
+        data-testid="img-brand-logo"
+      />
+    </span>
   );
 }
 
