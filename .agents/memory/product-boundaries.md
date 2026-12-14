@@ -110,3 +110,9 @@ Sales teams use a commission pool per Team Head, with agent shares configured by
 **Why:** The user specified this team hierarchy and chose the full collected amount, customer-confirmed checkout, and manual withdrawals.
 
 **How to apply:** Keep team rates and booking-time agent splits attributable and auditable. Do not introduce automated payouts or let agents accept customer terms or pay as the customer without explicit approval.
+
+For Pick My Tree branding, use the supplied horizontal logo image as-is and enlarge it responsively; do not add a separate tagline line because the tagline is already part of the image.
+
+**Why:** The user explicitly asked to use the supplied image and clarified that they want the logo larger, not an additional tagline.
+
+**How to apply:** Keep the shared logo component image-only. Adjust its responsive image size while preserving the embedded tagline.

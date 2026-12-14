@@ -229,7 +229,7 @@ html:lang(ta) h1 {
 }
 
 html:lang(ta) h1[data-testid='text-home-hero-title'] {
-  font-size: clamp(2.15rem, 4.2vw, 4.25rem) !important;
+  font-size: clamp(2.15rem, 3.8vw, 3.6rem) !important;
   line-height: 1.32;
 }
 

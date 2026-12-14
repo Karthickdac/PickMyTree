@@ -32,7 +32,7 @@ export function Wordmark({ light = false }: { light?: boolean }) {
       <img
         src={brandLogo}
         alt="Pick My Tree — Adopt a tree, enjoy nature."
-        className="h-11 w-auto max-w-[140px] object-contain sm:max-w-[180px]"
+        className="h-12 w-auto max-w-[138px] object-contain min-[480px]:h-16 min-[480px]:max-w-[200px]"
         data-testid="img-brand-logo"
       />
     </span>
@@ -47,6 +47,7 @@ function Header() {
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const isActive = (href: string) => isActiveFor(location, href);
+  const { locale } = useSiteLanguage();
   const [scrolled, setScrolled] = useState(false);
   const { data: me } = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
   useEffect(() => setOpen(false), [location]);
@@ -61,7 +62,7 @@ function Header() {
     <header className={cn('sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'shadow-md')}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 md:px-8">
         <Link href="/" data-testid="link-home"><Wordmark /></Link>
-        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
+        <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || 'home'}`}
               className={cn('relative rounded-full px-4 py-2 text-[14.5px] font-semibold transition-colors',
@@ -79,15 +80,15 @@ function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <LanguageToggle />
-          {me && canManageFarms(me.roles) && <Link href="/manage/farms" className="hidden items-center gap-1.5 rounded-full border-2 border-harvest bg-card px-4 py-2 text-sm font-semibold text-emerald shadow-sm xl:inline-flex" data-testid="link-manage-farms"><Tractor className="h-4 w-4 text-harvest" />Manage farms</Link>}
+          {me && canManageFarms(me.roles) && <Link href="/manage/farms" className={cn('hidden items-center gap-1.5 rounded-full border-2 border-harvest bg-card px-4 py-2 text-sm font-semibold text-emerald shadow-sm', locale === 'ta' ? '2xl:inline-flex' : 'xl:inline-flex')} data-testid="link-manage-farms"><Tractor className="h-4 w-4 text-harvest" />Manage farms</Link>}
           {me ? (
-            <Link href="/portal" className="hidden items-center gap-1.5 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory xl:inline-flex" data-testid="link-portal">My portal <ArrowUpRight className="h-4 w-4" /></Link>
+            <Link href="/portal" className={cn('hidden items-center gap-1.5 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory', locale === 'ta' ? '2xl:inline-flex' : 'xl:inline-flex')} data-testid="link-portal">My portal <ArrowUpRight className="h-4 w-4" /></Link>
           ) : (
-            <Link href="/sign-in" className="hidden items-center gap-1.5 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory transition-transform hover:-translate-y-0.5 xl:inline-flex" data-testid="link-sign-in">
+            <Link href="/sign-in" className={cn('hidden items-center gap-1.5 rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory transition-transform hover:-translate-y-0.5', locale === 'ta' ? '2xl:inline-flex' : 'xl:inline-flex')} data-testid="link-sign-in">
               Sign in with mobile <ArrowUpRight className="h-4 w-4" />
             </Link>
           )}
-          <button type="button" className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-emerald shadow-sm xl:hidden" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Menu" data-testid="button-menu">
+          <button type="button" className={cn('inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-emerald shadow-sm', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Menu" data-testid="button-menu">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}<span>Menu</span>
           </button>
         </div>
@@ -95,7 +96,7 @@ function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl xl:hidden" aria-label="Mobile">
+            className={cn('max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} aria-label="Mobile">
             <div className="grid grid-cols-2 gap-2">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} data-testid={`link-mobile-${n.href.slice(1) || 'home'}`} className={cn('rounded-2xl border px-4 py-4 font-display text-xl', isActive(n.href) ? 'border-emerald bg-emerald text-ivory' : 'border-border bg-card text-emerald')}>{n.label}</Link>

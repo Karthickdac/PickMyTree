@@ -34,11 +34,12 @@ function Hero() {
     : locale === 'ta'
       ? 'தமிழ்நாட்டில் வேரூன்றிய மா, கொய்யா அல்லது தென்னை மரத்தைத் தேர்ந்தெடுக்கவும். அதன் பண்ணையை அறிந்து, பருவ வளர்ச்சியைப் பின்தொடர்ந்து, அறுவடையை எப்படிப் பெறுவது என்பதைத் தேர்வு செய்யுங்கள்.'
       : 'Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.';
+  const heroColumns = locale === 'ta' ? 'xl:grid-cols-[1fr_1.05fr]' : 'xl:grid-cols-[0.92fr_1.08fr]';
 
   return (
     <section className="relative overflow-hidden bg-background">
       <div className="absolute inset-0 hero-paper" aria-hidden="true" />
-      <div className="relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 xl:min-h-[700px] xl:grid-cols-[0.92fr_1.08fr] xl:gap-12 xl:px-16">
+      <div className={`relative mx-auto grid min-h-[650px] max-w-[1440px] items-center gap-10 px-5 pb-20 pt-14 md:px-10 md:pb-24 md:pt-16 xl:min-h-[700px] ${heroColumns} xl:gap-12 xl:px-16`}>
         <div className="relative z-10 max-w-2xl">
           <motion.p initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease }} className="eyebrow mb-6 flex items-center gap-2 text-leaf">
             <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
