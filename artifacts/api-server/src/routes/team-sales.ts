@@ -232,10 +232,19 @@ router.get("/v1/sales/dashboard", identify, async (req, res): Promise<void> => {
 router.get("/v1/sales/history-agents", identify, async (req, res): Promise<void> => {
   const user = actor(req), { teamId } = ListSalesHistoryAgentsQueryParams.parse(req.query);
   let agentFilter: SQL | undefined;
-  if (!isSuperAdmin(user) && !isFinance(user)) {
-    const teams = teamId
-      ? [(await memberTeam(user, teamId)).team]
-      : await getVisibleTeams(user);
+  if (teamId) {
+    const { team } = await memberTeam(user, teamId);
+    if (isSuperAdmin(user) || isFinance(user) || can(user, ["team-head"], team.id)) {
+      agentFilter = eq(salesAgents.teamId, team.id);
+    } else {
+      const [agent] = await db.select({ id: salesAgents.id }).from(salesAgents).where(and(
+        eq(salesAgents.userId, user.id), eq(salesAgents.teamId, team.id),
+      ));
+      if (!agent) throw new PlatformError(403, "Agent membership is required.");
+      agentFilter = eq(salesAgents.id, agent.id);
+    }
+  } else if (!isSuperAdmin(user) && !isFinance(user)) {
+    const teams = await getVisibleTeams(user);
     if (!teams.length) throw new PlatformError(403, "Sales team access is required.");
     if (teams.some((team) => can(user, ["team-head"], team.id))) {
       agentFilter = inArray(salesAgents.teamId, teams.map((team) => team.id));

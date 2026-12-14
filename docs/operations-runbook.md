@@ -25,6 +25,16 @@ The full remaining-work register is `docs/implementation-status.md`.
   Passport. Reservations and payment-review records cannot open a Passport.
 - User roles and scope: `/manage/access`. Users must complete verified mobile
   sign-in before they can receive a grant. The screen never provisions passwords.
+- Sales role changes use `/manage/sales` and require a Super Admin’s recent MFA.
+  A Super Admin can add an existing signed-in user as an Agent, then promote an
+  active Agent to Team Head. The one-time initial team setup may select a
+  non-admin signed-in user only when no sales team exists; later Team Head
+  promotions require an active Agent. Promotion creates a new team and keeps
+  the person’s prior Agent membership, booking history and commission ledger.
+  Team Heads can invite new Agents to their own team but cannot promote existing
+  accounts. A dual-role user sees Team Head controls only for their own team and
+  can select the Agent team separately for personal commissions, withdrawals
+  and booking history. Never combine balances across those teams.
 - Operational metrics and aggregate CSV: `/manage/reports`.
 - In `/workspace/trees`, open an approved tree to generate its permanent QR label.
   Generation requires recent MFA and farm scope and writes an audit event. The

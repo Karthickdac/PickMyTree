@@ -2168,7 +2168,7 @@ paths:
             schema: { $ref: "#/components/schemas/SalesTeamInput" }
       responses:
         "201":
-          description: Team Head team and scoped role grant
+          description: Creates the one-time initial Team Head team when no team exists, or promotes an active Agent into a new scoped Team Head team while retaining the existing Agent team and history
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesTeam" }
@@ -2200,7 +2200,7 @@ paths:
             schema: { $ref: "#/components/schemas/SalesAgentInput" }
       responses:
         "201":
-          description: Agent added within the authorized team and assigned a share
+          description: Super Admin assigns an existing signed-in user to a team as Agent; Team Heads invite new Agents through the separate invitation operation
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesAgent" }
@@ -2360,7 +2360,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Own commission summary and paged, filtered ledger entries
+          description: Own commission summary and paged, filtered ledger entries for the selected team membership
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesCommissionSummary" }
@@ -2377,7 +2377,7 @@ paths:
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Paged withdrawal requests; Team Heads may filter within their team
+          description: Paged withdrawal requests for one membership team; Team Heads may filter within their scoped team
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesWithdrawalPage" }

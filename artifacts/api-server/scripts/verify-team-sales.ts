@@ -94,6 +94,9 @@ try {
     name: "No MFA", teamHeadId: person("agent").id, commissionRateBps: 500,
     reason: "This should be blocked without second factor",
   }, 403, "no-mfa");
+  await json("/v1/sales/teams/00000000-0000-4000-8000-000000000000/agents", "POST", {
+    userId: person("agent").id, shareBps: 1000, reason: "This should be blocked without second factor",
+  }, 403, "no-mfa");
   await json("/v1/sales/teams", "POST", {
     name: "Non-Agent promotion", teamHeadId: person("finance").id, commissionRateBps: 300,
     reason: "Only an active Agent can be promoted",
@@ -214,6 +217,7 @@ try {
   const promotedTeamCommission = await json(`/v1/sales/commission?teamId=${promotionTeam.id}`, "GET", undefined, 200, "agent");
   assert.equal(agentTeamCommission.earnedPaise, 2000);
   assert.equal(promotedTeamCommission.earnedPaise, 0);
+  assert.equal((await json(`/v1/sales/withdrawals?teamId=${promotionTeam.id}`, "GET", undefined, 200, "agent")).total, 0);
   const testCommissions = await db.select().from(salesCommissionLedger).where(eq(salesCommissionLedger.orderId, testOrderId));
   assert.equal(testCommissions.length, 0);
   const refundId = `rfnd_${randomUUID().replaceAll("-", "")}`;
@@ -308,6 +312,9 @@ try {
   assert.equal(finalCommission.paidPaise, 10000);
   assert.equal(finalCommission.availablePaise, 4000);
   assert(finalCommission.entries.some((entry: any) => entry.kind === "withdrawn" && entry.amountPaise === -10000));
+  const retainedWithdrawal = await json(`/v1/sales/withdrawals?teamId=${team.id}`, "GET", undefined, 200, "agent");
+  assert(retainedWithdrawal.items.some((item: any) => item.teamId === team.id && item.amountPaise === 10000));
+  assert.equal((await json(`/v1/sales/withdrawals?teamId=${promotionTeam.id}`, "GET", undefined, 200, "agent")).total, 0);
   const withdrawalCsv = await call(`/v1/sales/withdrawals.csv?teamId=${team.id}`, "GET", undefined, "head");
   assert.equal(withdrawalCsv.status, 200);
   assert.match(await withdrawalCsv.text(), /Payout reference/);

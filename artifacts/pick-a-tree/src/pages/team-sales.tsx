@@ -124,7 +124,7 @@ function SuperAdminControls({ onSaved, activeAgentIds, teamHeadIds, allowBootstr
   const submitTeam = teamForm.handleSubmit((values) => createTeam.mutate({
     data: { name: values.name.trim(), teamHeadId: values.teamHeadId, commissionRateBps: Math.round(values.ratePercent * 100), reason: values.reason.trim() },
   }, {
-    onSuccess: () => { toast({ title: "Team Head created" }); teamForm.reset(); onSaved(); },
+    onSuccess: () => { toast({ title: allowBootstrapHead ? "First Team Head created" : "Agent promoted to Team Head" }); teamForm.reset(); onSaved(); },
     onError: (error) => toast({ title: "Could not create Team Head", description: errorMessage(error), variant: "destructive" }),
   }));
   const submitSettings = settingsForm.handleSubmit((values) => updateSettings.mutate({
@@ -234,6 +234,8 @@ function TeamCard({ team, onSaved, canManageTeamSettings, canManageAgents, canAd
       <p className="text-xs text-muted-foreground sm:col-span-2">Only Super Admins can promote signed-in users. Team Heads can invite new Agents to their own team.</p>
       <button type="submit" disabled={addAgent.isPending || people.isLoading || team.status !== "active" || eligibleAgents.length === 0} className={`${secondary} sm:col-span-2`} data-testid={`button-add-agent-${team.id}`}>
         {addAgent.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Add Agent</button>
+      {people.isError && <p className="text-sm text-destructive sm:col-span-2">{errorMessage(people.error)}</p>}
+      {!people.isLoading && !people.isError && eligibleAgents.length === 0 && <p className="text-xs text-muted-foreground sm:col-span-2">No unassigned signed-in users match this search.</p>}
     </form></Form>}
     {canManageTeamSettings && <Form {...teamForm}><form onSubmit={submitTeam} className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
       <FormField label="Commission pool (%)"><Input type="number" min="0" max="100" step="0.01" {...teamForm.register("ratePercent", { valueAsNumber: true, min: 0, max: 100 })} data-testid={`input-team-rate-${team.id}`} /></FormField>
@@ -681,6 +683,7 @@ export default function TeamSalesPage() {
     void qc.invalidateQueries({ queryKey: getListSalesBookingIntentsQueryKey() });
     void qc.invalidateQueries({ queryKey: getListSalesTeamCommissionsQueryKey() });
     void qc.invalidateQueries({ queryKey: getListAccessUsersQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListSalesHistoryAgentsQueryKey() });
   };
   if (invitationToken) {
     return <AppShell nav={NAV} zone="Sales">
@@ -704,7 +707,7 @@ export default function TeamSalesPage() {
   if (dashboard.isLoading) return <AppShell nav={NAV} zone="Sales"><Skeleton className="h-64 rounded-2xl" /></AppShell>;
   if (dashboard.isError || !dashboard.data) return <AppShell nav={NAV} zone="Sales"><ErrorState message={errorMessage(dashboardError)} onRetry={() => dashboard.refetch()} /></AppShell>;
   if (dashboard.data.role === "none") return <AppShell nav={NAV} zone="Sales">
-    <EmptyState icon={<Users className="h-6 w-6" />} title="Sales access is required." body="A Super Admin must create a Team Head account or a Team Head must add you to a team.">
+    <EmptyState icon={<Users className="h-6 w-6" />} title="Sales access is required." body="Ask a Super Admin to promote your account to Agent, or a Team Head to send you an invitation.">
       <Link href="/portal" className={primary}>Return to account</Link>
     </EmptyState>
   </AppShell>;

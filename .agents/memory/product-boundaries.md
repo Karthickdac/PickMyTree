@@ -116,3 +116,9 @@ For Pick My Tree branding, use the supplied horizontal logo image as-is and enla
 **Why:** The user explicitly asked to use the supplied image and clarified that they want the logo larger, not an additional tagline.
 
 **How to apply:** Keep the shared logo component image-only. Adjust its responsive image size while preserving the embedded tagline.
+
+When an Agent is promoted to Team Head, keep both memberships and preserve the Agent's existing history.
+
+**Why:** The user explicitly chose to keep both memberships during promotion.
+
+**How to apply:** Scope Team Head controls to the new team. Keep Agent bookings, commissions and withdrawal history tied to the original team.
