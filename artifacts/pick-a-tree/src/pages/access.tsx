@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, History, KeyRound, LayoutGrid, Loader2, Lock, Plus, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, History, KeyRound, LayoutGrid, Loader2, Lock, Plus, Search, ShieldCheck, Users, X } from 'lucide-react';
 import {
-  getGetMeQueryKey, getListAccessAuditQueryKey, getListAccessUsersQueryKey, useChangeAccessGrant, useGetMe, useListAccessAudit, useListAccessUsers,
+  getGetMeQueryKey, getListAccessAuditQueryKey, getListAccessReviewQueryKey, getListAccessUsersQueryKey, useChangeAccessGrant, useGetMe, useListAccessAudit, useListAccessReview, useListAccessUsers, useReviewAccessGrant,
   AccessGrantActionRole, type AccessGrantActionRole as Role, type AccessUser,
 } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
@@ -143,6 +143,74 @@ function AuditPanel() {
   );
 }
 
+function AccessReviewPanel() {
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<{ grantId: string; displayName: string; role: string; scope: string; decision: 'keep' | 'revoke' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const params = { page };
+  const { data, isLoading, isError, error, refetch } = useListAccessReview(params, { query: { queryKey: getListAccessReviewQueryKey(params) } });
+  const review = useReviewAccessGrant();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const submit = () => {
+    if (!selected) return;
+    setErr(null);
+    review.mutate({ data: { grantId: selected.grantId, decision: selected.decision, reason: reason.trim() } }, {
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: getListAccessReviewQueryKey() });
+        qc.invalidateQueries({ queryKey: getListAccessUsersQueryKey() });
+        qc.invalidateQueries({ queryKey: getListAccessAuditQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetMeQueryKey() });
+        toast({ title: selected.decision === 'keep' ? 'Access review recorded' : 'Access revoked' });
+        setSelected(null); setReason('');
+      },
+      onError: (e) => {
+        const s = errorStatus(e);
+        setErr(s === 401 || s === 403 ? `${errorMessage(e)} Verify a recent second factor as Super Admin before reviewing access.` : errorMessage(e));
+      },
+    });
+  };
+  return (
+    <section>
+      <div className="mb-4 flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-leaf" /><h2 className="font-display text-2xl text-emerald">Access review</h2></div>
+      <p className="mb-4 max-w-2xl text-sm text-muted-foreground">Review active staff grants. Keep records why access remains needed, or revoke it immediately. Every decision requires recent Super Admin verification.</p>
+      {isError ? (errorStatus(error) === 403 ? <EmptyState icon={<Lock className="h-6 w-6" />} title="Review access after verification." body="Only a Super Admin with a recent second factor can review active grants."><a className="rounded-full bg-emerald px-4 py-2 text-sm font-semibold text-ivory" href="/api/auth/step-up">Verify second factor</a></EmptyState> : <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />)
+        : isLoading ? <Skeleton className="h-64 rounded-2xl" /> : data && data.items.length > 0 ? (
+          <>
+            <div className="space-y-2">{data.items.map((item) => (
+              <article key={item.grantId} className="rounded-2xl border border-border bg-card p-4" data-testid={`card-access-review-${item.grantId}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-emerald">{item.displayName} <span className="ml-1 text-xs text-muted-foreground">{humanize(item.role)} · {item.scope === '*' ? 'all farms' : item.scope.slice(0, 8)}</span></p>
+                    <p className="mt-1 text-xs text-muted-foreground">Granted {formatDate(item.grantedAt)} · {item.grantReason}</p>
+                    {item.reviewedAt && <p className="mt-2 flex items-center gap-1 text-xs text-leaf"><Check className="h-3 w-3" />Last {item.decision === 'keep' ? 'kept' : 'reviewed'} by {item.reviewerName ?? 'Super Admin'} · {formatDate(item.reviewedAt)}{item.reviewReason && ` · ${item.reviewReason}`}</p>}
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button type="button" onClick={() => { setReason(''); setSelected({ grantId: item.grantId, displayName: item.displayName, role: item.role, scope: item.scope, decision: 'keep' }); }} className="rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald hover:bg-emerald hover:text-ivory" data-testid={`button-review-keep-${item.grantId}`}>Keep access</button>
+                    <button type="button" onClick={() => { setReason(''); setSelected({ grantId: item.grantId, displayName: item.displayName, role: item.role, scope: item.scope, decision: 'revoke' }); }} className="rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive hover:text-white" data-testid={`button-review-revoke-${item.grantId}`}>Revoke</button>
+                  </div>
+                </div>
+              </article>
+            ))}</div>
+            <Pager page={page} total={data.total} pageSize={data.pageSize} onPage={setPage} label="active grants" />
+          </>
+        ) : <EmptyState icon={<ShieldCheck className="h-6 w-6" />} title="No active staff grants." body="New staff access will appear here for review." />}
+      <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !review.isPending) { setSelected(null); setReason(''); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle className="font-display text-2xl font-normal text-emerald">{selected?.decision === 'revoke' ? 'Revoke staff access?' : 'Keep staff access?'}</DialogTitle>
+            <DialogDescription>{selected?.displayName} · {selected && humanize(selected.role)} · {selected?.scope === '*' ? 'all farms' : selected?.scope.slice(0, 8)}</DialogDescription></DialogHeader>
+          {selected?.decision === 'revoke' && <p className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive">This removes the grant immediately and may stop the person from using staff tools.</p>}
+          <div className="space-y-1.5"><Label htmlFor="access-review-reason">Review reason</Label><Textarea id="access-review-reason" rows={3} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="At least 10 characters" /></div>
+          {err && <p className="flex gap-2 text-sm text-destructive"><AlertTriangle className="h-4 w-4 shrink-0" />{err}</p>}
+          <button type="button" disabled={!selected || reason.trim().length < 10 || review.isPending} onClick={submit} className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-ivory disabled:opacity-50 ${selected?.decision === 'revoke' ? 'bg-destructive' : 'bg-emerald'}`}>
+            {review.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{selected?.decision === 'revoke' ? 'Revoke and record' : 'Keep and record'}</button>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
 export default function AccessPage() {
   useSeo('Access management', 'Staff roles, grants and permission audit.');
   const { data: me } = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
@@ -151,6 +219,7 @@ export default function AccessPage() {
       <AppHeading eyebrow="Governance" title="Staff access" />
       <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">People appear after their first mobile sign-in. Staff changes need a Super Admin with a recent second factor and a written reason. You cannot change your own permissions. <a className="underline" href="/api/auth/step-up">Verify second factor</a></p>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><UsersPanel meId={me?.id} /><AuditPanel /></div>
+      {me?.roles.includes('super-administrator') && <div className="mt-10"><AccessReviewPanel /></div>}
     </AppShell>
   );
 }

@@ -195,8 +195,14 @@ try {
   await json(`/v1/sales/teams/${team.id}`, "PATCH", {
     commissionRateBps: 900, status: "active", reason: "Future bookings use a new pool rate",
   }, 200, "admin");
-  const bookingRows = await json("/v1/sales/bookings", "GET", undefined, 200, "agent");
+  const bookingPage = await json("/v1/sales/bookings", "GET", undefined, 200, "agent");
+  assert.equal(bookingPage.total, 2); assert.equal(bookingPage.page, 1); assert.equal(bookingPage.pageSize, 25);
+  const bookingRows = bookingPage.items;
   assert.equal(bookingRows.length, 2);
+  const today = new Date().toISOString().slice(0, 10);
+  const historyPage = await json(`/v1/sales/bookings?page=2&pageSize=1&from=${today}&to=${today}`, "GET", undefined, 200, "agent");
+  assert.equal(historyPage.total, 2); assert.equal(historyPage.page, 2); assert.equal(historyPage.items.length, 1);
+  assert.equal(historyPage.items[0].orderId, bookingRows[1].orderId);
   const liveBooking = bookingRows.find((booking: any) => booking.orderId === orderId);
   const testBooking = bookingRows.find((booking: any) => booking.orderId === testOrderId);
   assert.equal(liveBooking.totalPaise, 100000);
@@ -205,11 +211,11 @@ try {
   assert.equal(liveBooking.agentPaise, 2000);
   assert.equal(liveBooking.teamHeadPaise, null);
   assert.equal(testBooking.poolPaise, 0);
-  const headBookings = await json("/v1/sales/bookings", "GET", undefined, 200, "head");
+  const headBookings = (await json("/v1/sales/bookings", "GET", undefined, 200, "head")).items;
   assert.equal(headBookings.length, 2);
   assert.equal(headBookings.find((booking: any) => booking.orderId === orderId).teamHeadPaise, 3000);
   const otherTeamBookings = await json("/v1/sales/bookings", "GET", undefined, 200, "other");
-  assert.equal(otherTeamBookings.length, 0);
+  assert.equal(otherTeamBookings.total, 0); assert.equal(otherTeamBookings.items.length, 0);
   const headBalances = await json("/v1/sales/team-commissions", "GET", undefined, 200, "head");
   assert.equal(headBalances.length, 2);
   assert(headBalances.every((member: any) => member.teamId === team.id));
@@ -254,7 +260,7 @@ try {
   const replayedRequest = await json("/v1/sales/withdrawals", "POST", winningBody, 201, "agent");
   assert.equal(replayedRequest.id, request.id);
   const financeList = await json("/v1/administration/sales-withdrawals", "GET", undefined, 200, "finance");
-  assert(financeList.some((item: any) => item.id === request.id));
+  assert(financeList.items.some((item: any) => item.id === request.id));
   await json(`/v1/administration/sales-withdrawals/${request.id}/decision`, "POST", {
     action: "approve", reason: "Approved after reviewing the request",
   }, 200, "finance");
@@ -274,7 +280,7 @@ try {
   await json(`/v1/sales/agents/${agent.id}`, "PATCH", {
     shareBps: 2500, status: "suspended", reason: "Deactivate Agent after the team review",
   }, 200, "head");
-  const retainedBookings = await json("/v1/sales/bookings", "GET", undefined, 200, "agent");
+  const retainedBookings = (await json("/v1/sales/bookings", "GET", undefined, 200, "agent")).items;
   assert.equal(retainedBookings.length, 2);
   const retainedBalance = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
   assert.equal(retainedBalance.paidPaise, 10000);

@@ -238,12 +238,26 @@ try {
   await request("/v1/administration/grants", "POST", { ...grant, scope: randomUUID() }, 400, "owner");
   await request("/v1/administration/grants", "POST", grant, 200, "owner");
   await request("/v1/administration/grants", "POST", grant, 200, "owner");
-  assert.equal((await request("/v1/administration/audit", "GET", undefined, 200, "owner")).total, 1);
+  await request("/v1/administration/access-review", "GET", undefined, 403, "admin");
+  await request("/v1/administration/access-review", "GET", undefined, 403, "no-mfa");
+  const [reviewGrant] = await db.select().from(roleGrants).where(and(
+    eq(roleGrants.userId, person("other").id), eq(roleGrants.role, "support"),
+  ));
+  const reviewPage = await request("/v1/administration/access-review", "GET", undefined, 200, "owner");
+  const reviewEntry = reviewPage.items.find((item: any) => item.grantId === reviewGrant!.id);
+  assert.equal(reviewEntry.displayName, "other"); assert.equal(reviewEntry.decision, null);
+  await request("/v1/administration/access-review", "POST", {
+    grantId: reviewGrant!.id, decision: "keep", reason: "Support queue duties remain assigned",
+  }, 200, "owner");
+  const kept = await request("/v1/administration/access-review", "GET", undefined, 200, "owner");
+  assert.equal(kept.items.find((item: any) => item.grantId === reviewGrant!.id).decision, "keep");
   await request("/v1/support/cases?view=queue", "GET", undefined, 200, "other");
-  await request("/v1/administration/grants", "POST", { ...grant, action: "revoke" }, 200, "owner");
+  await request("/v1/administration/access-review", "POST", {
+    grantId: reviewGrant!.id, decision: "revoke", reason: "Support queue duties ended",
+  }, 200, "owner");
   await request("/v1/support/cases?view=queue", "GET", undefined, 403, "other");
-  assert.equal((await request("/v1/administration/audit", "GET", undefined, 200, "owner")).total, 2);
-  console.log("PASS Super Admin-only grants, real MFA enforcement, self-change denial, grant idempotency, immediate revocation and access audit");
+  assert.equal((await request("/v1/administration/audit", "GET", undefined, 200, "owner")).total, 4);
+  console.log("PASS Super Admin-only grants, recent-MFA access reviews, keep/revoke decisions, immediate revocation and access audit");
   const farmId = randomUUID(), treeId = randomUUID(), offerId = randomUUID(), orderId = randomUUID();
   const today = new Date().toISOString().slice(0, 10), tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   await db.insert(workflowRecords).values([

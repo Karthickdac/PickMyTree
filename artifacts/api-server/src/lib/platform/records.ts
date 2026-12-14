@@ -1,6 +1,7 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { db, workflowRecords, auditEvents, platformUsers, roleGrants, type WorkflowRecord } from "@workspace/db";
 import { type Actor, can, isAdmin, PlatformError, requireMfa } from "./access";
+import { businessDay } from "./adoption-eligibility";
 import { type ModuleDefinition } from "./modules";
 
 export function validateData(m: ModuleDefinition, raw: Record<string, unknown>): Record<string, unknown> {
@@ -45,6 +46,14 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
   }
   if (m.key === "recommendations" && Number(data.quantityUnits) <= 0) {
     throw new PlatformError(400, "Recommended quantity must be greater than zero.");
+  }
+  if (m.key === "recommendations" && Number(data.pricePaise) > 0) {
+    if (!data.validUntil || String(data.validUntil) <= businessDay()) {
+      throw new PlatformError(400, "A paid care offer needs a future expiry date.");
+    }
+    if (typeof data.customerTerms !== "string" || data.customerTerms.trim().length < 30) {
+      throw new PlatformError(400, "A paid care offer needs clear customer-facing service terms.");
+    }
   }
   return data;
 }

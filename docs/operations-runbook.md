@@ -89,6 +89,11 @@ another primary SMS login. `/api/auth/step-up` initiates the second-factor
 challenge. Auth0 tenant enrollment/enforcement must actually support it.
 Grant changes also require a global Super Admin, a written reason and a
 different target user. The configured owner's bootstrap grant is protected.
+At `/manage/access`, a Super Admin with recent MFA can manually review each
+active grant, record why it should remain, or revoke it immediately. Both
+decisions enter the permission audit. No recurring review interval is configured;
+set the organization’s review schedule and emergency break-glass policy before
+relying on this as a complete access-governance program.
 
 ## Harvest lot ledger
 

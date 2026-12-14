@@ -523,6 +523,74 @@ export interface AccessAuditPage {
   pageSize: number;
 }
 
+/**
+ * @nullable
+ */
+export type AccessReviewItemDecision = typeof AccessReviewItemDecision[keyof typeof AccessReviewItemDecision] | null;
+
+
+export const AccessReviewItemDecision = {
+  keep: 'keep',
+  revoke: 'revoke',
+} as const;
+
+export interface AccessReviewItem {
+  grantId: string;
+  userId: string;
+  displayName: string;
+  role: string;
+  scope: string;
+  grantedAt: string;
+  grantReason: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  reviewerName: string | null;
+  /** @nullable */
+  decision: AccessReviewItemDecision;
+  /** @nullable */
+  reviewReason: string | null;
+}
+
+export interface AccessReviewPage {
+  items: AccessReviewItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ReviewAccessGrantInputDecision = typeof ReviewAccessGrantInputDecision[keyof typeof ReviewAccessGrantInputDecision];
+
+
+export const ReviewAccessGrantInputDecision = {
+  keep: 'keep',
+  revoke: 'revoke',
+} as const;
+
+export interface ReviewAccessGrantInput {
+  grantId: string;
+  decision: ReviewAccessGrantInputDecision;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  reason: string;
+}
+
+export type ReviewAccessGrantResponseDecision = typeof ReviewAccessGrantResponseDecision[keyof typeof ReviewAccessGrantResponseDecision];
+
+
+export const ReviewAccessGrantResponseDecision = {
+  keep: 'keep',
+  revoke: 'revoke',
+} as const;
+
+export interface ReviewAccessGrantResponse {
+  grantId: string;
+  decision: ReviewAccessGrantResponseDecision;
+  message: string;
+}
+
 export type FarmEditorInputStatus = typeof FarmEditorInputStatus[keyof typeof FarmEditorInputStatus];
 
 
@@ -685,6 +753,121 @@ export interface Error {
 export interface Confirmation {
   id: string;
   message: string;
+}
+
+export interface CareOfferEventInput {
+  requestId: string;
+  /** @minimum 1 */
+  recommendationVersion: number;
+}
+
+export type CareCheckoutInput = CareOfferEventInput & {
+  idempotencyKey: string;
+  explicitConsent: true;
+};
+
+export interface VerifyCarePaymentInput {
+  /** @pattern ^order_[A-Za-z0-9]+$ */
+  providerOrderId: string;
+  /** @pattern ^pay_[A-Za-z0-9]+$ */
+  paymentId: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  signature: string;
+}
+
+export interface CareOffer {
+  recommendationId: string;
+  version: number;
+  adoptionOrderId: string;
+  treeId: string;
+  treeTitle: string;
+  purpose: string;
+  product: string;
+  dose: string;
+  quantity: string;
+  quantityUnits: number;
+  unit: string;
+  method: string;
+  timing: string;
+  safety: string;
+  customerTerms: string;
+  /** @minimum 1 */
+  pricePaise: number;
+  validUntil: string;
+}
+
+export type CareOrderState = typeof CareOrderState[keyof typeof CareOrderState];
+
+
+export const CareOrderState = {
+  'creating-payment': 'creating-payment',
+  'payment-pending': 'payment-pending',
+  'payment-review': 'payment-review',
+  'application-pending': 'application-pending',
+  'in-progress': 'in-progress',
+  'evidence-submitted': 'evidence-submitted',
+  verified: 'verified',
+  paused: 'paused',
+} as const;
+
+export type CareOrderMode = typeof CareOrderMode[keyof typeof CareOrderMode];
+
+
+export const CareOrderMode = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+export type CareOrderCurrency = typeof CareOrderCurrency[keyof typeof CareOrderCurrency];
+
+
+export const CareOrderCurrency = {
+  INR: 'INR',
+} as const;
+
+export type CareOrderTerms = { [key: string]: unknown };
+
+export interface CareOrder {
+  id: string;
+  recommendationId: string;
+  recommendationVersion: number;
+  adoptionOrderId: string;
+  state: CareOrderState;
+  mode: CareOrderMode;
+  amountPaise: number;
+  currency: CareOrderCurrency;
+  treeTitle: string;
+  terms: CareOrderTerms;
+  expiresAt: string;
+  /** @nullable */
+  paidAt?: string | null;
+  /** @nullable */
+  taskStatus: string | null;
+  /** @nullable */
+  verifiedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CareDashboard {
+  offers: CareOffer[];
+  orders: CareOrder[];
+}
+
+export type CareCheckoutResponseCurrency = typeof CareCheckoutResponseCurrency[keyof typeof CareCheckoutResponseCurrency];
+
+
+export const CareCheckoutResponseCurrency = {
+  INR: 'INR',
+} as const;
+
+export interface CareCheckoutResponse {
+  order: CareOrder;
+  keyId: string;
+  providerOrderId: string;
+  amount: number;
+  currency: CareCheckoutResponseCurrency;
+  name: string;
+  contact: string;
 }
 
 export interface Farm {
@@ -3756,6 +3939,13 @@ page?: number;
  * @maxLength 120
  */
 search?: string;
+};
+
+export type ListAccessReviewParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
 };
 
 export type ListSalesBookingIntentsParams = {

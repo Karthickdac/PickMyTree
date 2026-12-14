@@ -2,3 +2,4 @@
 - [App Storage compatibility](app-storage-compatibility.md) — validate SDK upgrades against Replit sidecar uploads, not just TypeScript or bucket provisioning.
 - [Auth0 verification](auth0-verification.md) — authorization checks must preserve cookies and inspect sanitized callback errors, not just the final sign-in page.
 - [Approval chronology](approval-chronology.md) — transaction start times can misorder serialized approvals and revocations; use a monotonic append sequence.
+- [Optional care checkout](optional-care-checkout.md) — Nourish payments must use a separate customer checkout, not the adoption fee.

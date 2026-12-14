@@ -866,6 +866,90 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Dashboard" }
+  /v1/me/care:
+    get:
+      operationId: getMyCare
+      responses:
+        "200":
+          description: Current paid-care offers for active adoptions and the customer's own care orders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareDashboard" }
+  /v1/me/care-offers/{recommendationId}/view:
+    post:
+      operationId: recordCareOfferView
+      parameters:
+        - { in: path, name: recommendationId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CareOfferEventInput" }
+      responses:
+        "200":
+          description: Idempotently records the current offer version viewed by its adopter
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Confirmation" }
+  /v1/me/care-offers/{recommendationId}/decline:
+    post:
+      operationId: declineCareOffer
+      parameters:
+        - { in: path, name: recommendationId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CareOfferEventInput" }
+      responses:
+        "200":
+          description: Idempotently records a decline for the current recommendation version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Confirmation" }
+  /v1/me/care-offers/{recommendationId}/checkout:
+    post:
+      operationId: startCareCheckout
+      parameters:
+        - { in: path, name: recommendationId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CareCheckoutInput" }
+      responses:
+        "200":
+          description: Separately priced and consented care checkout; no care is applied before payment verification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareCheckoutResponse" }
+  /v1/me/care-orders/{orderId}:
+    get:
+      operationId: getMyCareOrder
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Status of the customer's own separate care order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareOrder" }
+  /v1/me/care-orders/{orderId}/verify:
+    post:
+      operationId: verifyCarePayment
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifyCarePaymentInput" }
+      responses:
+        "200":
+          description: Provider-verified payment status and care application queue status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareOrder" }
   /v1/me/adoptions/{id}/passport:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
@@ -2022,6 +2106,30 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AccessUserPage" }
+  /v1/administration/access-review:
+    get:
+      operationId: listAccessReview
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Current staff grants with their most recent review; Super Admin with recent MFA
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessReviewPage" }
+    post:
+      operationId: reviewAccessGrant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewAccessGrantInput" }
+      responses:
+        "200":
+          description: Audited keep or revoke decision for one active grant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewAccessGrantResponse" }
   /v1/sales/dashboard:
     get:
       operationId: getSalesDashboard
@@ -2617,6 +2725,43 @@ components:
         total: { type: integer }
         page: { type: integer }
         pageSize: { type: integer }
+    AccessReviewItem:
+      type: object
+      required: [grantId, userId, displayName, role, scope, grantedAt, grantReason, reviewedAt, reviewerName, decision, reviewReason]
+      properties:
+        grantId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        role: { type: string }
+        scope: { type: string }
+        grantedAt: { type: string }
+        grantReason: { type: string }
+        reviewedAt: { type: ["string", "null"] }
+        reviewerName: { type: ["string", "null"] }
+        decision: { type: ["string", "null"], enum: [keep, revoke, null] }
+        reviewReason: { type: ["string", "null"] }
+    AccessReviewPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AccessReviewItem" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    ReviewAccessGrantInput:
+      type: object
+      required: [grantId, decision, reason]
+      properties:
+        grantId: { type: string, format: uuid }
+        decision: { type: string, enum: [keep, revoke] }
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+    ReviewAccessGrantResponse:
+      type: object
+      required: [grantId, decision, message]
+      properties:
+        grantId: { type: string, format: uuid }
+        decision: { type: string, enum: [keep, revoke] }
+        message: { type: string }
     CatalogueImage:
       type: object
       required: [id, url, name, isIllustrative]
@@ -2724,6 +2869,84 @@ components:
       properties:
         id: { type: string }
         message: { type: string }
+    CareOfferEventInput:
+      type: object
+      required: [requestId, recommendationVersion]
+      properties:
+        requestId: { type: string, format: uuid }
+        recommendationVersion: { type: integer, minimum: 1 }
+    CareCheckoutInput:
+      allOf:
+        - { $ref: "#/components/schemas/CareOfferEventInput" }
+        - type: object
+          required: [idempotencyKey, explicitConsent]
+          properties:
+            idempotencyKey: { type: string, format: uuid }
+            explicitConsent: { type: boolean, enum: [true] }
+    VerifyCarePaymentInput:
+      type: object
+      required: [providerOrderId, paymentId, signature]
+      properties:
+        providerOrderId: { type: string, pattern: "^order_[A-Za-z0-9]+$" }
+        paymentId: { type: string, pattern: "^pay_[A-Za-z0-9]+$" }
+        signature: { type: string, pattern: "^[a-f0-9]{64}$" }
+    CareOffer:
+      type: object
+      required: [recommendationId, version, adoptionOrderId, treeId, treeTitle, purpose, product, dose, quantity, quantityUnits, unit, method, timing, safety, customerTerms, pricePaise, validUntil]
+      properties:
+        recommendationId: { type: string, format: uuid }
+        version: { type: integer }
+        adoptionOrderId: { type: string, format: uuid }
+        treeId: { type: string, format: uuid }
+        treeTitle: { type: string }
+        purpose: { type: string }
+        product: { type: string }
+        dose: { type: string }
+        quantity: { type: string }
+        quantityUnits: { type: integer }
+        unit: { type: string }
+        method: { type: string }
+        timing: { type: string }
+        safety: { type: string }
+        customerTerms: { type: string }
+        pricePaise: { type: integer, minimum: 1 }
+        validUntil: { type: string, format: date }
+    CareOrder:
+      type: object
+      required: [id, recommendationId, recommendationVersion, adoptionOrderId, state, mode, amountPaise, currency, treeTitle, terms, expiresAt, taskStatus, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        recommendationId: { type: string, format: uuid }
+        recommendationVersion: { type: integer }
+        adoptionOrderId: { type: string, format: uuid }
+        state: { type: string, enum: [creating-payment, payment-pending, payment-review, application-pending, in-progress, evidence-submitted, verified, paused] }
+        mode: { type: string, enum: [test, live] }
+        amountPaise: { type: integer }
+        currency: { type: string, enum: [INR] }
+        treeTitle: { type: string }
+        terms: { type: object, additionalProperties: true }
+        expiresAt: { type: string, format: date-time }
+        paidAt: { type: ["string", "null"], format: date-time }
+        taskStatus: { type: ["string", "null"] }
+        verifiedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    CareDashboard:
+      type: object
+      required: [offers, orders]
+      properties:
+        offers: { type: array, items: { $ref: "#/components/schemas/CareOffer" } }
+        orders: { type: array, items: { $ref: "#/components/schemas/CareOrder" } }
+    CareCheckoutResponse:
+      type: object
+      required: [order, keyId, providerOrderId, amount, currency, name, contact]
+      properties:
+        order: { $ref: "#/components/schemas/CareOrder" }
+        keyId: { type: string }
+        providerOrderId: { type: string }
+        amount: { type: integer }
+        currency: { type: string, enum: [INR] }
+        name: { type: string }
+        contact: { type: string }
     Farm:
       type: object
       required: [id, name, district, description]

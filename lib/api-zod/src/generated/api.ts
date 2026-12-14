@@ -3678,6 +3678,184 @@ export const GetCustomerDashboardResponse = zod.object({
 })
 
 
+
+
+
+export const GetMyCareResponse = zod.object({
+  "offers": zod.array(zod.object({
+  "recommendationId": zod.string().uuid(),
+  "version": zod.number().int(),
+  "adoptionOrderId": zod.string().uuid(),
+  "treeId": zod.string().uuid(),
+  "treeTitle": zod.string(),
+  "purpose": zod.string(),
+  "product": zod.string(),
+  "dose": zod.string(),
+  "quantity": zod.string(),
+  "quantityUnits": zod.number().int(),
+  "unit": zod.string(),
+  "method": zod.string(),
+  "timing": zod.string(),
+  "safety": zod.string(),
+  "customerTerms": zod.string(),
+  "pricePaise": zod.number().int().min(1),
+  "validUntil": zod.coerce.date()
+})),
+  "orders": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "recommendationId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int(),
+  "adoptionOrderId": zod.string().uuid(),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "mode": zod.enum(['test', 'live']),
+  "amountPaise": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "treeTitle": zod.string(),
+  "terms": zod.record(zod.string(), zod.unknown()),
+  "expiresAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullish(),
+  "taskStatus": zod.string().nullable(),
+  "verifiedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const RecordCareOfferViewParams = zod.object({
+  "recommendationId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const RecordCareOfferViewBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int().min(1)
+})
+
+export const RecordCareOfferViewResponse = zod.object({
+  "id": zod.string(),
+  "message": zod.string()
+})
+
+
+export const DeclineCareOfferParams = zod.object({
+  "recommendationId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const DeclineCareOfferBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int().min(1)
+})
+
+export const DeclineCareOfferResponse = zod.object({
+  "id": zod.string(),
+  "message": zod.string()
+})
+
+
+export const StartCareCheckoutParams = zod.object({
+  "recommendationId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const StartCareCheckoutBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int().min(1)
+}).and(zod.object({
+  "idempotencyKey": zod.string().uuid(),
+  "explicitConsent": zod.literal(true)
+}))
+
+export const StartCareCheckoutResponse = zod.object({
+  "order": zod.object({
+  "id": zod.string().uuid(),
+  "recommendationId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int(),
+  "adoptionOrderId": zod.string().uuid(),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "mode": zod.enum(['test', 'live']),
+  "amountPaise": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "treeTitle": zod.string(),
+  "terms": zod.record(zod.string(), zod.unknown()),
+  "expiresAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullish(),
+  "taskStatus": zod.string().nullable(),
+  "verifiedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}),
+  "keyId": zod.string(),
+  "providerOrderId": zod.string(),
+  "amount": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "name": zod.string(),
+  "contact": zod.string()
+})
+
+
+export const GetMyCareOrderParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetMyCareOrderResponse = zod.object({
+  "id": zod.string().uuid(),
+  "recommendationId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int(),
+  "adoptionOrderId": zod.string().uuid(),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "mode": zod.enum(['test', 'live']),
+  "amountPaise": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "treeTitle": zod.string(),
+  "terms": zod.record(zod.string(), zod.unknown()),
+  "expiresAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullish(),
+  "taskStatus": zod.string().nullable(),
+  "verifiedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const VerifyCarePaymentParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const verifyCarePaymentBodyProviderOrderIdRegExp = new RegExp('^order_[A-Za-z0-9]+$');
+export const verifyCarePaymentBodyPaymentIdRegExp = new RegExp('^pay_[A-Za-z0-9]+$');
+export const verifyCarePaymentBodySignatureRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const VerifyCarePaymentBody = zod.object({
+  "providerOrderId": zod.string().regex(verifyCarePaymentBodyProviderOrderIdRegExp),
+  "paymentId": zod.string().regex(verifyCarePaymentBodyPaymentIdRegExp),
+  "signature": zod.string().regex(verifyCarePaymentBodySignatureRegExp)
+})
+
+export const VerifyCarePaymentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "recommendationId": zod.string().uuid(),
+  "recommendationVersion": zod.number().int(),
+  "adoptionOrderId": zod.string().uuid(),
+  "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
+  "mode": zod.enum(['test', 'live']),
+  "amountPaise": zod.number().int(),
+  "currency": zod.enum(['INR']),
+  "treeTitle": zod.string(),
+  "terms": zod.record(zod.string(), zod.unknown()),
+  "expiresAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullish(),
+  "taskStatus": zod.string().nullable(),
+  "verifiedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
 export const GetPrivatePassportParams = zod.object({
   "id": zod.coerce.string().uuid()
 })
@@ -7445,6 +7623,52 @@ export const ListAccessUsersResponse = zod.object({
   "page": zod.number().int(),
   "pageSize": zod.number().int(),
   "canManage": zod.boolean()
+})
+
+
+export const listAccessReviewQueryPageDefault = 1;
+
+
+
+export const ListAccessReviewQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listAccessReviewQueryPageDefault)
+})
+
+export const ListAccessReviewResponse = zod.object({
+  "items": zod.array(zod.object({
+  "grantId": zod.string().uuid(),
+  "userId": zod.string().uuid(),
+  "displayName": zod.string(),
+  "role": zod.string(),
+  "scope": zod.string(),
+  "grantedAt": zod.string(),
+  "grantReason": zod.string(),
+  "reviewedAt": zod.string().nullable(),
+  "reviewerName": zod.string().nullable(),
+  "decision": zod.union([zod.literal('keep'),zod.literal('revoke'),zod.literal(null)]).nullable(),
+  "reviewReason": zod.string().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
+export const reviewAccessGrantBodyReasonMin = 10;
+export const reviewAccessGrantBodyReasonMax = 2000;
+
+
+
+export const ReviewAccessGrantBody = zod.object({
+  "grantId": zod.string().uuid(),
+  "decision": zod.enum(['keep', 'revoke']),
+  "reason": zod.string().min(reviewAccessGrantBodyReasonMin).max(reviewAccessGrantBodyReasonMax)
+})
+
+export const ReviewAccessGrantResponse = zod.object({
+  "grantId": zod.string().uuid(),
+  "decision": zod.enum(['keep', 'revoke']),
+  "message": zod.string()
 })
 
 

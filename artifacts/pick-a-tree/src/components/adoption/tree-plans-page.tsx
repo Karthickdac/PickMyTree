@@ -90,7 +90,7 @@ export function TreeDetailPage() {
             {all.map(p => {
               const mine = forTree.includes(p);
               const buyable = mine && open && !!p.offer;
-              const cta = cn('flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-[transform,background-color] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', buyable ? 'bg-harvest text-ivory hover:bg-harvest/90' : 'border border-emerald bg-card text-emerald hover:bg-secondary');
+              const cta = cn('flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-semibold transition-[transform,background-color] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', buyable ? 'bg-emerald text-ivory hover:bg-emerald/90' : 'border border-emerald bg-card text-emerald hover:bg-secondary');
               const assigned = mine ? [{ id: tree.id, name: tree.name, treeCode: tree.treeCode }] : p.assignedTrees;
               const badge = <div className="rounded-xl bg-secondary/60 px-3 py-2 text-xs" data-testid={`text-assigned-${p.key}`}>
                 <span className="eyebrow text-[10px] text-muted-foreground">{mine ? 'For this tree' : assigned.length ? 'Assigned to' : 'Assignment'}</span>
@@ -98,10 +98,10 @@ export function TreeDetailPage() {
                   : <p className="mt-1 text-muted-foreground">No tree assigned yet</p>}
               </div>;
               const footer = mine
-                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Continue to checkout' : 'Explore this plan'}<ArrowRight className="h-4 w-4" /></Link>
+                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'View checkout details'}<ArrowRight className="h-4 w-4" /></Link>
                 : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}><span>Choose tree:</span> {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
                 : <Link href="/contact" className={cta} data-testid={`link-enquire-${p.key}`}>Ask about this plan</Link>;
-              return <TierSlot key={p.key}><PlanTier plan={p} badge={badge} footer={footer} /></TierSlot>;
+              return <TierSlot key={p.key}><PlanTier plan={p} badge={badge} footer={footer} featured={buyable} /></TierSlot>;
             })}
           </TierGrid>
           {plansQ.isError && <p className="mt-3 text-xs text-muted-foreground">Some plan details could not be loaded. <button type="button" onClick={() => plansQ.refetch()} className="font-semibold underline">Retry</button></p>}

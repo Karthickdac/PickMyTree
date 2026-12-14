@@ -71,13 +71,15 @@ export const modules: ModuleDefinition[] = [
     f("observations", "Observations and symptoms", "textarea"),
     f("qualification", "Assessor qualification / reference"), f("followUpDate", "Follow-up date", "date", false),
   ], review, [...admin, "agronomist"], [...admin, "agronomist"]),
-  definition("recommendations", "Care recommendations", "Expert drafts only. Customer-funded purchasing remains unavailable until explicit-consent commerce is connected.", expert, [
+  definition("recommendations", "Care recommendations", "Expert-reviewed care offers may be purchased only through a separate customer checkout with versioned consent.", expert, [
     f("farmId", "Farm record ID"), f("treeId", "Tree record ID"), f("assessmentId", "Approved assessment ID"),
     f("purpose", "Purpose", "textarea"), f("productId", "Approved product record ID"), f("approvedUseCode", "Approved-use code"),
     f("product", "Product / treatment"), f("dose", "Expert-approved dose and unit"),
     f("quantity", "Recommended quantity and unit"), f("quantityUnits", "Exact recommended quantity in smallest unit", "number"),
     f("unit", "Quantity unit", "select", true, ["g", "ml", "item"]), f("method", "Application method", "textarea"),
-    f("timing", "Timing"), f("pricePaise", "Optional itemized cost in paise", "number", false),
+    f("timing", "Timing"), f("pricePaise", "Total optional care fee in paise", "number", false),
+    f("validUntil", "Offer valid until", "date", false),
+    f("customerTerms", "Customer care terms and service details", "textarea", false),
     f("safety", "Safety precautions and statutory restrictions", "textarea"),
   ], review, [...admin, "agronomist"], [...admin, "agronomist"]),
   definition("products", "Product catalogue", "Approved product and safety records; no unsupported organic claims.", expert, [
