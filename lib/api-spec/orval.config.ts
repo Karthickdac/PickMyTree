@@ -60,6 +60,7 @@ export default defineConfig({
       override: {
         zod: {
           // Keep generated schemas aligned with the workspace's Zod 4 catalog.
+          version: 4,
           coerce: {
             query: ['boolean', 'number'],
             param: ['boolean', 'number'],

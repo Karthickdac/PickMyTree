@@ -4076,6 +4076,10 @@ export const ListSalesBookingsStatus = {
   'payment-review': 'payment-review',
 } as const;
 
+export type ExportSalesBookingsParams = {
+teamId?: string;
+};
+
 export type GetSalesCommissionParams = {
 /**
  * @minimum 1

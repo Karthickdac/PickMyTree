@@ -121,6 +121,7 @@ async function commissionTotals(userId: string, query: ReturnType<typeof GetSale
   const bounds = salesDateBounds(query.from, query.to);
   const filters = and(
     eq(salesCommissionLedger.userId, userId),
+    query.teamId ? eq(salesCommissionLedger.teamId, query.teamId) : undefined,
     query.status ? eq(salesCommissionLedger.kind, query.status) : undefined,
     bounds.start ? gte(salesCommissionLedger.createdAt, bounds.start) : undefined,
     bounds.end ? lt(salesCommissionLedger.createdAt, bounds.end) : undefined,
@@ -136,11 +137,17 @@ async function commissionTotals(userId: string, query: ReturnType<typeof GetSale
       earned: sql<number>`COALESCE(SUM(CASE WHEN ${salesCommissionLedger.kind} = 'earned' THEN ${salesCommissionLedger.amountPaise} ELSE 0 END), 0)::int`,
       pending: sql<number>`COALESCE(SUM(CASE WHEN ${salesCommissionLedger.availableAt} > now() THEN ${salesCommissionLedger.amountPaise} ELSE 0 END), 0)::int`,
       matured: sql<number>`COALESCE(SUM(CASE WHEN ${salesCommissionLedger.availableAt} <= now() THEN ${salesCommissionLedger.amountPaise} ELSE 0 END), 0)::int`,
-    }).from(salesCommissionLedger).where(eq(salesCommissionLedger.userId, userId)),
+    }).from(salesCommissionLedger).where(and(
+      eq(salesCommissionLedger.userId, userId),
+      query.teamId ? eq(salesCommissionLedger.teamId, query.teamId) : undefined,
+    )),
     db.select({
       reserved: sql<number>`COALESCE(SUM(CASE WHEN ${salesCommissionWithdrawals.status} IN ('requested','approved') THEN ${salesCommissionWithdrawals.amountPaise} ELSE 0 END), 0)::int`,
       paid: sql<number>`COALESCE(SUM(CASE WHEN ${salesCommissionWithdrawals.status} = 'paid' THEN ${salesCommissionWithdrawals.amountPaise} ELSE 0 END), 0)::int`,
-    }).from(salesCommissionWithdrawals).where(eq(salesCommissionWithdrawals.userId, userId)),
+    }).from(salesCommissionWithdrawals).where(and(
+      eq(salesCommissionWithdrawals.userId, userId),
+      query.teamId ? eq(salesCommissionWithdrawals.teamId, query.teamId) : undefined,
+    )),
   ]);
   const reservedPaise = Number(withdrawalTotals?.reserved ?? 0);
   const paidPaise = Number(withdrawalTotals?.paid ?? 0);
@@ -158,11 +165,33 @@ async function commissionTotals(userId: string, query: ReturnType<typeof GetSale
   };
 }
 
-async function memberTeam(user: ReturnType<typeof actor>) {
+async function activeAgentMembership(user: ReturnType<typeof actor>) {
+  const [membership] = await db.select().from(salesAgents)
+    .where(and(eq(salesAgents.userId, user.id), eq(salesAgents.status, "active")));
+  if (!membership) return null;
+  const [team] = await db.select().from(salesTeams).where(and(
+    eq(salesTeams.id, membership.teamId), eq(salesTeams.status, "active"),
+  ));
+  return team ? { team, agent: membership } : null;
+}
+
+async function memberTeam(user: ReturnType<typeof actor>, requestedTeamId?: string) {
+  if (requestedTeamId) {
+    const [team] = await db.select().from(salesTeams).where(eq(salesTeams.id, requestedTeamId));
+    if (!team) throw new PlatformError(404, "Sales team not found.");
+    if (isSuperAdmin(user) || can(user, ["team-head"], team.id)) {
+      return { team, agent: null as typeof salesAgents.$inferSelect | null };
+    }
+    const [membership] = await db.select().from(salesAgents).where(and(
+      eq(salesAgents.userId, user.id), eq(salesAgents.teamId, team.id),
+    ));
+    if (membership) return { team, agent: membership };
+    throw new PlatformError(403, "You do not have access to this sales team.");
+  }
   const [headTeam] = await db.select().from(salesTeams).where(eq(salesTeams.teamHeadId, user.id));
   if (headTeam && can(user, ["team-head"], headTeam.id)) return { team: headTeam, agent: null as typeof salesAgents.$inferSelect | null };
   const [membership] = await db.select().from(salesAgents).where(eq(salesAgents.userId, user.id));
-  if (membership && (membership.status === "suspended" || can(user, ["sales-agent"], membership.teamId))) {
+  if (membership) {
     const [team] = await db.select().from(salesTeams).where(eq(salesTeams.id, membership.teamId));
     if (team) return { team, agent: membership };
   }
@@ -176,26 +205,39 @@ router.get("/v1/sales/dashboard", identify, async (req, res): Promise<void> => {
     getVisibleTeams(user),
     db.select().from(salesCommissionSettings).where(eq(salesCommissionSettings.id, "default")),
   ]);
+  const agentMembership = await db.select().from(salesAgents).where(eq(salesAgents.userId, user.id)).then((rows) => rows[0] ?? null);
+  const [agentTeamRow] = agentMembership
+    ? await db.select().from(salesTeams).where(eq(salesTeams.id, agentMembership.teamId))
+    : [];
   const teamsDTO = await Promise.all(teams.map((team) => getTeamDTO(team, user)));
+  const roles: ("super-administrator" | "finance" | "team-head" | "sales-agent")[] = [];
+  if (isSuperAdmin(user)) roles.push("super-administrator");
+  if (isFinance(user)) roles.push("finance");
+  if (hasGrant(user, ["team-head"])) roles.push("team-head");
+  if (agentMembership) roles.push("sales-agent");
   const role = isSuperAdmin(user) ? "super-administrator"
     : isFinance(user) ? "finance"
     : hasGrant(user, ["team-head"]) ? "team-head"
-      : teams.length > 0 ? "sales-agent" : "none";
+      : agentMembership ? "sales-agent" : "none";
   res.json(GetSalesDashboardResponse.parse({
-    role, teams: teamsDTO, settings: settingsDTO(settingsRows[0]),
+    role, roles, teams: teamsDTO,
+    agentTeam: agentTeamRow ? await getTeamDTO(agentTeamRow, user) : null,
+    settings: settingsDTO(settingsRows[0]),
     canCreateTeam: isSuperAdmin(user), canManageSettings: isSuperAdmin(user),
-    canRequestWithdrawal: role === "team-head" || role === "sales-agent",
+    canRequestWithdrawal: roles.includes("team-head") || roles.includes("sales-agent"),
     canReviewWithdrawals: isSuperAdmin(user) || isFinance(user),
   }));
 });
 
 router.get("/v1/sales/history-agents", identify, async (req, res): Promise<void> => {
-  const user = actor(req);
+  const user = actor(req), teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
   let agentFilter: SQL | undefined;
   if (!isSuperAdmin(user) && !isFinance(user)) {
-    const teams = await getVisibleTeams(user);
+    const teams = teamId
+      ? [(await memberTeam(user, teamId)).team]
+      : await getVisibleTeams(user);
     if (!teams.length) throw new PlatformError(403, "Sales team access is required.");
-    if (hasGrant(user, ["team-head"])) {
+    if (teams.some((team) => can(user, ["team-head"], team.id))) {
       agentFilter = inArray(salesAgents.teamId, teams.map((team) => team.id));
     } else {
       const [agent] = await db.select({ id: salesAgents.id }).from(salesAgents).where(and(
@@ -231,6 +273,14 @@ router.post("/v1/sales/teams", identify, async (req, res): Promise<void> => {
     await tx.execute(salesLock);
     const [head] = await tx.select().from(platformUsers).where(eq(platformUsers.id, input.teamHeadId));
     if (!head) throw new PlatformError(404, "The Team Head must sign in with mobile OTP before receiving access.");
+    const [agentMembership] = await tx.select().from(salesAgents).where(and(
+      eq(salesAgents.userId, head.id), eq(salesAgents.status, "active"),
+    )).for("update");
+    if (!agentMembership) throw new PlatformError(409, "Only an active Agent can be promoted to Team Head.");
+    const [agentTeam] = await tx.select().from(salesTeams).where(and(
+      eq(salesTeams.id, agentMembership.teamId), eq(salesTeams.status, "active"),
+    ));
+    if (!agentTeam) throw new PlatformError(409, "The Agent’s current team must be active before promotion.");
     const [existing] = await tx.select().from(salesTeams).where(eq(salesTeams.teamHeadId, input.teamHeadId));
     if (existing) throw new PlatformError(409, "This user already owns a sales team.");
     const [created] = await tx.insert(salesTeams).values({
@@ -242,7 +292,11 @@ router.post("/v1/sales/teams", identify, async (req, res): Promise<void> => {
     });
     await tx.insert(auditEvents).values({
       actorId: user.id, module: "sales", recordId: created.id, action: "sales-team-created",
-      reason: input.reason.trim(), after: { teamHeadId: head.id, commissionRateBps: created.commissionRateBps },
+      reason: input.reason.trim(),
+      after: {
+        teamHeadId: head.id, commissionRateBps: created.commissionRateBps,
+        retainedAgentMembership: { teamId: agentTeam.id, agentId: agentMembership.id },
+      },
     });
     return created;
   });
@@ -274,11 +328,12 @@ router.patch("/v1/sales/teams/:teamId", identify, async (req, res): Promise<void
 router.post("/v1/sales/teams/:teamId/agents", identify, async (req, res): Promise<void> => {
   const user = actor(req), teamId = req.params.teamId as string, input = AddSalesAgentBody.parse(req.body);
   requireMfa(user);
+  if (!isSuperAdmin(user)) throw new PlatformError(403, "Only a Super Admin can add an existing account as an Agent.");
   if (!safeRate(input.shareBps)) throw new PlatformError(400, "Agent share must be between 0% and 100% of the team commission pool.");
   const agent = await db.transaction(async (tx) => {
     await tx.execute(salesLock);
     const [team] = await tx.select().from(salesTeams).where(eq(salesTeams.id, teamId)).for("update");
-    if (!team || (!isSuperAdmin(user) && !can(user, ["team-head"], team.id))) {
+    if (!team) {
       throw new PlatformError(404, "Sales team not found.");
     }
     if (team.status !== "active") throw new PlatformError(409, "Agents cannot be added to a suspended team.");
@@ -495,8 +550,10 @@ router.patch("/v1/administration/sales-settings", identify, async (req, res): Pr
 
 router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void> => {
   const user = actor(req), query = ListSalesBookingIntentsQueryParams.parse(req.query);
-  const teams = await getVisibleTeams(user);
-  if (!teams.length || (!isSuperAdmin(user) && !hasGrant(user, ["team-head"]) && !(await db.select({ id: salesAgents.id }).from(salesAgents).where(eq(salesAgents.userId, user.id))).length)) {
+  const teams = query.teamId
+    ? [(await memberTeam(user, query.teamId)).team]
+    : await getVisibleTeams(user);
+  if (!teams.length) {
     if (isSuperAdmin(user) && !teams.length) {
       res.setHeader("Cache-Control", "no-store");
       res.json(ListSalesBookingIntentsResponse.parse({ items: [], total: 0, page: query.page, pageSize: query.pageSize }));
@@ -511,8 +568,11 @@ router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void
     bounds.start ? gte(salesBookingIntents.createdAt, bounds.start) : undefined,
     bounds.end ? lt(salesBookingIntents.createdAt, bounds.end) : undefined,
   ];
-  if (!isSuperAdmin(user) && !hasGrant(user, ["team-head"])) {
-    const [agent] = await db.select().from(salesAgents).where(eq(salesAgents.userId, user.id));
+  const canReviewTeam = isSuperAdmin(user) || teams.some((team) => can(user, ["team-head"], team.id));
+  if (!canReviewTeam) {
+    const [agent] = await db.select().from(salesAgents).where(and(
+      eq(salesAgents.userId, user.id), inArray(salesAgents.teamId, teamIds),
+    ));
     if (!agent) throw new PlatformError(403, "Agent membership is required.");
     clauses.push(eq(salesBookingIntents.agentId, agent.id));
     if (query.agentId && query.agentId !== agent.id) throw new PlatformError(403, "You can only view your own booking links.");
@@ -550,20 +610,25 @@ router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void
   })), total: Number(total?.n ?? 0), page: query.page, pageSize: query.pageSize }));
 });
 
-async function salesBookingsFor(user: ReturnType<typeof actor>, query?: ReturnType<typeof ListSalesBookingsQueryParams.parse>) {
-  const teams = await getVisibleTeams(user);
+async function salesBookingsFor(
+  user: ReturnType<typeof actor>,
+  query?: ReturnType<typeof ListSalesBookingsQueryParams.parse>,
+  requestedTeamId?: string,
+) {
+  const teamId = requestedTeamId ?? query?.teamId;
+  const teams = teamId ? [(await memberTeam(user, teamId)).team] : await getVisibleTeams(user);
   if (!teams.length) {
     if (isSuperAdmin(user)) {
       return query ? { items: [], total: 0, page: query.page, pageSize: query.pageSize } : [];
     }
     throw new PlatformError(403, "Sales team access is required.");
   }
-  if (!isSuperAdmin(user) && !hasGrant(user, ["team-head", "sales-agent"])) {
-    throw new PlatformError(403, "Sales team access is required.");
-  }
   const clauses: (SQL | undefined)[] = [inArray(salesOrderAttributions.teamId, teams.map((team) => team.id))];
-  if (!isSuperAdmin(user) && !hasGrant(user, ["team-head"])) {
-    const [agent] = await db.select().from(salesAgents).where(eq(salesAgents.userId, user.id));
+  const canReviewTeam = isSuperAdmin(user) || teams.some((team) => can(user, ["team-head"], team.id));
+  if (!canReviewTeam) {
+    const [agent] = await db.select().from(salesAgents).where(and(
+      eq(salesAgents.userId, user.id), inArray(salesAgents.teamId, teams.map((team) => team.id)),
+    ));
     if (!agent) throw new PlatformError(403, "Agent membership is required.");
     clauses.push(eq(salesOrderAttributions.agentId, agent.id));
     if (query?.agentId && query.agentId !== agent.id) throw new PlatformError(403, "You can only view your own attributed bookings.");
@@ -618,7 +683,7 @@ async function salesBookingsFor(user: ReturnType<typeof actor>, query?: ReturnTy
       agentShareBps: attribution.agentShareBps,
       poolPaise,
       agentPaise,
-      teamHeadPaise: isSuperAdmin(user) || hasGrant(user, ["team-head"]) ? poolPaise - agentPaise : null,
+      teamHeadPaise: isSuperAdmin(user) || can(user, ["team-head"], attribution.teamId) ? poolPaise - agentPaise : null,
       createdAt: order.createdAt.toISOString(),
       paymentId: order.paymentId,
     };
@@ -638,7 +703,8 @@ router.get("/v1/sales/bookings", identify, async (req, res): Promise<void> => {
 });
 
 router.get("/v1/sales/bookings.csv", identify, async (req, res): Promise<void> => {
-  const bookings = await salesBookingsFor(actor(req));
+  const teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+  const bookings = await salesBookingsFor(actor(req), undefined, teamId);
   const rows = Array.isArray(bookings) ? bookings : bookings.items;
   const headers = ["Order ID", "Team", "Agent", "Tree", "Scheme", "Status", "Payment mode", "Collected total (paise)", "Commission rate (bps)", "Agent share (bps)", "Pool (paise)", "Agent commission (paise)", "Team Head commission (paise)", "Created at"];
   const lines = [headers, ...rows.map((booking) => [
@@ -732,7 +798,9 @@ router.post("/v1/sales/booking-intents", identify, async (req, res): Promise<voi
   if (!paymentAvailability().acceptingPayments) {
     throw new PlatformError(409, "Agent booking links are available only when customer checkout is enabled.");
   }
-  const { team, agent } = await memberTeam(user);
+  const membership = await activeAgentMembership(user);
+  const { team, agent } = membership ?? { team: null, agent: null };
+  if (!team || !agent) throw new PlatformError(403, "An active Agent membership is required.");
   if (!agent || team.status !== "active" || agent.status !== "active") throw new PlatformError(403, "This Agent or team is not active.");
   const [tree] = await db.select().from(workflowRecords).where(and(
     eq(workflowRecords.id, input.treeId), eq(workflowRecords.module, "trees"),
@@ -764,22 +832,24 @@ router.post("/v1/sales/booking-intents", identify, async (req, res): Promise<voi
 
 router.get("/v1/sales/commission", identify, async (req, res): Promise<void> => {
   const user = actor(req), query = GetSalesCommissionQueryParams.parse(req.query);
-  await memberTeam(user);
+  const { team } = await memberTeam(user, query.teamId);
   res.setHeader("Cache-Control", "no-store");
-  res.json(GetSalesCommissionResponse.parse(await commissionTotals(user.id, query)));
+  res.json(GetSalesCommissionResponse.parse(await commissionTotals(user.id, { ...query, teamId: team.id })));
 });
 
 router.get("/v1/sales/withdrawals", identify, async (req, res): Promise<void> => {
-  const user = actor(req), query = ListSalesWithdrawalsQueryParams.parse(req.query), { team, agent } = await memberTeam(user);
+  const user = actor(req), query = ListSalesWithdrawalsQueryParams.parse(req.query), { team, agent } = await memberTeam(user, query.teamId);
+  const canReviewTeam = isSuperAdmin(user) || can(user, ["team-head"], team.id);
   const bounds = salesDateBounds(query.from, query.to);
   const clauses: (SQL | undefined)[] = [
-    hasGrant(user, ["team-head"]) ? eq(salesCommissionWithdrawals.teamId, team.id) : eq(salesCommissionWithdrawals.userId, user.id),
+    eq(salesCommissionWithdrawals.teamId, team.id),
+    canReviewTeam ? undefined : eq(salesCommissionWithdrawals.userId, user.id),
     query.status ? eq(salesCommissionWithdrawals.status, query.status) : undefined,
     bounds.start ? gte(salesCommissionWithdrawals.requestedAt, bounds.start) : undefined,
     bounds.end ? lt(salesCommissionWithdrawals.requestedAt, bounds.end) : undefined,
   ];
   if (query.agentId) {
-    if (hasGrant(user, ["team-head"])) {
+    if (canReviewTeam) {
       const [teamAgent] = await db.select({ userId: salesAgents.userId }).from(salesAgents).where(and(
         eq(salesAgents.id, query.agentId), eq(salesAgents.teamId, team.id),
       ));
@@ -804,10 +874,16 @@ router.get("/v1/sales/withdrawals", identify, async (req, res): Promise<void> =>
 });
 
 router.get("/v1/sales/withdrawals.csv", identify, async (req, res): Promise<void> => {
-  const user = actor(req), { team } = await memberTeam(user);
-  const rows = hasGrant(user, ["team-head"])
+  const user = actor(req);
+  const teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+  if (!teamId) throw new PlatformError(400, "A sales team is required for this export.");
+  const { team } = await memberTeam(user, teamId);
+  const canReviewTeam = isSuperAdmin(user) || can(user, ["team-head"], team.id);
+  const rows = canReviewTeam
     ? await db.select().from(salesCommissionWithdrawals).where(eq(salesCommissionWithdrawals.teamId, team.id)).orderBy(desc(salesCommissionWithdrawals.requestedAt), desc(salesCommissionWithdrawals.id))
-    : await db.select().from(salesCommissionWithdrawals).where(eq(salesCommissionWithdrawals.userId, user.id)).orderBy(desc(salesCommissionWithdrawals.requestedAt), desc(salesCommissionWithdrawals.id));
+    : await db.select().from(salesCommissionWithdrawals).where(and(
+      eq(salesCommissionWithdrawals.userId, user.id), eq(salesCommissionWithdrawals.teamId, team.id),
+    )).orderBy(desc(salesCommissionWithdrawals.requestedAt), desc(salesCommissionWithdrawals.id));
   const entries = await Promise.all(rows.map(getWithdrawalDTO));
   const headers = ["Request ID", "Team", "Member", "Amount (paise)", "Status", "Requested at", "Reviewed at", "Paid at", "Payout reference", "Request reason", "Decision reason"];
   const lines = [headers, ...entries.map((entry) => [
@@ -823,25 +899,32 @@ router.get("/v1/sales/withdrawals.csv", identify, async (req, res): Promise<void
 router.post("/v1/sales/withdrawals", identify, async (req, res): Promise<void> => {
   const user = actor(req), input = RequestSalesWithdrawalBody.parse(req.body);
   requireMfa(user);
-  const { team } = await memberTeam(user);
+  const { team } = await memberTeam(user, input.teamId);
   const created = await db.transaction(async (tx) => {
     await tx.execute(salesLock);
     const [existing] = await tx.select().from(salesCommissionWithdrawals).where(and(
       eq(salesCommissionWithdrawals.userId, user.id), eq(salesCommissionWithdrawals.idempotencyKey, input.idempotencyKey),
     ));
     if (existing) {
-      if (existing.amountPaise !== input.amountPaise) throw new PlatformError(409, "This withdrawal reference was already used for a different amount.");
+      if (existing.amountPaise !== input.amountPaise || existing.teamId !== team.id) {
+        throw new PlatformError(409, "This withdrawal reference was already used for a different amount or team.");
+      }
       return existing;
     }
     const [settings] = await tx.select().from(salesCommissionSettings).where(eq(salesCommissionSettings.id, "default"));
     if (!settings) throw new PlatformError(409, "The Super Admin must configure withdrawal rules before requests can be submitted.");
     if (input.amountPaise < settings.minimumWithdrawalPaise) throw new PlatformError(409, "The request is below the configured minimum withdrawal amount.");
     const [ledgerTotals] = await tx.select({ amount: sql<number>`COALESCE(SUM(${salesCommissionLedger.amountPaise}), 0)::int` })
-      .from(salesCommissionLedger).where(and(eq(salesCommissionLedger.userId, user.id), sql`${salesCommissionLedger.availableAt} <= now()`));
+      .from(salesCommissionLedger).where(and(
+        eq(salesCommissionLedger.userId, user.id),
+        eq(salesCommissionLedger.teamId, team.id),
+        sql`${salesCommissionLedger.availableAt} <= now()`,
+      ));
     const [withdrawalTotals] = await tx.select({
       amount: sql<number>`COALESCE(SUM(${salesCommissionWithdrawals.amountPaise}), 0)::int`,
     }).from(salesCommissionWithdrawals).where(and(
       eq(salesCommissionWithdrawals.userId, user.id),
+      eq(salesCommissionWithdrawals.teamId, team.id),
       inArray(salesCommissionWithdrawals.status, ["requested", "approved"]),
     ));
     const availablePaise = Number(ledgerTotals?.amount ?? 0) - Number(withdrawalTotals?.amount ?? 0);

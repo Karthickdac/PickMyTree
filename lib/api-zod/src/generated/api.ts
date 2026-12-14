@@ -56,39 +56,39 @@ export const getGiftCatalogueResponseCampaignsItemOneRedemptionDaysMax = 730;
 
 export const GetGiftCatalogueResponse = zod.object({
   "campaigns": zod.array(zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(getGiftCatalogueResponseCampaignsItemOneTitleMin).max(getGiftCatalogueResponseCampaignsItemOneTitleMax),
   "occasion": zod.string().min(getGiftCatalogueResponseCampaignsItemOneOccasionMin).max(getGiftCatalogueResponseCampaignsItemOneOccasionMax),
   "message": zod.string().max(getGiftCatalogueResponseCampaignsItemOneMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(getGiftCatalogueResponseCampaignsItemOneMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(getGiftCatalogueResponseCampaignsItemOneMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(getGiftCatalogueResponseCampaignsItemOneMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(getGiftCatalogueResponseCampaignsItemOneMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(getGiftCatalogueResponseCampaignsItemOnePriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(getGiftCatalogueResponseCampaignsItemOnePriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(getGiftCatalogueResponseCampaignsItemOnePriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(getGiftCatalogueResponseCampaignsItemOnePriceTiersItemDiscountBpsMax)
 })).max(getGiftCatalogueResponseCampaignsItemOnePriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(getGiftCatalogueResponseCampaignsItemOneRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(getGiftCatalogueResponseCampaignsItemOneRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
-  "availableQuantity": zod.number().int(),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "durationMonths": zod.int(),
+  "availableQuantity": zod.int(),
   "agreement": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -134,39 +134,39 @@ export const listGiftCampaignsResponseOneRedemptionDaysMax = 730;
 
 
 export const ListGiftCampaignsResponseItem = zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(listGiftCampaignsResponseOneTitleMin).max(listGiftCampaignsResponseOneTitleMax),
   "occasion": zod.string().min(listGiftCampaignsResponseOneOccasionMin).max(listGiftCampaignsResponseOneOccasionMax),
   "message": zod.string().max(listGiftCampaignsResponseOneMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(listGiftCampaignsResponseOneMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(listGiftCampaignsResponseOneMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(listGiftCampaignsResponseOneMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(listGiftCampaignsResponseOneMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(listGiftCampaignsResponseOnePriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(listGiftCampaignsResponseOnePriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(listGiftCampaignsResponseOnePriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(listGiftCampaignsResponseOnePriceTiersItemDiscountBpsMax)
 })).max(listGiftCampaignsResponseOnePriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(listGiftCampaignsResponseOneRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(listGiftCampaignsResponseOneRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
-  "availableQuantity": zod.number().int(),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "durationMonths": zod.int(),
+  "availableQuantity": zod.int(),
   "agreement": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -208,21 +208,21 @@ export const createGiftCampaignBodyRedemptionDaysMax = 730;
 
 
 export const CreateGiftCampaignBody = zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(createGiftCampaignBodyTitleMin).max(createGiftCampaignBodyTitleMax),
   "occasion": zod.string().min(createGiftCampaignBodyOccasionMin).max(createGiftCampaignBodyOccasionMax),
   "message": zod.string().max(createGiftCampaignBodyMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(createGiftCampaignBodyMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(createGiftCampaignBodyMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(createGiftCampaignBodyMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(createGiftCampaignBodyMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(createGiftCampaignBodyPriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(createGiftCampaignBodyPriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(createGiftCampaignBodyPriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(createGiftCampaignBodyPriceTiersItemDiscountBpsMax)
 })).max(createGiftCampaignBodyPriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(createGiftCampaignBodyRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(createGiftCampaignBodyRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1).optional()
+  "version": zod.int().min(1).optional()
 })
 
 export const createGiftCampaignResponseOneTitleMin = 2;
@@ -250,39 +250,39 @@ export const createGiftCampaignResponseOneRedemptionDaysMax = 730;
 
 
 export const CreateGiftCampaignResponse = zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(createGiftCampaignResponseOneTitleMin).max(createGiftCampaignResponseOneTitleMax),
   "occasion": zod.string().min(createGiftCampaignResponseOneOccasionMin).max(createGiftCampaignResponseOneOccasionMax),
   "message": zod.string().max(createGiftCampaignResponseOneMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(createGiftCampaignResponseOneMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(createGiftCampaignResponseOneMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(createGiftCampaignResponseOneMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(createGiftCampaignResponseOneMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(createGiftCampaignResponseOnePriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(createGiftCampaignResponseOnePriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(createGiftCampaignResponseOnePriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(createGiftCampaignResponseOnePriceTiersItemDiscountBpsMax)
 })).max(createGiftCampaignResponseOnePriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(createGiftCampaignResponseOneRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(createGiftCampaignResponseOneRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
-  "availableQuantity": zod.number().int(),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "durationMonths": zod.int(),
+  "availableQuantity": zod.int(),
   "agreement": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -300,7 +300,7 @@ export const CreateGiftCampaignResponse = zod.object({
 
 
 export const UpdateGiftCampaignParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const updateGiftCampaignBodyTitleMin = 2;
@@ -327,21 +327,21 @@ export const updateGiftCampaignBodyRedemptionDaysMax = 730;
 
 
 export const UpdateGiftCampaignBody = zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(updateGiftCampaignBodyTitleMin).max(updateGiftCampaignBodyTitleMax),
   "occasion": zod.string().min(updateGiftCampaignBodyOccasionMin).max(updateGiftCampaignBodyOccasionMax),
   "message": zod.string().max(updateGiftCampaignBodyMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(updateGiftCampaignBodyMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(updateGiftCampaignBodyMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(updateGiftCampaignBodyMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(updateGiftCampaignBodyMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(updateGiftCampaignBodyPriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(updateGiftCampaignBodyPriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(updateGiftCampaignBodyPriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(updateGiftCampaignBodyPriceTiersItemDiscountBpsMax)
 })).max(updateGiftCampaignBodyPriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(updateGiftCampaignBodyRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(updateGiftCampaignBodyRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1).optional()
+  "version": zod.int().min(1).optional()
 })
 
 export const updateGiftCampaignResponseOneTitleMin = 2;
@@ -369,39 +369,39 @@ export const updateGiftCampaignResponseOneRedemptionDaysMax = 730;
 
 
 export const UpdateGiftCampaignResponse = zod.object({
-  "schemeId": zod.string().uuid(),
+  "schemeId": zod.uuid(),
   "title": zod.string().min(updateGiftCampaignResponseOneTitleMin).max(updateGiftCampaignResponseOneTitleMax),
   "occasion": zod.string().min(updateGiftCampaignResponseOneOccasionMin).max(updateGiftCampaignResponseOneOccasionMax),
   "message": zod.string().max(updateGiftCampaignResponseOneMessageMax),
   "allocationMode": zod.enum(['yield-pool', 'shared-tree']),
-  "groupTreeId": zod.string().uuid().nullable(),
-  "minQuantity": zod.number().int().min(1).max(updateGiftCampaignResponseOneMinQuantityMax),
-  "maxQuantity": zod.number().int().min(1).max(updateGiftCampaignResponseOneMaxQuantityMax),
+  "groupTreeId": zod.uuid().nullable(),
+  "minQuantity": zod.int().min(1).max(updateGiftCampaignResponseOneMinQuantityMax),
+  "maxQuantity": zod.int().min(1).max(updateGiftCampaignResponseOneMaxQuantityMax),
   "priceTiers": zod.array(zod.object({
-  "minimumQuantity": zod.number().int().min(1).max(updateGiftCampaignResponseOnePriceTiersItemMinimumQuantityMax),
-  "discountBps": zod.number().int().min(1).max(updateGiftCampaignResponseOnePriceTiersItemDiscountBpsMax)
+  "minimumQuantity": zod.int().min(1).max(updateGiftCampaignResponseOnePriceTiersItemMinimumQuantityMax),
+  "discountBps": zod.int().min(1).max(updateGiftCampaignResponseOnePriceTiersItemDiscountBpsMax)
 })).max(updateGiftCampaignResponseOnePriceTiersMax),
-  "redemptionDays": zod.number().int().min(1).max(updateGiftCampaignResponseOneRedemptionDaysMax),
+  "redemptionDays": zod.int().min(1).max(updateGiftCampaignResponseOneRedemptionDaysMax),
   "published": zod.boolean(),
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
-  "availableQuantity": zod.number().int(),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "durationMonths": zod.int(),
+  "availableQuantity": zod.int(),
   "agreement": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -426,7 +426,7 @@ export const listGiftOrdersResponseCertificatesItemRecipientNameMax = 100;
 
 
 export const ListGiftOrdersResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -434,12 +434,12 @@ export const ListGiftOrdersResponseItem = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(listGiftOrdersResponseDiscountBpsMin).max(listGiftOrdersResponseDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(listGiftOrdersResponseDiscountBpsMin).max(listGiftOrdersResponseDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -448,14 +448,14 @@ export const ListGiftOrdersResponseItem = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -469,9 +469,9 @@ export const ListGiftOrdersResponseItem = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(listGiftOrdersResponseCertificatesItemRecipientNameMax)
@@ -495,15 +495,15 @@ export const reserveGiftOrderBodyMessageMax = 300;
 
 
 export const ReserveGiftOrderBody = zod.object({
-  "campaignId": zod.string().uuid(),
-  "campaignVersion": zod.number().int().min(1),
-  "schemeVersion": zod.number().int().min(1),
-  "quantity": zod.number().int().min(1).max(reserveGiftOrderBodyQuantityMax),
+  "campaignId": zod.uuid(),
+  "campaignVersion": zod.int().min(1),
+  "schemeVersion": zod.int().min(1),
+  "quantity": zod.int().min(1).max(reserveGiftOrderBodyQuantityMax),
   "name": zod.string().min(reserveGiftOrderBodyNameMin).max(reserveGiftOrderBodyNameMax),
   "occasion": zod.string().min(reserveGiftOrderBodyOccasionMin).max(reserveGiftOrderBodyOccasionMax),
   "message": zod.string().max(reserveGiftOrderBodyMessageMax),
   "acceptedTerms": zod.boolean(),
-  "idempotencyKey": zod.string().uuid()
+  "idempotencyKey": zod.uuid()
 })
 
 export const reserveGiftOrderResponseDiscountBpsMin = 0;
@@ -514,7 +514,7 @@ export const reserveGiftOrderResponseCertificatesItemRecipientNameMax = 100;
 
 
 export const ReserveGiftOrderResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -522,12 +522,12 @@ export const ReserveGiftOrderResponse = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(reserveGiftOrderResponseDiscountBpsMin).max(reserveGiftOrderResponseDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(reserveGiftOrderResponseDiscountBpsMin).max(reserveGiftOrderResponseDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -536,14 +536,14 @@ export const ReserveGiftOrderResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -557,9 +557,9 @@ export const ReserveGiftOrderResponse = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(reserveGiftOrderResponseCertificatesItemRecipientNameMax)
@@ -568,7 +568,7 @@ export const ReserveGiftOrderResponse = zod.object({
 
 
 export const GetGiftOrderParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const getGiftOrderResponseDiscountBpsMin = 0;
@@ -579,7 +579,7 @@ export const getGiftOrderResponseCertificatesItemRecipientNameMax = 100;
 
 
 export const GetGiftOrderResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -587,12 +587,12 @@ export const GetGiftOrderResponse = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(getGiftOrderResponseDiscountBpsMin).max(getGiftOrderResponseDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(getGiftOrderResponseDiscountBpsMin).max(getGiftOrderResponseDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -601,14 +601,14 @@ export const GetGiftOrderResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -622,9 +622,9 @@ export const GetGiftOrderResponse = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(getGiftOrderResponseCertificatesItemRecipientNameMax)
@@ -633,7 +633,7 @@ export const GetGiftOrderResponse = zod.object({
 
 
 export const UpdateGiftRecipientsParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const updateGiftRecipientsBodyRecipientsItemSequenceMax = 500;
@@ -646,7 +646,7 @@ export const updateGiftRecipientsBodyRecipientsMax = 500;
 
 export const UpdateGiftRecipientsBody = zod.object({
   "recipients": zod.array(zod.object({
-  "sequence": zod.number().int().min(1).max(updateGiftRecipientsBodyRecipientsItemSequenceMax),
+  "sequence": zod.int().min(1).max(updateGiftRecipientsBodyRecipientsItemSequenceMax),
   "recipientName": zod.string().min(1).max(updateGiftRecipientsBodyRecipientsItemRecipientNameMax)
 })).min(1).max(updateGiftRecipientsBodyRecipientsMax)
 })
@@ -659,7 +659,7 @@ export const updateGiftRecipientsResponseCertificatesItemRecipientNameMax = 100;
 
 
 export const UpdateGiftRecipientsResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -667,12 +667,12 @@ export const UpdateGiftRecipientsResponse = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(updateGiftRecipientsResponseDiscountBpsMin).max(updateGiftRecipientsResponseDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(updateGiftRecipientsResponseDiscountBpsMin).max(updateGiftRecipientsResponseDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -681,14 +681,14 @@ export const UpdateGiftRecipientsResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -702,9 +702,9 @@ export const UpdateGiftRecipientsResponse = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(updateGiftRecipientsResponseCertificatesItemRecipientNameMax)
@@ -713,7 +713,7 @@ export const UpdateGiftRecipientsResponse = zod.object({
 
 
 export const StartGiftPaymentParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const startGiftPaymentResponseOrderDiscountBpsMin = 0;
@@ -726,12 +726,12 @@ export const startGiftPaymentResponseOrderCertificatesItemRecipientNameMax = 100
 export const StartGiftPaymentResponse = zod.object({
   "keyId": zod.string(),
   "providerOrderId": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "currency": zod.enum(['INR']),
   "name": zod.string(),
   "contact": zod.string(),
   "order": zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -739,12 +739,12 @@ export const StartGiftPaymentResponse = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(startGiftPaymentResponseOrderDiscountBpsMin).max(startGiftPaymentResponseOrderDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(startGiftPaymentResponseOrderDiscountBpsMin).max(startGiftPaymentResponseOrderDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -753,14 +753,14 @@ export const StartGiftPaymentResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -774,9 +774,9 @@ export const StartGiftPaymentResponse = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(startGiftPaymentResponseOrderCertificatesItemRecipientNameMax)
@@ -786,7 +786,7 @@ export const StartGiftPaymentResponse = zod.object({
 
 
 export const VerifyGiftPaymentParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const verifyGiftPaymentBodyPaymentIdMin = 5;
@@ -820,7 +820,7 @@ export const verifyGiftPaymentResponseCertificatesItemRecipientNameMax = 100;
 
 
 export const VerifyGiftPaymentResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "title": zod.string(),
   "occasion": zod.string(),
   "message": zod.string(),
@@ -828,12 +828,12 @@ export const VerifyGiftPaymentResponse = zod.object({
   "groupTreeCode": zod.string().nullable(),
   "schemeName": zod.string(),
   "benefit": zod.string(),
-  "quantity": zod.number().int(),
-  "baseUnitFeePaise": zod.number().int(),
-  "discountBps": zod.number().int().min(verifyGiftPaymentResponseDiscountBpsMin).max(verifyGiftPaymentResponseDiscountBpsMax),
-  "unitFeePaise": zod.number().int(),
-  "unitTaxPaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "quantity": zod.int(),
+  "baseUnitFeePaise": zod.int(),
+  "discountBps": zod.int().min(verifyGiftPaymentResponseDiscountBpsMin).max(verifyGiftPaymentResponseDiscountBpsMax),
+  "unitFeePaise": zod.int(),
+  "unitTaxPaise": zod.int(),
+  "totalPaise": zod.int(),
   "testOnly": zod.boolean(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review', 'revoked']),
   "expiresAt": zod.coerce.date(),
@@ -842,14 +842,14 @@ export const VerifyGiftPaymentResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -863,9 +863,9 @@ export const VerifyGiftPaymentResponse = zod.object({
   "exclusions": zod.string()
 }),
   "certificates": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
-  "sequence": zod.number().int(),
+  "sequence": zod.int(),
   "status": zod.enum(['awaiting-payment', 'unclaimed', 'claimed', 'expired', 'unavailable']),
   "claimedAt": zod.coerce.date().nullable(),
   "recipientName": zod.string().max(verifyGiftPaymentResponseCertificatesItemRecipientNameMax)
@@ -874,7 +874,7 @@ export const VerifyGiftPaymentResponse = zod.object({
 
 
 export const DownloadGiftBatchParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const downloadGiftBatchQueryFromMax = 500;
@@ -901,7 +901,7 @@ export const InspectGiftBody = zod.object({
 })
 
 export const InspectGiftResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
   "title": zod.string(),
   "occasion": zod.string(),
@@ -914,14 +914,14 @@ export const InspectGiftResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -966,7 +966,7 @@ export const redeemGiftResponseTwoAllocationsItemPreviousAllocatedGramsMin = 0;
 
 
 export const RedeemGiftResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
   "title": zod.string(),
   "occasion": zod.string(),
@@ -979,14 +979,14 @@ export const RedeemGiftResponse = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1005,13 +1005,13 @@ export const RedeemGiftResponse = zod.object({
   "deliveryAddress": zod.string(),
   "claimedAt": zod.coerce.date(),
   "allocations": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "giftCertificateId": zod.string().uuid(),
-  "certificateSequence": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "giftCertificateId": zod.uuid(),
+  "certificateSequence": zod.int().min(1),
   "certificateNumber": zod.string(),
   "recipientClaimed": zod.boolean(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(redeemGiftResponseTwoAllocationsItemHarvestTimeMax).regex(redeemGiftResponseTwoAllocationsItemHarvestTimeRegExp).nullable(),
@@ -1020,10 +1020,10 @@ export const RedeemGiftResponse = zod.object({
   "treeCode": zod.string(),
   "farmName": zod.string(),
   "schemeName": zod.string(),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(redeemGiftResponseTwoAllocationsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(redeemGiftResponseTwoAllocationsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "createdAt": zod.coerce.date()
 }))
 }))
@@ -1040,7 +1040,7 @@ export const listMyGiftsResponseTwoAllocationsItemPreviousAllocatedGramsMin = 0;
 
 
 export const ListMyGiftsResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "number": zod.string(),
   "title": zod.string(),
   "occasion": zod.string(),
@@ -1053,14 +1053,14 @@ export const ListMyGiftsResponseItem = zod.object({
   "redeemUntil": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1079,13 +1079,13 @@ export const ListMyGiftsResponseItem = zod.object({
   "deliveryAddress": zod.string(),
   "claimedAt": zod.coerce.date(),
   "allocations": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "giftCertificateId": zod.string().uuid(),
-  "certificateSequence": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "giftCertificateId": zod.uuid(),
+  "certificateSequence": zod.int().min(1),
   "certificateNumber": zod.string(),
   "recipientClaimed": zod.boolean(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(listMyGiftsResponseTwoAllocationsItemHarvestTimeMax).regex(listMyGiftsResponseTwoAllocationsItemHarvestTimeRegExp).nullable(),
@@ -1094,10 +1094,10 @@ export const ListMyGiftsResponseItem = zod.object({
   "treeCode": zod.string(),
   "farmName": zod.string(),
   "schemeName": zod.string(),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(listMyGiftsResponseTwoAllocationsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(listMyGiftsResponseTwoAllocationsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "createdAt": zod.coerce.date()
 }))
 }))
@@ -1105,7 +1105,7 @@ export const ListMyGiftsResponse = zod.array(ListMyGiftsResponseItem)
 
 
 export const DownloadClaimedGiftCertificateParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const DownloadClaimedGiftCertificateResponse = zod.unknown()
@@ -1120,10 +1120,10 @@ export const GetAdoptionReadinessResponse = zod.object({
   "webhookConfigured": zod.boolean()
 }),
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "kind": zod.enum(['farms', 'trees', 'schemes']),
   "name": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "approved": zod.boolean(),
   "blockers": zod.array(zod.string())
 }))
@@ -1145,8 +1145,8 @@ export const recordAdoptionApprovalBodyOwnerOverrideReasonMax = 2000;
 
 
 export const RecordAdoptionApprovalBody = zod.object({
-  "recordId": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
   "decision": zod.enum(['approve', 'revoke']),
   "reason": zod.string().min(recordAdoptionApprovalBodyReasonMin).max(recordAdoptionApprovalBodyReasonMax),
   "attested": zod.boolean(),
@@ -1166,10 +1166,10 @@ export const RecordAdoptionApprovalResponse = zod.object({
   "webhookConfigured": zod.boolean()
 }),
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "kind": zod.enum(['farms', 'trees', 'schemes']),
   "name": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "approved": zod.boolean(),
   "blockers": zod.array(zod.string())
 }))
@@ -1177,7 +1177,7 @@ export const RecordAdoptionApprovalResponse = zod.object({
 
 
 export const GetAdoptionCheckoutParams = zod.object({
-  "treeId": zod.coerce.string().uuid()
+  "treeId": zod.uuid()
 })
 
 export const GetAdoptionCheckoutResponse = zod.object({
@@ -1197,7 +1197,7 @@ export const GetAdoptionCheckoutResponse = zod.object({
   "productiveAssessment": zod.string().optional(),
   "isSample": zod.boolean().optional(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -1206,14 +1206,14 @@ export const GetAdoptionCheckoutResponse = zod.object({
   "adoptionEligible": zod.boolean().optional()
 }),
   "offers": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1227,14 +1227,14 @@ export const GetAdoptionCheckoutResponse = zod.object({
   "exclusions": zod.string()
 })),
   "testOffers": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1269,10 +1269,10 @@ export const reserveAdoptionBodySalesBookingTokenMax = 120;
 
 
 export const ReserveAdoptionBody = zod.object({
-  "treeId": zod.string().uuid(),
-  "offerId": zod.string().uuid(),
-  "offerVersion": zod.number().int().min(1).optional(),
-  "idempotencyKey": zod.string().uuid(),
+  "treeId": zod.uuid(),
+  "offerId": zod.uuid(),
+  "offerVersion": zod.int().min(1).optional(),
+  "idempotencyKey": zod.uuid(),
   "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
   "name": zod.string().min(reserveAdoptionBodyNameMin).max(reserveAdoptionBodyNameMax),
   "deliveryAddress": zod.string().max(reserveAdoptionBodyDeliveryAddressMax).optional(),
@@ -1281,17 +1281,17 @@ export const ReserveAdoptionBody = zod.object({
 })
 
 export const ReserveAdoptionResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1301,14 +1301,14 @@ export const ReserveAdoptionResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1326,21 +1326,21 @@ export const ReserveAdoptionResponse = zod.object({
 
 
 export const GetAdoptionOrderParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const GetAdoptionOrderResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1350,14 +1350,14 @@ export const GetAdoptionOrderResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1375,22 +1375,22 @@ export const GetAdoptionOrderResponse = zod.object({
 
 
 export const DownloadAdoptionAgreementParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const DownloadAdoptionAgreementResponse = zod.unknown()
 
 
 export const ListOwnAdoptionRefundRequestsParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const ListOwnAdoptionRefundRequestsResponseItem = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1405,7 +1405,7 @@ export const ListOwnAdoptionRefundRequestsResponse = zod.array(ListOwnAdoptionRe
 
 
 export const RequestAdoptionRefundParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const requestAdoptionRefundBodyAmountPaiseMax = 1000000000;
@@ -1416,17 +1416,17 @@ export const requestAdoptionRefundBodyRequestReasonMax = 1000;
 
 
 export const RequestAdoptionRefundBody = zod.object({
-  "amountPaise": zod.number().int().min(1).max(requestAdoptionRefundBodyAmountPaiseMax),
-  "idempotencyKey": zod.string().uuid(),
+  "amountPaise": zod.int().min(1).max(requestAdoptionRefundBodyAmountPaiseMax),
+  "idempotencyKey": zod.uuid(),
   "requestReason": zod.string().min(requestAdoptionRefundBodyRequestReasonMin).max(requestAdoptionRefundBodyRequestReasonMax)
 })
 
 export const RequestAdoptionRefundResponse = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1440,11 +1440,11 @@ export const RequestAdoptionRefundResponse = zod.object({
 
 
 export const ListAdminAdoptionRefundRequestsResponseItem = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1459,7 +1459,7 @@ export const ListAdminAdoptionRefundRequestsResponse = zod.array(ListAdminAdopti
 
 
 export const DecideAdoptionRefundRequestParams = zod.object({
-  "refundRequestId": zod.coerce.string().uuid()
+  "refundRequestId": zod.uuid()
 })
 
 export const decideAdoptionRefundRequestBodyReasonMin = 10;
@@ -1473,11 +1473,11 @@ export const DecideAdoptionRefundRequestBody = zod.object({
 })
 
 export const DecideAdoptionRefundRequestResponse = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1491,15 +1491,15 @@ export const DecideAdoptionRefundRequestResponse = zod.object({
 
 
 export const ExecuteAdoptionRefundParams = zod.object({
-  "refundRequestId": zod.coerce.string().uuid()
+  "refundRequestId": zod.uuid()
 })
 
 export const ExecuteAdoptionRefundResponse = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1513,7 +1513,7 @@ export const ExecuteAdoptionRefundResponse = zod.object({
 
 
 export const ReconcileAdoptionRefundParams = zod.object({
-  "refundRequestId": zod.coerce.string().uuid()
+  "refundRequestId": zod.uuid()
 })
 
 export const reconcileAdoptionRefundBodyProviderRefundIdMax = 80;
@@ -1532,11 +1532,11 @@ export const ReconcileAdoptionRefundBody = zod.object({
 })
 
 export const ReconcileAdoptionRefundResponse = zod.object({
-  "id": zod.string().uuid(),
-  "orderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "orderId": zod.uuid(),
   "customerName": zod.string(),
   "treeName": zod.string(),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'submitting', 'provider-pending', 'processed', 'failed', 'review-required']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -1550,28 +1550,28 @@ export const ReconcileAdoptionRefundResponse = zod.object({
 
 
 export const StartAdoptionPaymentParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const StartAdoptionPaymentResponse = zod.object({
   "keyId": zod.string(),
   "providerOrderId": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "currency": zod.enum(['INR']),
   "name": zod.string(),
   "contact": zod.string(),
   "order": zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1581,14 +1581,14 @@ export const StartAdoptionPaymentResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1607,7 +1607,7 @@ export const StartAdoptionPaymentResponse = zod.object({
 
 
 export const VerifyAdoptionPaymentParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const verifyAdoptionPaymentBodyPaymentIdMin = 5;
@@ -1634,17 +1634,17 @@ export const VerifyAdoptionPaymentBody = zod.object({
 })
 
 export const VerifyAdoptionPaymentResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1654,14 +1654,14 @@ export const VerifyAdoptionPaymentResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1690,10 +1690,10 @@ export const createRazorpayTestOrderBodySalesBookingTokenMax = 120;
 
 
 export const CreateRazorpayTestOrderBody = zod.object({
-  "treeId": zod.string().uuid(),
-  "offerId": zod.string().uuid(),
-  "offerVersion": zod.number().int().min(1).optional(),
-  "idempotencyKey": zod.string().uuid(),
+  "treeId": zod.uuid(),
+  "offerId": zod.uuid(),
+  "offerVersion": zod.int().min(1).optional(),
+  "idempotencyKey": zod.uuid(),
   "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
   "name": zod.string().min(createRazorpayTestOrderBodyNameMin).max(createRazorpayTestOrderBodyNameMax),
   "deliveryAddress": zod.string().max(createRazorpayTestOrderBodyDeliveryAddressMax).optional(),
@@ -1702,17 +1702,17 @@ export const CreateRazorpayTestOrderBody = zod.object({
 })
 
 export const CreateRazorpayTestOrderResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1722,14 +1722,14 @@ export const CreateRazorpayTestOrderResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1747,21 +1747,21 @@ export const CreateRazorpayTestOrderResponse = zod.object({
 
 
 export const GetRazorpayTestOrderParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const GetRazorpayTestOrderResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1771,14 +1771,14 @@ export const GetRazorpayTestOrderResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1796,28 +1796,28 @@ export const GetRazorpayTestOrderResponse = zod.object({
 
 
 export const StartRazorpayTestPaymentParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const StartRazorpayTestPaymentResponse = zod.object({
   "keyId": zod.string(),
   "providerOrderId": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "currency": zod.enum(['INR']),
   "name": zod.string(),
   "contact": zod.string(),
   "order": zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1827,14 +1827,14 @@ export const StartRazorpayTestPaymentResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1853,7 +1853,7 @@ export const StartRazorpayTestPaymentResponse = zod.object({
 
 
 export const VerifyRazorpayTestPaymentParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const verifyRazorpayTestPaymentBodyPaymentIdMin = 5;
@@ -1880,17 +1880,17 @@ export const VerifyRazorpayTestPaymentBody = zod.object({
 })
 
 export const VerifyRazorpayTestPaymentResponse = zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -1900,14 +1900,14 @@ export const VerifyRazorpayTestPaymentResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -1925,7 +1925,7 @@ export const VerifyRazorpayTestPaymentResponse = zod.object({
 
 
 export const GetAdoptionCertificateParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 
@@ -1938,7 +1938,7 @@ export const GetAdoptionCertificateResponse = zod.object({
   "giftMessage": zod.string().optional(),
   "redeemUntil": zod.coerce.date().nullish(),
   "id": zod.string(),
-  "orderId": zod.string().uuid(),
+  "orderId": zod.uuid(),
   "testOnly": zod.boolean(),
   "adopterName": zod.string(),
   "treeName": zod.string(),
@@ -1948,7 +1948,7 @@ export const GetAdoptionCertificateResponse = zod.object({
   "variety": zod.string().nullish(),
   "schemeName": zod.string(),
   "harvestBenefit": zod.string(),
-  "durationMonths": zod.number().int().min(1),
+  "durationMonths": zod.int().min(1),
   "issuedAt": zod.coerce.date(),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable()
@@ -1956,21 +1956,21 @@ export const GetAdoptionCertificateResponse = zod.object({
 
 
 export const GetAdoptionCertificatePreviewParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const GetAdoptionCertificatePreviewResponse = zod.unknown()
 
 
 export const DownloadAdoptionCertificateParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const DownloadAdoptionCertificateResponse = zod.unknown()
 
 
 export const GetRazorpayTestCertificateParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 
@@ -1983,7 +1983,7 @@ export const GetRazorpayTestCertificateResponse = zod.object({
   "giftMessage": zod.string().optional(),
   "redeemUntil": zod.coerce.date().nullish(),
   "id": zod.string(),
-  "orderId": zod.string().uuid(),
+  "orderId": zod.uuid(),
   "testOnly": zod.boolean(),
   "adopterName": zod.string(),
   "treeName": zod.string(),
@@ -1993,7 +1993,7 @@ export const GetRazorpayTestCertificateResponse = zod.object({
   "variety": zod.string().nullish(),
   "schemeName": zod.string(),
   "harvestBenefit": zod.string(),
-  "durationMonths": zod.number().int().min(1),
+  "durationMonths": zod.int().min(1),
   "issuedAt": zod.coerce.date(),
   "startsAt": zod.coerce.date().nullable(),
   "endsAt": zod.coerce.date().nullable()
@@ -2001,14 +2001,14 @@ export const GetRazorpayTestCertificateResponse = zod.object({
 
 
 export const GetRazorpayTestCertificatePreviewParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const GetRazorpayTestCertificatePreviewResponse = zod.unknown()
 
 
 export const DownloadRazorpayTestCertificateParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const DownloadRazorpayTestCertificateResponse = zod.unknown()
@@ -2082,16 +2082,16 @@ export const ListManagedSchemesResponseItem = zod.object({
   "description": zod.string().max(listManagedSchemesResponseOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(listManagedSchemesResponseOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(listManagedSchemesResponseOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(listManagedSchemesResponseOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(listManagedSchemesResponseOneConfigurationFeePaiseMin).max(listManagedSchemesResponseOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(listManagedSchemesResponseOneConfigurationTaxBpsMin).max(listManagedSchemesResponseOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(listManagedSchemesResponseOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(listManagedSchemesResponseOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(listManagedSchemesResponseOneConfigurationFeePaiseMin).max(listManagedSchemesResponseOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(listManagedSchemesResponseOneConfigurationTaxBpsMin).max(listManagedSchemesResponseOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(listManagedSchemesResponseOneConfigurationQuantityExclusiveMin).max(listManagedSchemesResponseOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(listManagedSchemesResponseOneConfigurationSharePercentExclusiveMin).max(listManagedSchemesResponseOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(listManagedSchemesResponseOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(listManagedSchemesResponseOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(listManagedSchemesResponseOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(listManagedSchemesResponseOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(listManagedSchemesResponseOneConfigurationSeasonMax),
@@ -2099,7 +2099,7 @@ export const ListManagedSchemesResponseItem = zod.object({
   "qualityGrades": zod.string().max(listManagedSchemesResponseOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(listManagedSchemesResponseOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(listManagedSchemesResponseOneConfigurationDeliveryFeePaiseMin).max(listManagedSchemesResponseOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(listManagedSchemesResponseOneConfigurationDeliveryFeePaiseMin).max(listManagedSchemesResponseOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(listManagedSchemesResponseOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(listManagedSchemesResponseOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(listManagedSchemesResponseOneConfigurationInclusionsMax),
@@ -2113,8 +2113,8 @@ export const ListManagedSchemesResponseItem = zod.object({
   "legalReviewReference": zod.string().max(listManagedSchemesResponseOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "status": zod.enum(['draft', 'published', 'approved', 'archived']),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -2189,16 +2189,16 @@ export const CreateManagedSchemeBody = zod.object({
   "description": zod.string().max(createManagedSchemeBodyConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(createManagedSchemeBodyConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(createManagedSchemeBodyConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(createManagedSchemeBodyConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(createManagedSchemeBodyConfigurationFeePaiseMin).max(createManagedSchemeBodyConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(createManagedSchemeBodyConfigurationTaxBpsMin).max(createManagedSchemeBodyConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(createManagedSchemeBodyConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(createManagedSchemeBodyConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(createManagedSchemeBodyConfigurationFeePaiseMin).max(createManagedSchemeBodyConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(createManagedSchemeBodyConfigurationTaxBpsMin).max(createManagedSchemeBodyConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(createManagedSchemeBodyConfigurationQuantityExclusiveMin).max(createManagedSchemeBodyConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(createManagedSchemeBodyConfigurationSharePercentExclusiveMin).max(createManagedSchemeBodyConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(createManagedSchemeBodyConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(createManagedSchemeBodyConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(createManagedSchemeBodyConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(createManagedSchemeBodyConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(createManagedSchemeBodyConfigurationSeasonMax),
@@ -2206,7 +2206,7 @@ export const CreateManagedSchemeBody = zod.object({
   "qualityGrades": zod.string().max(createManagedSchemeBodyConfigurationQualityGradesMax),
   "lossRules": zod.string().max(createManagedSchemeBodyConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(createManagedSchemeBodyConfigurationDeliveryFeePaiseMin).max(createManagedSchemeBodyConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(createManagedSchemeBodyConfigurationDeliveryFeePaiseMin).max(createManagedSchemeBodyConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(createManagedSchemeBodyConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(createManagedSchemeBodyConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(createManagedSchemeBodyConfigurationInclusionsMax),
@@ -2289,16 +2289,16 @@ export const CreateManagedSchemeResponse = zod.object({
   "description": zod.string().max(createManagedSchemeResponseOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(createManagedSchemeResponseOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(createManagedSchemeResponseOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(createManagedSchemeResponseOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(createManagedSchemeResponseOneConfigurationFeePaiseMin).max(createManagedSchemeResponseOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(createManagedSchemeResponseOneConfigurationTaxBpsMin).max(createManagedSchemeResponseOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(createManagedSchemeResponseOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(createManagedSchemeResponseOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(createManagedSchemeResponseOneConfigurationFeePaiseMin).max(createManagedSchemeResponseOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(createManagedSchemeResponseOneConfigurationTaxBpsMin).max(createManagedSchemeResponseOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(createManagedSchemeResponseOneConfigurationQuantityExclusiveMin).max(createManagedSchemeResponseOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(createManagedSchemeResponseOneConfigurationSharePercentExclusiveMin).max(createManagedSchemeResponseOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(createManagedSchemeResponseOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(createManagedSchemeResponseOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(createManagedSchemeResponseOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(createManagedSchemeResponseOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(createManagedSchemeResponseOneConfigurationSeasonMax),
@@ -2306,7 +2306,7 @@ export const CreateManagedSchemeResponse = zod.object({
   "qualityGrades": zod.string().max(createManagedSchemeResponseOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(createManagedSchemeResponseOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(createManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(createManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(createManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(createManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(createManagedSchemeResponseOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(createManagedSchemeResponseOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(createManagedSchemeResponseOneConfigurationInclusionsMax),
@@ -2320,8 +2320,8 @@ export const CreateManagedSchemeResponse = zod.object({
   "legalReviewReference": zod.string().max(createManagedSchemeResponseOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "status": zod.enum(['draft', 'published', 'approved', 'archived']),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -2329,7 +2329,7 @@ export const CreateManagedSchemeResponse = zod.object({
 
 
 export const GetManagedSchemeParams = zod.object({
-  "schemeId": zod.coerce.string().uuid()
+  "schemeId": zod.uuid()
 })
 
 export const getManagedSchemeResponseOneNameMin = 2;
@@ -2400,16 +2400,16 @@ export const GetManagedSchemeResponse = zod.object({
   "description": zod.string().max(getManagedSchemeResponseOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(getManagedSchemeResponseOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(getManagedSchemeResponseOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(getManagedSchemeResponseOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(getManagedSchemeResponseOneConfigurationFeePaiseMin).max(getManagedSchemeResponseOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(getManagedSchemeResponseOneConfigurationTaxBpsMin).max(getManagedSchemeResponseOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(getManagedSchemeResponseOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(getManagedSchemeResponseOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(getManagedSchemeResponseOneConfigurationFeePaiseMin).max(getManagedSchemeResponseOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(getManagedSchemeResponseOneConfigurationTaxBpsMin).max(getManagedSchemeResponseOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(getManagedSchemeResponseOneConfigurationQuantityExclusiveMin).max(getManagedSchemeResponseOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(getManagedSchemeResponseOneConfigurationSharePercentExclusiveMin).max(getManagedSchemeResponseOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(getManagedSchemeResponseOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(getManagedSchemeResponseOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(getManagedSchemeResponseOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(getManagedSchemeResponseOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(getManagedSchemeResponseOneConfigurationSeasonMax),
@@ -2417,7 +2417,7 @@ export const GetManagedSchemeResponse = zod.object({
   "qualityGrades": zod.string().max(getManagedSchemeResponseOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(getManagedSchemeResponseOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(getManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(getManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(getManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(getManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(getManagedSchemeResponseOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(getManagedSchemeResponseOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(getManagedSchemeResponseOneConfigurationInclusionsMax),
@@ -2431,8 +2431,8 @@ export const GetManagedSchemeResponse = zod.object({
   "legalReviewReference": zod.string().max(getManagedSchemeResponseOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "status": zod.enum(['draft', 'published', 'approved', 'archived']),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -2440,7 +2440,7 @@ export const GetManagedSchemeResponse = zod.object({
 
 
 export const UpdateManagedSchemeParams = zod.object({
-  "schemeId": zod.coerce.string().uuid()
+  "schemeId": zod.uuid()
 })
 
 export const updateManagedSchemeBodyOneNameMin = 2;
@@ -2514,16 +2514,16 @@ export const UpdateManagedSchemeBody = zod.object({
   "description": zod.string().max(updateManagedSchemeBodyOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(updateManagedSchemeBodyOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(updateManagedSchemeBodyOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(updateManagedSchemeBodyOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(updateManagedSchemeBodyOneConfigurationFeePaiseMin).max(updateManagedSchemeBodyOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(updateManagedSchemeBodyOneConfigurationTaxBpsMin).max(updateManagedSchemeBodyOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(updateManagedSchemeBodyOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(updateManagedSchemeBodyOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(updateManagedSchemeBodyOneConfigurationFeePaiseMin).max(updateManagedSchemeBodyOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(updateManagedSchemeBodyOneConfigurationTaxBpsMin).max(updateManagedSchemeBodyOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(updateManagedSchemeBodyOneConfigurationQuantityExclusiveMin).max(updateManagedSchemeBodyOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(updateManagedSchemeBodyOneConfigurationSharePercentExclusiveMin).max(updateManagedSchemeBodyOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(updateManagedSchemeBodyOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(updateManagedSchemeBodyOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(updateManagedSchemeBodyOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(updateManagedSchemeBodyOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(updateManagedSchemeBodyOneConfigurationSeasonMax),
@@ -2531,7 +2531,7 @@ export const UpdateManagedSchemeBody = zod.object({
   "qualityGrades": zod.string().max(updateManagedSchemeBodyOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(updateManagedSchemeBodyOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(updateManagedSchemeBodyOneConfigurationDeliveryFeePaiseMin).max(updateManagedSchemeBodyOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(updateManagedSchemeBodyOneConfigurationDeliveryFeePaiseMin).max(updateManagedSchemeBodyOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(updateManagedSchemeBodyOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(updateManagedSchemeBodyOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(updateManagedSchemeBodyOneConfigurationInclusionsMax),
@@ -2545,7 +2545,7 @@ export const UpdateManagedSchemeBody = zod.object({
   "legalReviewReference": zod.string().max(updateManagedSchemeBodyOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "version": zod.number().int().min(1),
+  "version": zod.int().min(1),
   "reason": zod.string().min(updateManagedSchemeBodyTwoReasonMin).max(updateManagedSchemeBodyTwoReasonMax),
   "status": zod.enum(['draft', 'published', 'archived'])
 }))
@@ -2618,16 +2618,16 @@ export const UpdateManagedSchemeResponse = zod.object({
   "description": zod.string().max(updateManagedSchemeResponseOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(updateManagedSchemeResponseOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(updateManagedSchemeResponseOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(updateManagedSchemeResponseOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(updateManagedSchemeResponseOneConfigurationFeePaiseMin).max(updateManagedSchemeResponseOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(updateManagedSchemeResponseOneConfigurationTaxBpsMin).max(updateManagedSchemeResponseOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(updateManagedSchemeResponseOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(updateManagedSchemeResponseOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(updateManagedSchemeResponseOneConfigurationFeePaiseMin).max(updateManagedSchemeResponseOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(updateManagedSchemeResponseOneConfigurationTaxBpsMin).max(updateManagedSchemeResponseOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(updateManagedSchemeResponseOneConfigurationQuantityExclusiveMin).max(updateManagedSchemeResponseOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(updateManagedSchemeResponseOneConfigurationSharePercentExclusiveMin).max(updateManagedSchemeResponseOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(updateManagedSchemeResponseOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(updateManagedSchemeResponseOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(updateManagedSchemeResponseOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(updateManagedSchemeResponseOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(updateManagedSchemeResponseOneConfigurationSeasonMax),
@@ -2635,7 +2635,7 @@ export const UpdateManagedSchemeResponse = zod.object({
   "qualityGrades": zod.string().max(updateManagedSchemeResponseOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(updateManagedSchemeResponseOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(updateManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(updateManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(updateManagedSchemeResponseOneConfigurationDeliveryFeePaiseMin).max(updateManagedSchemeResponseOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(updateManagedSchemeResponseOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(updateManagedSchemeResponseOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(updateManagedSchemeResponseOneConfigurationInclusionsMax),
@@ -2649,8 +2649,8 @@ export const UpdateManagedSchemeResponse = zod.object({
   "legalReviewReference": zod.string().max(updateManagedSchemeResponseOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
   "status": zod.enum(['draft', 'published', 'approved', 'archived']),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -2658,7 +2658,7 @@ export const UpdateManagedSchemeResponse = zod.object({
 
 
 export const ListSchemeRevisionsParams = zod.object({
-  "schemeId": zod.coerce.string().uuid()
+  "schemeId": zod.uuid()
 })
 
 export const listSchemeRevisionsResponseOneNameMin = 2;
@@ -2729,16 +2729,16 @@ export const ListSchemeRevisionsResponseItem = zod.object({
   "description": zod.string().max(listSchemeRevisionsResponseOneConfigurationDescriptionMax),
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().max(listSchemeRevisionsResponseOneConfigurationVarietyMax),
-  "farmId": zod.string().uuid().nullable(),
-  "treeIds": zod.array(zod.string().uuid()).max(listSchemeRevisionsResponseOneConfigurationTreeIdsMax),
-  "durationMonths": zod.number().int().min(1).max(listSchemeRevisionsResponseOneConfigurationDurationMonthsMax),
-  "feePaise": zod.number().int().min(listSchemeRevisionsResponseOneConfigurationFeePaiseMin).max(listSchemeRevisionsResponseOneConfigurationFeePaiseMax),
-  "taxBps": zod.number().int().min(listSchemeRevisionsResponseOneConfigurationTaxBpsMin).max(listSchemeRevisionsResponseOneConfigurationTaxBpsMax),
+  "farmId": zod.uuid().nullable(),
+  "treeIds": zod.array(zod.uuid()).max(listSchemeRevisionsResponseOneConfigurationTreeIdsMax),
+  "durationMonths": zod.int().min(1).max(listSchemeRevisionsResponseOneConfigurationDurationMonthsMax),
+  "feePaise": zod.int().min(listSchemeRevisionsResponseOneConfigurationFeePaiseMin).max(listSchemeRevisionsResponseOneConfigurationFeePaiseMax),
+  "taxBps": zod.int().min(listSchemeRevisionsResponseOneConfigurationTaxBpsMin).max(listSchemeRevisionsResponseOneConfigurationTaxBpsMax),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
   "quantity": zod.number().gt(listSchemeRevisionsResponseOneConfigurationQuantityExclusiveMin).max(listSchemeRevisionsResponseOneConfigurationQuantityMax).nullable(),
   "unit": zod.enum(['kg', 'count']),
   "sharePercent": zod.number().gt(listSchemeRevisionsResponseOneConfigurationSharePercentExclusiveMin).max(listSchemeRevisionsResponseOneConfigurationSharePercentMax),
-  "maxAdopters": zod.number().int().min(1).max(listSchemeRevisionsResponseOneConfigurationMaxAdoptersMax),
+  "maxAdopters": zod.int().min(1).max(listSchemeRevisionsResponseOneConfigurationMaxAdoptersMax),
   "enrollmentStart": zod.string().regex(listSchemeRevisionsResponseOneConfigurationEnrollmentStartRegExp).nullable(),
   "enrollmentEnd": zod.string().regex(listSchemeRevisionsResponseOneConfigurationEnrollmentEndRegExp).nullable(),
   "season": zod.string().max(listSchemeRevisionsResponseOneConfigurationSeasonMax),
@@ -2746,7 +2746,7 @@ export const ListSchemeRevisionsResponseItem = zod.object({
   "qualityGrades": zod.string().max(listSchemeRevisionsResponseOneConfigurationQualityGradesMax),
   "lossRules": zod.string().max(listSchemeRevisionsResponseOneConfigurationLossRulesMax),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])).min(1),
-  "deliveryFeePaise": zod.number().int().min(listSchemeRevisionsResponseOneConfigurationDeliveryFeePaiseMin).max(listSchemeRevisionsResponseOneConfigurationDeliveryFeePaiseMax),
+  "deliveryFeePaise": zod.int().min(listSchemeRevisionsResponseOneConfigurationDeliveryFeePaiseMin).max(listSchemeRevisionsResponseOneConfigurationDeliveryFeePaiseMax),
   "deliveryRegions": zod.string().max(listSchemeRevisionsResponseOneConfigurationDeliveryRegionsMax),
   "fulfilmentPolicy": zod.string().max(listSchemeRevisionsResponseOneConfigurationFulfilmentPolicyMax),
   "inclusions": zod.string().max(listSchemeRevisionsResponseOneConfigurationInclusionsMax),
@@ -2760,7 +2760,7 @@ export const ListSchemeRevisionsResponseItem = zod.object({
   "legalReviewReference": zod.string().max(listSchemeRevisionsResponseOneConfigurationLegalReviewReferenceMax)
 })
 }).and(zod.object({
-  "version": zod.number().int().min(1),
+  "version": zod.int().min(1),
   "status": zod.enum(['draft', 'published', 'approved', 'archived']),
   "recordedAt": zod.string(),
   "reason": zod.string()
@@ -2794,18 +2794,18 @@ export const ListManagedFarmsResponse = zod.object({
   "location": zod.string().max(listManagedFarmsResponseItemsItemOneLocationMax),
   "areaAcres": zod.number().min(listManagedFarmsResponseItemsItemOneAreaAcresMin).max(listManagedFarmsResponseItemsItemOneAreaAcresMax),
   "status": zod.enum(['draft', 'listed', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(listManagedFarmsResponseItemsItemOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(listManagedFarmsResponseItemsItemOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int(),
+  "id": zod.uuid(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
 })),
-  "treeCount": zod.number().int()
+  "treeCount": zod.int()
 }))),
   "storageAvailable": zod.boolean()
 })
@@ -2836,7 +2836,7 @@ export const CreateManagedFarmBody = zod.object({
   "location": zod.string().max(createManagedFarmBodyLocationMax),
   "areaAcres": zod.number().min(createManagedFarmBodyAreaAcresMin).max(createManagedFarmBodyAreaAcresMax),
   "status": zod.enum(['draft', 'listed', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(createManagedFarmBodyImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(createManagedFarmBodyImageIdsMax)
 })
 
 export const createManagedFarmResponseOneNameMin = 2;
@@ -2864,23 +2864,23 @@ export const CreateManagedFarmResponse = zod.object({
   "location": zod.string().max(createManagedFarmResponseOneLocationMax),
   "areaAcres": zod.number().min(createManagedFarmResponseOneAreaAcresMin).max(createManagedFarmResponseOneAreaAcresMax),
   "status": zod.enum(['draft', 'listed', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(createManagedFarmResponseOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(createManagedFarmResponseOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int(),
+  "id": zod.uuid(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
 })),
-  "treeCount": zod.number().int()
+  "treeCount": zod.int()
 }))
 
 
 export const UpdateManagedFarmParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 export const updateManagedFarmBodyOneNameMin = 2;
@@ -2909,9 +2909,9 @@ export const UpdateManagedFarmBody = zod.object({
   "location": zod.string().max(updateManagedFarmBodyOneLocationMax),
   "areaAcres": zod.number().min(updateManagedFarmBodyOneAreaAcresMin).max(updateManagedFarmBodyOneAreaAcresMax),
   "status": zod.enum(['draft', 'listed', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(updateManagedFarmBodyOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(updateManagedFarmBodyOneImageIdsMax)
 }).and(zod.object({
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }))
 
 export const updateManagedFarmResponseOneNameMin = 2;
@@ -2939,23 +2939,23 @@ export const UpdateManagedFarmResponse = zod.object({
   "location": zod.string().max(updateManagedFarmResponseOneLocationMax),
   "areaAcres": zod.number().min(updateManagedFarmResponseOneAreaAcresMin).max(updateManagedFarmResponseOneAreaAcresMax),
   "status": zod.enum(['draft', 'listed', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(updateManagedFarmResponseOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(updateManagedFarmResponseOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "version": zod.number().int(),
+  "id": zod.uuid(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
 })),
-  "treeCount": zod.number().int()
+  "treeCount": zod.int()
 }))
 
 
 export const ListManagedTreesParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 export const listManagedTreesResponseOneNameMin = 2;
@@ -2991,15 +2991,15 @@ export const ListManagedTreesResponseItem = zod.object({
   "description": zod.string().min(listManagedTreesResponseOneDescriptionMin).max(listManagedTreesResponseOneDescriptionMax),
   "condition": zod.string().max(listManagedTreesResponseOneConditionMax),
   "status": zod.enum(['draft', 'listed', 'temporarily-unavailable', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(listManagedTreesResponseOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(listManagedTreesResponseOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "treeCode": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3009,7 +3009,7 @@ export const ListManagedTreesResponse = zod.array(ListManagedTreesResponseItem)
 
 
 export const CreateManagedTreeParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 export const createManagedTreeBodyNameMin = 2;
@@ -3045,7 +3045,7 @@ export const CreateManagedTreeBody = zod.object({
   "description": zod.string().min(createManagedTreeBodyDescriptionMin).max(createManagedTreeBodyDescriptionMax),
   "condition": zod.string().max(createManagedTreeBodyConditionMax),
   "status": zod.enum(['draft', 'listed', 'temporarily-unavailable', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(createManagedTreeBodyImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(createManagedTreeBodyImageIdsMax)
 })
 
 export const createManagedTreeResponseOneNameMin = 2;
@@ -3081,15 +3081,15 @@ export const CreateManagedTreeResponse = zod.object({
   "description": zod.string().min(createManagedTreeResponseOneDescriptionMin).max(createManagedTreeResponseOneDescriptionMax),
   "condition": zod.string().max(createManagedTreeResponseOneConditionMax),
   "status": zod.enum(['draft', 'listed', 'temporarily-unavailable', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(createManagedTreeResponseOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(createManagedTreeResponseOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "treeCode": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3098,7 +3098,7 @@ export const CreateManagedTreeResponse = zod.object({
 
 
 export const UpdateManagedTreeParams = zod.object({
-  "treeId": zod.coerce.string().uuid()
+  "treeId": zod.uuid()
 })
 
 export const updateManagedTreeBodyOneNameMin = 2;
@@ -3135,9 +3135,9 @@ export const UpdateManagedTreeBody = zod.object({
   "description": zod.string().min(updateManagedTreeBodyOneDescriptionMin).max(updateManagedTreeBodyOneDescriptionMax),
   "condition": zod.string().max(updateManagedTreeBodyOneConditionMax),
   "status": zod.enum(['draft', 'listed', 'temporarily-unavailable', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(updateManagedTreeBodyOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(updateManagedTreeBodyOneImageIdsMax)
 }).and(zod.object({
-  "version": zod.number().int().min(1)
+  "version": zod.int().min(1)
 }))
 
 export const updateManagedTreeResponseOneNameMin = 2;
@@ -3173,15 +3173,15 @@ export const UpdateManagedTreeResponse = zod.object({
   "description": zod.string().min(updateManagedTreeResponseOneDescriptionMin).max(updateManagedTreeResponseOneDescriptionMax),
   "condition": zod.string().max(updateManagedTreeResponseOneConditionMax),
   "status": zod.enum(['draft', 'listed', 'temporarily-unavailable', 'archived']),
-  "imageIds": zod.array(zod.string().uuid()).max(updateManagedTreeResponseOneImageIdsMax)
+  "imageIds": zod.array(zod.uuid()).max(updateManagedTreeResponseOneImageIdsMax)
 }).and(zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "treeCode": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "isSample": zod.boolean(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3198,21 +3198,21 @@ export const requestFarmImageUploadBodySizeMax = 10485760;
 export const RequestFarmImageUploadBody = zod.object({
   "name": zod.string().min(1).max(requestFarmImageUploadBodyNameMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
-  "size": zod.number().int().min(1).max(requestFarmImageUploadBodySizeMax)
+  "size": zod.int().min(1).max(requestFarmImageUploadBodySizeMax)
 })
 
 export const RequestFarmImageUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "uploadURL": zod.string()
 })
 
 
 export const CompleteFarmImageUploadParams = zod.object({
-  "imageId": zod.coerce.string().uuid()
+  "imageId": zod.uuid()
 })
 
 export const CompleteFarmImageUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3220,7 +3220,7 @@ export const CompleteFarmImageUploadResponse = zod.object({
 
 
 export const ServeCatalogueImageParams = zod.object({
-  "imageId": zod.coerce.string().uuid()
+  "imageId": zod.uuid()
 })
 
 export const ServeCatalogueImageResponse = zod.unknown()
@@ -3257,8 +3257,8 @@ export const HealthCheckResponse = zod.object({
 
 
 export const ListPublicTreesQueryParams = zod.object({
-  "search": zod.coerce.string().optional(),
-  "species": zod.coerce.string().optional()
+  "search": zod.string().optional(),
+  "species": zod.string().optional()
 })
 
 export const ListPublicTreesResponseItem = zod.object({
@@ -3277,7 +3277,7 @@ export const ListPublicTreesResponseItem = zod.object({
   "productiveAssessment": zod.string().optional(),
   "isSample": zod.boolean().optional(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3291,9 +3291,9 @@ export const ListPublicTreesResponse = zod.array(ListPublicTreesResponseItem)
 export const ListPublicPlansResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "durationMonths": zod.int(),
   "entitlement": zod.string(),
   "disclosures": zod.string()
 }).and(zod.object({
@@ -3301,9 +3301,9 @@ export const ListPublicPlansResponseItem = zod.object({
   "species": zod.string(),
   "variety": zod.string(),
   "allocationType": zod.enum(['fixed-quantity', 'harvest-share', 'exclusive-harvest', 'sale-proceeds']),
-  "taxBps": zod.number().int(),
+  "taxBps": zod.int(),
   "fulfilmentMethods": zod.array(zod.enum(['pickup', 'delivery', 'sale-settlement'])),
-  "deliveryFeePaise": zod.number().int(),
+  "deliveryFeePaise": zod.int(),
   "deliveryRegions": zod.string(),
   "fulfilmentPolicy": zod.string(),
   "inclusions": zod.string(),
@@ -3324,7 +3324,7 @@ export const ListPublicPlansResponse = zod.array(ListPublicPlansResponseItem)
 
 
 export const GetPublicTreeParams = zod.object({
-  "id": zod.coerce.string()
+  "id": zod.string()
 })
 
 export const GetPublicTreeResponse = zod.object({
@@ -3344,7 +3344,7 @@ export const GetPublicTreeResponse = zod.object({
   "productiveAssessment": zod.string().optional(),
   "isSample": zod.boolean().optional(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3355,9 +3355,9 @@ export const GetPublicTreeResponse = zod.object({
   "schemes": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "durationMonths": zod.int(),
   "entitlement": zod.string(),
   "disclosures": zod.string()
 }))
@@ -3373,13 +3373,13 @@ export const ListPublicFarmsResponseItem = zod.object({
   "practices": zod.array(zod.string()).optional(),
   "isSample": zod.boolean().optional(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
 })).optional(),
   "areaAcres": zod.number().optional(),
-  "treeCount": zod.number().int().optional(),
+  "treeCount": zod.int().optional(),
   "location": zod.string().optional()
 })
 export const ListPublicFarmsResponse = zod.array(ListPublicFarmsResponseItem)
@@ -3396,7 +3396,7 @@ export const ListArticlesResponseItem = zod.object({
   "body": zod.string(),
   "bodyTa": zod.string(),
   "image": zod.string().optional(),
-  "readingMinutes": zod.number().int().optional()
+  "readingMinutes": zod.int().optional()
 })
 export const ListArticlesResponse = zod.array(ListArticlesResponseItem)
 
@@ -3412,7 +3412,7 @@ export const listPublicFaqsResponseAnswerTaMin = 10;
 
 
 export const ListPublicFaqsResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "category": zod.string(),
   "questionEn": zod.string().min(listPublicFaqsResponseQuestionEnMin),
   "answerEn": zod.string().min(listPublicFaqsResponseAnswerEnMin),
@@ -3439,7 +3439,7 @@ export const getPublicHomeBannerResponseOneDescriptionTaMin = 10;
 
 
 export const GetPublicHomeBannerResponse = zod.union([zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "eyebrowEn": zod.string().min(getPublicHomeBannerResponseOneEyebrowEnMin),
   "eyebrowTa": zod.string().min(getPublicHomeBannerResponseOneEyebrowTaMin),
   "line1En": zod.string().min(1),
@@ -3474,11 +3474,11 @@ export const submitEnquiryBodyLocationMax = 500;
 export const SubmitEnquiryBody = zod.object({
   "kind": zod.enum(['adoption', 'wedding', 'personal', 'corporate', 'contact', 'visit']),
   "name": zod.string().min(submitEnquiryBodyNameMin).max(submitEnquiryBodyNameMax),
-  "email": zod.string().email().max(submitEnquiryBodyEmailMax),
+  "email": zod.email().max(submitEnquiryBodyEmailMax),
   "phone": zod.string().max(submitEnquiryBodyPhoneMax).optional(),
   "message": zod.string().min(submitEnquiryBodyMessageMin).max(submitEnquiryBodyMessageMax),
-  "quantity": zod.number().int().min(1).max(submitEnquiryBodyQuantityMax).optional(),
-  "budgetPaise": zod.number().int().min(submitEnquiryBodyBudgetPaiseMin).optional(),
+  "quantity": zod.int().min(1).max(submitEnquiryBodyQuantityMax).optional(),
+  "budgetPaise": zod.int().min(submitEnquiryBodyBudgetPaiseMin).optional(),
   "eventDate": zod.string().optional(),
   "location": zod.string().max(submitEnquiryBodyLocationMax).optional(),
   "language": zod.enum(['en', 'ta']).optional(),
@@ -3518,7 +3518,7 @@ export const GetMeResponse = zod.object({
   "phone": zod.string().max(getMeResponseProfilePhoneMax).optional(),
   "address": zod.string().max(getMeResponseProfileAddressMax).optional(),
   "addresses": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "label": zod.string().min(1).max(getMeResponseProfileAddressesItemLabelMax),
   "recipient": zod.string().min(getMeResponseProfileAddressesItemRecipientMin).max(getMeResponseProfileAddressesItemRecipientMax),
   "address": zod.string().min(getMeResponseProfileAddressesItemAddressMin).max(getMeResponseProfileAddressesItemAddressMax),
@@ -3562,7 +3562,7 @@ export const UpdateProfileBody = zod.object({
   "phone": zod.string().max(updateProfileBodyPhoneMax).optional(),
   "address": zod.string().max(updateProfileBodyAddressMax).optional(),
   "addresses": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "label": zod.string().min(1).max(updateProfileBodyAddressesItemLabelMax),
   "recipient": zod.string().min(updateProfileBodyAddressesItemRecipientMin).max(updateProfileBodyAddressesItemRecipientMax),
   "address": zod.string().min(updateProfileBodyAddressesItemAddressMin).max(updateProfileBodyAddressesItemAddressMax),
@@ -3601,7 +3601,7 @@ export const UpdateProfileResponse = zod.object({
   "phone": zod.string().max(updateProfileResponseProfilePhoneMax).optional(),
   "address": zod.string().max(updateProfileResponseProfileAddressMax).optional(),
   "addresses": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "label": zod.string().min(1).max(updateProfileResponseProfileAddressesItemLabelMax),
   "recipient": zod.string().min(updateProfileResponseProfileAddressesItemRecipientMin).max(updateProfileResponseProfileAddressesItemRecipientMax),
   "address": zod.string().min(updateProfileResponseProfileAddressesItemAddressMin).max(updateProfileResponseProfileAddressesItemAddressMax),
@@ -3620,7 +3620,7 @@ export const GetCustomerDashboardResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -3632,7 +3632,7 @@ export const GetCustomerDashboardResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -3644,7 +3644,7 @@ export const GetCustomerDashboardResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -3656,7 +3656,7 @@ export const GetCustomerDashboardResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -3668,7 +3668,7 @@ export const GetCustomerDashboardResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -3684,16 +3684,16 @@ export const GetCustomerDashboardResponse = zod.object({
 
 export const GetMyCareResponse = zod.object({
   "offers": zod.array(zod.object({
-  "recommendationId": zod.string().uuid(),
-  "version": zod.number().int(),
-  "adoptionOrderId": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "recommendationId": zod.uuid(),
+  "version": zod.int(),
+  "adoptionOrderId": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeTitle": zod.string(),
   "purpose": zod.string(),
   "product": zod.string(),
   "dose": zod.string(),
   "quantity": zod.string(),
-  "quantityUnits": zod.number().int(),
+  "quantityUnits": zod.int(),
   "unit": zod.string(),
   "method": zod.string(),
   "timing": zod.string(),
@@ -3704,17 +3704,17 @@ export const GetMyCareResponse = zod.object({
   "timingTa": zod.string(),
   "safetyTa": zod.string(),
   "customerTermsTa": zod.string(),
-  "pricePaise": zod.number().int().min(1),
+  "pricePaise": zod.int().min(1),
   "validUntil": zod.coerce.date()
 })),
   "orders": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "recommendationId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int(),
-  "adoptionOrderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "recommendationId": zod.uuid(),
+  "recommendationVersion": zod.int(),
+  "adoptionOrderId": zod.uuid(),
   "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "currency": zod.enum(['INR']),
   "treeTitle": zod.string(),
   "terms": zod.record(zod.string(), zod.unknown()),
@@ -3732,15 +3732,15 @@ export const GetMyCareResponse = zod.object({
 
 
 export const RecordCareOfferViewParams = zod.object({
-  "recommendationId": zod.coerce.string().uuid()
+  "recommendationId": zod.uuid()
 })
 
 
 
 
 export const RecordCareOfferViewBody = zod.object({
-  "requestId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int().min(1)
+  "requestId": zod.uuid(),
+  "recommendationVersion": zod.int().min(1)
 })
 
 export const RecordCareOfferViewResponse = zod.object({
@@ -3750,15 +3750,15 @@ export const RecordCareOfferViewResponse = zod.object({
 
 
 export const DeclineCareOfferParams = zod.object({
-  "recommendationId": zod.coerce.string().uuid()
+  "recommendationId": zod.uuid()
 })
 
 
 
 
 export const DeclineCareOfferBody = zod.object({
-  "requestId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int().min(1)
+  "requestId": zod.uuid(),
+  "recommendationVersion": zod.int().min(1)
 })
 
 export const DeclineCareOfferResponse = zod.object({
@@ -3768,29 +3768,29 @@ export const DeclineCareOfferResponse = zod.object({
 
 
 export const StartCareCheckoutParams = zod.object({
-  "recommendationId": zod.coerce.string().uuid()
+  "recommendationId": zod.uuid()
 })
 
 
 
 
 export const StartCareCheckoutBody = zod.object({
-  "requestId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int().min(1)
+  "requestId": zod.uuid(),
+  "recommendationVersion": zod.int().min(1)
 }).and(zod.object({
-  "idempotencyKey": zod.string().uuid(),
+  "idempotencyKey": zod.uuid(),
   "explicitConsent": zod.literal(true)
 }))
 
 export const StartCareCheckoutResponse = zod.object({
   "order": zod.object({
-  "id": zod.string().uuid(),
-  "recommendationId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int(),
-  "adoptionOrderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "recommendationId": zod.uuid(),
+  "recommendationVersion": zod.int(),
+  "adoptionOrderId": zod.uuid(),
   "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "currency": zod.enum(['INR']),
   "treeTitle": zod.string(),
   "terms": zod.record(zod.string(), zod.unknown()),
@@ -3802,7 +3802,7 @@ export const StartCareCheckoutResponse = zod.object({
 }),
   "keyId": zod.string(),
   "providerOrderId": zod.string(),
-  "amount": zod.number().int(),
+  "amount": zod.int(),
   "currency": zod.enum(['INR']),
   "name": zod.string(),
   "contact": zod.string()
@@ -3810,17 +3810,17 @@ export const StartCareCheckoutResponse = zod.object({
 
 
 export const GetMyCareOrderParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const GetMyCareOrderResponse = zod.object({
-  "id": zod.string().uuid(),
-  "recommendationId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int(),
-  "adoptionOrderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "recommendationId": zod.uuid(),
+  "recommendationVersion": zod.int(),
+  "adoptionOrderId": zod.uuid(),
   "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "currency": zod.enum(['INR']),
   "treeTitle": zod.string(),
   "terms": zod.record(zod.string(), zod.unknown()),
@@ -3833,7 +3833,7 @@ export const GetMyCareOrderResponse = zod.object({
 
 
 export const VerifyCarePaymentParams = zod.object({
-  "orderId": zod.coerce.string().uuid()
+  "orderId": zod.uuid()
 })
 
 export const verifyCarePaymentBodyProviderOrderIdRegExp = new RegExp('^order_[A-Za-z0-9]+$');
@@ -3848,13 +3848,13 @@ export const VerifyCarePaymentBody = zod.object({
 })
 
 export const VerifyCarePaymentResponse = zod.object({
-  "id": zod.string().uuid(),
-  "recommendationId": zod.string().uuid(),
-  "recommendationVersion": zod.number().int(),
-  "adoptionOrderId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "recommendationId": zod.uuid(),
+  "recommendationVersion": zod.int(),
+  "adoptionOrderId": zod.uuid(),
   "state": zod.enum(['creating-payment', 'payment-pending', 'payment-review', 'test-payment-verified', 'application-pending', 'in-progress', 'evidence-submitted', 'verified', 'paused']),
   "mode": zod.enum(['test', 'live']),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "currency": zod.enum(['INR']),
   "treeTitle": zod.string(),
   "terms": zod.record(zod.string(), zod.unknown()),
@@ -3867,7 +3867,7 @@ export const VerifyCarePaymentResponse = zod.object({
 
 
 export const GetPrivatePassportParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 
@@ -3875,17 +3875,17 @@ export const GetPrivatePassportParams = zod.object({
 
 export const GetPrivatePassportResponse = zod.object({
   "adoption": zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
-  "feePaise": zod.number().int(),
-  "taxPaise": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "totalPaise": zod.number().int(),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
   "fulfilment": zod.string(),
   "expiresAt": zod.string(),
   "createdAt": zod.string(),
@@ -3895,14 +3895,14 @@ export const GetPrivatePassportResponse = zod.object({
   "paymentMode": zod.enum(['test', 'live']),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
-  "id": zod.string().uuid(),
-  "schemeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
   "name": zod.string(),
-  "version": zod.number().int(),
-  "feePaise": zod.number().int(),
-  "taxBps": zod.number().int(),
-  "deliveryFeePaise": zod.number().int(),
-  "durationMonths": zod.number().int(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
   "benefit": zod.string(),
   "fulfilmentMethods": zod.array(zod.string()),
   "deliveryRegions": zod.string(),
@@ -3928,7 +3928,7 @@ export const GetPrivatePassportResponse = zod.object({
   "condition": zod.string(),
   "status": zod.string(),
   "images": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "url": zod.string(),
   "name": zod.string(),
   "isIllustrative": zod.boolean()
@@ -3947,17 +3947,17 @@ export const GetPrivatePassportResponse = zod.object({
   "capturedAt": zod.string(),
   "uploadedAt": zod.string(),
   "photos": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string()
 }))
 })),
   "harvests": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().nullable(),
-  "allocatedGrams": zod.number().int().min(1),
+  "allocatedGrams": zod.int().min(1),
   "fulfilment": zod.enum(['pickup', 'delivery']),
   "recordedAt": zod.coerce.date()
 })),
@@ -3971,9 +3971,9 @@ export const GetPrivatePassportResponse = zod.object({
 
 
 export const DownloadPassportObservationEvidenceParams = zod.object({
-  "id": zod.coerce.string().uuid(),
-  "observationId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "id": zod.uuid(),
+  "observationId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadPassportObservationEvidenceResponse = zod.unknown()
@@ -3986,8 +3986,8 @@ export const getOperationsReportQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2
 
 export const GetOperationsReportQueryParams = zod.object({
   "mode": zod.enum(['test', 'live']).default(getOperationsReportQueryModeDefault),
-  "from": zod.coerce.string().regex(getOperationsReportQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(getOperationsReportQueryToRegExp).optional()
+  "from": zod.string().regex(getOperationsReportQueryFromRegExp).optional(),
+  "to": zod.string().regex(getOperationsReportQueryToRegExp).optional()
 })
 
 export const GetOperationsReportResponse = zod.object({
@@ -4046,13 +4046,13 @@ export const ListWorkspaceModulesResponse = zod.array(ListWorkspaceModulesRespon
 export const GetWorkspaceSummaryResponse = zod.object({
   "counts": zod.array(zod.object({
   "label": zod.string(),
-  "value": zod.number().int()
+  "value": zod.int()
 })),
   "recent": zod.array(zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -4064,19 +4064,19 @@ export const GetWorkspaceSummaryResponse = zod.object({
 
 
 export const ListTaskAssigneesQueryParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 export const ListTaskAssigneesResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "displayName": zod.string()
 }))
 })
 
 
 export const RequestTaskEvidenceUploadParams = zod.object({
-  "taskId": zod.coerce.string().uuid()
+  "taskId": zod.uuid()
 })
 
 export const requestTaskEvidenceUploadBodyNameMax = 120;
@@ -4087,67 +4087,67 @@ export const requestTaskEvidenceUploadBodySizeMax = 10485760;
 
 export const RequestTaskEvidenceUploadBody = zod.object({
   "name": zod.string().min(1).max(requestTaskEvidenceUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestTaskEvidenceUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestTaskEvidenceUploadBodySizeMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
 })
 
 export const RequestTaskEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const VerifyTaskTreeQrScanParams = zod.object({
-  "taskId": zod.coerce.string().uuid()
+  "taskId": zod.uuid()
 })
 
 
 
 
 export const VerifyTaskTreeQrScanBody = zod.object({
-  "scannedTreeId": zod.string().uuid(),
-  "taskVersion": zod.number().int().min(1)
+  "scannedTreeId": zod.uuid(),
+  "taskVersion": zod.int().min(1)
 })
 
 export const VerifyTaskTreeQrScanResponse = zod.object({
   "matched": zod.boolean(),
-  "scannedTreeId": zod.string().uuid(),
-  "taskVersion": zod.number().int(),
-  "expectedTreeId": zod.string().uuid().optional()
+  "scannedTreeId": zod.uuid(),
+  "taskVersion": zod.int(),
+  "expectedTreeId": zod.uuid().optional()
 })
 
 
 export const CompleteTaskEvidenceUploadParams = zod.object({
-  "taskId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "taskId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const CompleteTaskEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "taskId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "taskId": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
-  "byteSize": zod.number().int(),
+  "byteSize": zod.int(),
   "createdAt": zod.coerce.date(),
-  "submissionId": zod.string().uuid().nullish(),
+  "submissionId": zod.uuid().nullish(),
   "reviewReason": zod.string().nullish(),
   "ownedByMe": zod.boolean()
 })
 
 
 export const ListTaskEvidenceParams = zod.object({
-  "taskId": zod.coerce.string().uuid()
+  "taskId": zod.uuid()
 })
 
 export const ListTaskEvidenceResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "taskId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "taskId": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
-  "byteSize": zod.number().int(),
+  "byteSize": zod.int(),
   "createdAt": zod.coerce.date(),
-  "submissionId": zod.string().uuid().nullish(),
+  "submissionId": zod.uuid().nullish(),
   "reviewReason": zod.string().nullish(),
   "ownedByMe": zod.boolean()
 })),
@@ -4157,7 +4157,7 @@ export const ListTaskEvidenceResponse = zod.object({
 
 
 export const SubmitTaskEvidenceParams = zod.object({
-  "taskId": zod.coerce.string().uuid()
+  "taskId": zod.uuid()
 })
 
 
@@ -4169,9 +4169,9 @@ export const submitTaskEvidenceBodyEvidenceIdsMax = 8;
 
 
 export const SubmitTaskEvidenceBody = zod.object({
-  "version": zod.number().int().min(1),
+  "version": zod.int().min(1),
   "reason": zod.string().min(submitTaskEvidenceBodyReasonMin).max(submitTaskEvidenceBodyReasonMax),
-  "evidenceIds": zod.array(zod.string().uuid()).min(1).max(submitTaskEvidenceBodyEvidenceIdsMax)
+  "evidenceIds": zod.array(zod.uuid()).min(1).max(submitTaskEvidenceBodyEvidenceIdsMax)
 })
 
 export const SubmitTaskEvidenceResponse = zod.object({
@@ -4179,7 +4179,7 @@ export const SubmitTaskEvidenceResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -4188,13 +4188,13 @@ export const SubmitTaskEvidenceResponse = zod.object({
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "taskId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "taskId": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
-  "byteSize": zod.number().int(),
+  "byteSize": zod.int(),
   "createdAt": zod.coerce.date(),
-  "submissionId": zod.string().uuid().nullish(),
+  "submissionId": zod.uuid().nullish(),
   "reviewReason": zod.string().nullish(),
   "ownedByMe": zod.boolean()
 }))
@@ -4202,7 +4202,7 @@ export const SubmitTaskEvidenceResponse = zod.object({
 
 
 export const ReviewTaskEvidenceParams = zod.object({
-  "taskId": zod.coerce.string().uuid()
+  "taskId": zod.uuid()
 })
 
 
@@ -4212,8 +4212,8 @@ export const reviewTaskEvidenceBodyReasonMax = 2000;
 
 
 export const ReviewTaskEvidenceBody = zod.object({
-  "version": zod.number().int().min(1),
-  "submissionId": zod.string().uuid(),
+  "version": zod.int().min(1),
+  "submissionId": zod.uuid(),
   "decision": zod.enum(['approve', 'reject']),
   "reason": zod.string().min(reviewTaskEvidenceBodyReasonMin).max(reviewTaskEvidenceBodyReasonMax)
 })
@@ -4223,7 +4223,7 @@ export const ReviewTaskEvidenceResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -4232,13 +4232,13 @@ export const ReviewTaskEvidenceResponse = zod.object({
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "taskId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "taskId": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'approved', 'rejected']),
-  "byteSize": zod.number().int(),
+  "byteSize": zod.int(),
   "createdAt": zod.coerce.date(),
-  "submissionId": zod.string().uuid().nullish(),
+  "submissionId": zod.uuid().nullish(),
   "reviewReason": zod.string().nullish(),
   "ownedByMe": zod.boolean()
 }))
@@ -4246,8 +4246,8 @@ export const ReviewTaskEvidenceResponse = zod.object({
 
 
 export const DownloadTaskEvidenceParams = zod.object({
-  "taskId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "taskId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadTaskEvidenceResponse = zod.unknown()
@@ -4255,10 +4255,10 @@ export const DownloadTaskEvidenceResponse = zod.unknown()
 
 export const ListHarvestLookupsResponse = zod.object({
   "farms": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "trees": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "treeCode": zod.string()
 }))
@@ -4276,9 +4276,9 @@ export const listHarvestLotsQueryPageDefault = 1;
 
 
 export const ListHarvestLotsQueryParams = zod.object({
-  "farmId": zod.coerce.string().uuid().optional(),
-  "treeId": zod.coerce.string().uuid().optional(),
-  "season": zod.coerce.string().min(listHarvestLotsQuerySeasonMin).max(listHarvestLotsQuerySeasonMax).optional(),
+  "farmId": zod.uuid().optional(),
+  "treeId": zod.uuid().optional(),
+  "season": zod.string().min(listHarvestLotsQuerySeasonMin).max(listHarvestLotsQuerySeasonMax).optional(),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']).optional(),
   "page": zod.coerce.number().int().min(1).default(listHarvestLotsQueryPageDefault)
 })
@@ -4323,23 +4323,23 @@ export const listHarvestLotsResponseItemsItemMeasurementLossBreakdownMax = 20;
 
 export const ListHarvestLotsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(listHarvestLotsResponseItemsItemHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(listHarvestLotsResponseItemsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(listHarvestLotsResponseItemsItemMeasurementRejectedGramsMin).max(listHarvestLotsResponseItemsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(listHarvestLotsResponseItemsItemMeasurementRetainedGramsMin).max(listHarvestLotsResponseItemsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(listHarvestLotsResponseItemsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(listHarvestLotsResponseItemsItemMeasurementRejectedGramsMin).max(listHarvestLotsResponseItemsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(listHarvestLotsResponseItemsItemMeasurementRetainedGramsMin).max(listHarvestLotsResponseItemsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(listHarvestLotsResponseItemsItemMeasurementMethodReferenceMin).max(listHarvestLotsResponseItemsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(listHarvestLotsResponseItemsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -4347,11 +4347,11 @@ export const ListHarvestLotsResponse = zod.object({
   "evidenceReference": zod.string().min(listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMin).max(listHarvestLotsResponseItemsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(listHarvestLotsResponseItemsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(listHarvestLotsResponseItemsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(listHarvestLotsResponseItemsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(listHarvestLotsResponseItemsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(listHarvestLotsResponseItemsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(listHarvestLotsResponseItemsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(listHarvestLotsResponseItemsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(listHarvestLotsResponseItemsItemMeasurementLossBreakdownItemReasonMin).max(listHarvestLotsResponseItemsItemMeasurementLossBreakdownItemReasonMax)
 })).max(listHarvestLotsResponseItemsItemMeasurementLossBreakdownMax)
 }),
@@ -4359,9 +4359,9 @@ export const ListHarvestLotsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -4409,15 +4409,15 @@ export const createHarvestLotBodyMeasurementLossBreakdownMax = 20;
 
 
 export const CreateHarvestLotBody = zod.object({
-  "farmId": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "farmId": zod.uuid(),
+  "treeId": zod.uuid(),
   "lotCode": zod.string().min(createHarvestLotBodyLotCodeMin).max(createHarvestLotBodyLotCodeMax),
   "season": zod.string().min(createHarvestLotBodySeasonMin).max(createHarvestLotBodySeasonMax),
   "harvestDate": zod.coerce.date(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(createHarvestLotBodyMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(createHarvestLotBodyMeasurementRejectedGramsMin).max(createHarvestLotBodyMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(createHarvestLotBodyMeasurementRetainedGramsMin).max(createHarvestLotBodyMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(createHarvestLotBodyMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(createHarvestLotBodyMeasurementRejectedGramsMin).max(createHarvestLotBodyMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(createHarvestLotBodyMeasurementRetainedGramsMin).max(createHarvestLotBodyMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotBodyMeasurementMethodReferenceMin).max(createHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
@@ -4425,11 +4425,11 @@ export const CreateHarvestLotBody = zod.object({
   "evidenceReference": zod.string().min(createHarvestLotBodyMeasurementEvidenceReferenceMin).max(createHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(createHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
 })).max(createHarvestLotBodyMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(createHarvestLotBodyMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(createHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(createHarvestLotBodyMeasurementLossBreakdownItemReasonMin).max(createHarvestLotBodyMeasurementLossBreakdownItemReasonMax)
 })).max(createHarvestLotBodyMeasurementLossBreakdownMax)
 })
@@ -4511,23 +4511,23 @@ export const createHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegEx
 
 export const CreateHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(createHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(createHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(createHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(createHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(createHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(createHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(createHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(createHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(createHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(createHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(createHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(createHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -4535,11 +4535,11 @@ export const CreateHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(createHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(createHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(createHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(createHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(createHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(createHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(createHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(createHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(createHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -4548,11 +4548,11 @@ export const CreateHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(createHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -4560,11 +4560,11 @@ export const CreateHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(createHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -4572,11 +4572,11 @@ export const CreateHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(createHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -4588,22 +4588,22 @@ export const CreateHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -4613,7 +4613,7 @@ export const CreateHarvestLotResponse = zod.object({
 
 
 export const GetHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 export const getHarvestLotResponseItemOneHarvestDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -4692,23 +4692,23 @@ export const getHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp =
 
 export const GetHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(getHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(getHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(getHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(getHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(getHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(getHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(getHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(getHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(getHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(getHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(getHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(getHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(getHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(getHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -4716,11 +4716,11 @@ export const GetHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(getHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(getHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(getHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(getHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(getHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(getHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(getHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(getHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(getHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(getHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(getHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -4729,11 +4729,11 @@ export const GetHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(getHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -4741,11 +4741,11 @@ export const GetHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(getHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -4753,11 +4753,11 @@ export const GetHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(getHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -4769,22 +4769,22 @@ export const GetHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -4794,7 +4794,7 @@ export const GetHarvestLotResponse = zod.object({
 
 
 export const UpdateHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 
@@ -4839,12 +4839,12 @@ export const updateHarvestLotBodyMeasurementLossBreakdownMax = 20;
 
 
 export const UpdateHarvestLotBody = zod.object({
-  "revision": zod.number().int().min(1),
+  "revision": zod.int().min(1),
   "reason": zod.string().min(updateHarvestLotBodyReasonMin).max(updateHarvestLotBodyReasonMax),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(updateHarvestLotBodyMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(updateHarvestLotBodyMeasurementRejectedGramsMin).max(updateHarvestLotBodyMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(updateHarvestLotBodyMeasurementRetainedGramsMin).max(updateHarvestLotBodyMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(updateHarvestLotBodyMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(updateHarvestLotBodyMeasurementRejectedGramsMin).max(updateHarvestLotBodyMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(updateHarvestLotBodyMeasurementRetainedGramsMin).max(updateHarvestLotBodyMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotBodyMeasurementMethodReferenceMin).max(updateHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
@@ -4852,11 +4852,11 @@ export const UpdateHarvestLotBody = zod.object({
   "evidenceReference": zod.string().min(updateHarvestLotBodyMeasurementEvidenceReferenceMin).max(updateHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(updateHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
 })).max(updateHarvestLotBodyMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(updateHarvestLotBodyMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(updateHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(updateHarvestLotBodyMeasurementLossBreakdownItemReasonMin).max(updateHarvestLotBodyMeasurementLossBreakdownItemReasonMax)
 })).max(updateHarvestLotBodyMeasurementLossBreakdownMax)
 })
@@ -4938,23 +4938,23 @@ export const updateHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegEx
 
 export const UpdateHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(updateHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(updateHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(updateHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(updateHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(updateHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(updateHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(updateHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(updateHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(updateHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(updateHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(updateHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(updateHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -4962,11 +4962,11 @@ export const UpdateHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(updateHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(updateHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(updateHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(updateHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(updateHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(updateHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(updateHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(updateHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -4975,11 +4975,11 @@ export const UpdateHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -4987,11 +4987,11 @@ export const UpdateHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(updateHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -4999,11 +4999,11 @@ export const UpdateHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(updateHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -5015,22 +5015,22 @@ export const UpdateHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -5040,7 +5040,7 @@ export const UpdateHarvestLotResponse = zod.object({
 
 
 export const SubmitHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 
@@ -5050,7 +5050,7 @@ export const submitHarvestLotBodyReasonMax = 500;
 
 
 export const SubmitHarvestLotBody = zod.object({
-  "revision": zod.number().int().min(1),
+  "revision": zod.int().min(1),
   "reason": zod.string().min(submitHarvestLotBodyReasonMin).max(submitHarvestLotBodyReasonMax)
 })
 
@@ -5130,23 +5130,23 @@ export const submitHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegEx
 
 export const SubmitHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(submitHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(submitHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(submitHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(submitHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(submitHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(submitHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(submitHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(submitHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(submitHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(submitHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(submitHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(submitHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(submitHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(submitHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -5154,11 +5154,11 @@ export const SubmitHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(submitHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(submitHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(submitHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(submitHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(submitHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(submitHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(submitHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(submitHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(submitHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(submitHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(submitHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -5167,11 +5167,11 @@ export const SubmitHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -5179,11 +5179,11 @@ export const SubmitHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(submitHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -5191,11 +5191,11 @@ export const SubmitHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(submitHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -5207,22 +5207,22 @@ export const SubmitHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -5235,7 +5235,7 @@ export const SubmitHarvestLotResponse = zod.object({
 
 
 export const RequestHarvestLotEvidenceUploadParams = zod.object({
-  "lotId": zod.coerce.string().uuid(),
+  "lotId": zod.uuid(),
   "revision": zod.coerce.number().int().min(1)
 })
 
@@ -5247,13 +5247,13 @@ export const requestHarvestLotEvidenceUploadBodySizeMax = 10485760;
 
 export const RequestHarvestLotEvidenceUploadBody = zod.object({
   "name": zod.string().min(1).max(requestHarvestLotEvidenceUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestHarvestLotEvidenceUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestHarvestLotEvidenceUploadBodySizeMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
 })
 
 export const RequestHarvestLotEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
@@ -5261,20 +5261,20 @@ export const RequestHarvestLotEvidenceUploadResponse = zod.object({
 
 
 export const CompleteHarvestLotEvidenceUploadParams = zod.object({
-  "lotId": zod.coerce.string().uuid(),
+  "lotId": zod.uuid(),
   "revision": zod.coerce.number().int().min(1),
-  "evidenceId": zod.coerce.string().uuid()
+  "evidenceId": zod.uuid()
 })
 
 export const completeHarvestLotEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const CompleteHarvestLotEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeHarvestLotEvidenceUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -5287,15 +5287,15 @@ export const CompleteHarvestLotEvidenceUploadResponse = zod.object({
 
 
 export const DownloadHarvestLotEvidenceParams = zod.object({
-  "lotId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "lotId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadHarvestLotEvidenceResponse = zod.unknown()
 
 
 export const ReviewHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 
@@ -5305,7 +5305,7 @@ export const reviewHarvestLotBodyReasonMax = 1000;
 
 
 export const ReviewHarvestLotBody = zod.object({
-  "revision": zod.number().int().min(1),
+  "revision": zod.int().min(1),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string().min(reviewHarvestLotBodyReasonMin).max(reviewHarvestLotBodyReasonMax)
 })
@@ -5386,23 +5386,23 @@ export const reviewHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegEx
 
 export const ReviewHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(reviewHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(reviewHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(reviewHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(reviewHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(reviewHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(reviewHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(reviewHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(reviewHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(reviewHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(reviewHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(reviewHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(reviewHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(reviewHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(reviewHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -5410,11 +5410,11 @@ export const ReviewHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(reviewHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(reviewHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(reviewHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(reviewHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(reviewHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(reviewHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(reviewHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(reviewHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(reviewHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(reviewHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(reviewHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -5423,11 +5423,11 @@ export const ReviewHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -5435,11 +5435,11 @@ export const ReviewHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(reviewHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -5447,11 +5447,11 @@ export const ReviewHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(reviewHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -5463,22 +5463,22 @@ export const ReviewHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -5488,7 +5488,7 @@ export const ReviewHarvestLotResponse = zod.object({
 
 
 export const CorrectHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 
@@ -5533,12 +5533,12 @@ export const correctHarvestLotBodyMeasurementLossBreakdownMax = 20;
 
 
 export const CorrectHarvestLotBody = zod.object({
-  "revision": zod.number().int().min(1),
+  "revision": zod.int().min(1),
   "reason": zod.string().min(correctHarvestLotBodyReasonMin).max(correctHarvestLotBodyReasonMax),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(correctHarvestLotBodyMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(correctHarvestLotBodyMeasurementRejectedGramsMin).max(correctHarvestLotBodyMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(correctHarvestLotBodyMeasurementRetainedGramsMin).max(correctHarvestLotBodyMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(correctHarvestLotBodyMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(correctHarvestLotBodyMeasurementRejectedGramsMin).max(correctHarvestLotBodyMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(correctHarvestLotBodyMeasurementRetainedGramsMin).max(correctHarvestLotBodyMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotBodyMeasurementMethodReferenceMin).max(correctHarvestLotBodyMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotBodyMeasurementCalibrationReferenceMax).nullish(),
@@ -5546,11 +5546,11 @@ export const CorrectHarvestLotBody = zod.object({
   "evidenceReference": zod.string().min(correctHarvestLotBodyMeasurementEvidenceReferenceMin).max(correctHarvestLotBodyMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotBodyMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(correctHarvestLotBodyMeasurementGradeBreakdownItemGramsMax)
 })).max(correctHarvestLotBodyMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(correctHarvestLotBodyMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(correctHarvestLotBodyMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(correctHarvestLotBodyMeasurementLossBreakdownItemReasonMin).max(correctHarvestLotBodyMeasurementLossBreakdownItemReasonMax)
 })).max(correctHarvestLotBodyMeasurementLossBreakdownMax)
 })
@@ -5632,23 +5632,23 @@ export const correctHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegE
 
 export const CorrectHarvestLotResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "lotCode": zod.string(),
   "season": zod.string(),
   "harvestDate": zod.string().regex(correctHarvestLotResponseItemOneHarvestDateRegExp),
   "state": zod.enum(['draft', 'submitted', 'verified', 'rejected']),
-  "currentRevision": zod.number().int(),
-  "submittedRevision": zod.number().int().nullable(),
-  "reviewSequence": zod.number().int(),
+  "currentRevision": zod.int(),
+  "submittedRevision": zod.int().nullable(),
+  "reviewSequence": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(correctHarvestLotResponseItemOneMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(correctHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(correctHarvestLotResponseItemOneMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(correctHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(correctHarvestLotResponseItemOneMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(correctHarvestLotResponseItemOneMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(correctHarvestLotResponseItemOneMeasurementRejectedGramsMin).max(correctHarvestLotResponseItemOneMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(correctHarvestLotResponseItemOneMeasurementRetainedGramsMin).max(correctHarvestLotResponseItemOneMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotResponseItemOneMeasurementMethodReferenceMin).max(correctHarvestLotResponseItemOneMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotResponseItemOneMeasurementCalibrationReferenceMax).nullish(),
@@ -5656,11 +5656,11 @@ export const CorrectHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMin).max(correctHarvestLotResponseItemOneMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotResponseItemOneMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(correctHarvestLotResponseItemOneMeasurementGradeBreakdownItemGramsMax)
 })).max(correctHarvestLotResponseItemOneMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(correctHarvestLotResponseItemOneMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(correctHarvestLotResponseItemOneMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(correctHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMin).max(correctHarvestLotResponseItemOneMeasurementLossBreakdownItemReasonMax)
 })).max(correctHarvestLotResponseItemOneMeasurementLossBreakdownMax)
 }),
@@ -5669,11 +5669,11 @@ export const CorrectHarvestLotResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "revisions": zod.array(zod.object({
-  "revision": zod.number().int(),
+  "revision": zod.int(),
   "measurement": zod.object({
-  "grossGrams": zod.number().int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
-  "rejectedGrams": zod.number().int().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
-  "retainedGrams": zod.number().int().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
+  "grossGrams": zod.int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGrossGramsMax),
+  "rejectedGrams": zod.int().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRejectedGramsMax),
+  "retainedGrams": zod.int().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementRetainedGramsMax),
   "measurementMethod": zod.enum(['calibrated-scale', 'standard-container']),
   "methodReference": zod.string().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementMethodReferenceMax),
   "calibrationReference": zod.string().max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementCalibrationReferenceMax).nullish(),
@@ -5681,11 +5681,11 @@ export const CorrectHarvestLotResponse = zod.object({
   "evidenceReference": zod.string().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementEvidenceReferenceMax),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownItemGramsMax)
 })).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementGradeBreakdownMax),
   "lossBreakdown": zod.array(zod.object({
   "category": zod.string().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemCategoryMax),
-  "grams": zod.number().int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
+  "grams": zod.int().min(1).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemGramsMax),
   "reason": zod.string().min(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMin).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownItemReasonMax)
 })).max(correctHarvestLotResponseItemTwoRevisionsItemMeasurementLossBreakdownMax)
 }),
@@ -5693,11 +5693,11 @@ export const CorrectHarvestLotResponse = zod.object({
   "authorName": zod.string(),
   "createdAt": zod.coerce.date(),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "revision": zod.number().int(),
+  "id": zod.uuid(),
+  "revision": zod.int(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'submitted', 'verified', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(correctHarvestLotResponseItemTwoRevisionsItemEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -5709,22 +5709,22 @@ export const CorrectHarvestLotResponse = zod.object({
 }))
 })),
   "reviews": zod.array(zod.object({
-  "revision": zod.number().int(),
-  "sequence": zod.number().int(),
+  "revision": zod.int(),
+  "sequence": zod.int(),
   "decision": zod.enum(['verified', 'rejected']),
   "reason": zod.string(),
   "reviewerName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "allocationRun": zod.union([zod.object({
-  "id": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "id": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "reason": zod.string(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -5739,8 +5739,8 @@ export const getHarvestSummaryQuerySeasonMax = 32;
 
 
 export const GetHarvestSummaryQueryParams = zod.object({
-  "treeId": zod.coerce.string().uuid(),
-  "season": zod.coerce.string().min(getHarvestSummaryQuerySeasonMin).max(getHarvestSummaryQuerySeasonMax)
+  "treeId": zod.uuid(),
+  "season": zod.string().min(getHarvestSummaryQuerySeasonMin).max(getHarvestSummaryQuerySeasonMax)
 })
 
 export const getHarvestSummaryResponseGradeBreakdownItemGradeMax = 40;
@@ -5750,15 +5750,15 @@ export const getHarvestSummaryResponseGradeBreakdownItemGramsMax = 1000000000;
 
 
 export const GetHarvestSummaryResponse = zod.object({
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "season": zod.string(),
-  "verifiedLotCount": zod.number().int(),
-  "grossGrams": zod.number().int(),
-  "rejectedGrams": zod.number().int(),
-  "retainedGrams": zod.number().int(),
+  "verifiedLotCount": zod.int(),
+  "grossGrams": zod.int(),
+  "rejectedGrams": zod.int(),
+  "retainedGrams": zod.int(),
   "gradeBreakdown": zod.array(zod.object({
   "grade": zod.string().min(1).max(getHarvestSummaryResponseGradeBreakdownItemGradeMax),
-  "grams": zod.number().int().min(1).max(getHarvestSummaryResponseGradeBreakdownItemGramsMax)
+  "grams": zod.int().min(1).max(getHarvestSummaryResponseGradeBreakdownItemGramsMax)
 }))
 })
 
@@ -5771,9 +5771,9 @@ export const listHarvestAllocationsQueryPageDefault = 1;
 
 
 export const ListHarvestAllocationsQueryParams = zod.object({
-  "farmId": zod.coerce.string().uuid().optional(),
-  "treeId": zod.coerce.string().uuid().optional(),
-  "season": zod.coerce.string().min(listHarvestAllocationsQuerySeasonMin).max(listHarvestAllocationsQuerySeasonMax).optional(),
+  "farmId": zod.uuid().optional(),
+  "treeId": zod.uuid().optional(),
+  "season": zod.string().min(listHarvestAllocationsQuerySeasonMin).max(listHarvestAllocationsQuerySeasonMax).optional(),
   "page": zod.coerce.number().int().min(1).default(listHarvestAllocationsQueryPageDefault)
 })
 
@@ -5796,40 +5796,40 @@ export const listHarvestAllocationsResponseGiftItemsItemPreviousAllocatedGramsMi
 
 export const ListHarvestAllocationsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(listHarvestAllocationsResponseItemsItemHarvestTimeMax).regex(listHarvestAllocationsResponseItemsItemHarvestTimeRegExp).nullable(),
   "season": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
   "customerName": zod.string(),
-  "orderId": zod.string().uuid(),
-  "approvalId": zod.string().uuid(),
+  "orderId": zod.uuid(),
+  "approvalId": zod.uuid(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "fulfilment": zod.enum(['pickup', 'delivery']),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(listHarvestAllocationsResponseItemsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(listHarvestAllocationsResponseItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "status": zod.enum(['allocated']),
   "createdAt": zod.coerce.date()
 })),
-  "total": zod.number().int(),
+  "total": zod.int(),
   "giftItems": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "giftCertificateId": zod.string().uuid(),
-  "certificateSequence": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "giftCertificateId": zod.uuid(),
+  "certificateSequence": zod.int().min(1),
   "certificateNumber": zod.string(),
   "recipientClaimed": zod.boolean(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(listHarvestAllocationsResponseGiftItemsItemHarvestTimeMax).regex(listHarvestAllocationsResponseGiftItemsItemHarvestTimeRegExp).nullable(),
@@ -5838,20 +5838,20 @@ export const ListHarvestAllocationsResponse = zod.object({
   "treeCode": zod.string(),
   "farmName": zod.string(),
   "schemeName": zod.string(),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(listHarvestAllocationsResponseGiftItemsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(listHarvestAllocationsResponseGiftItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "createdAt": zod.coerce.date()
 })),
-  "giftTotal": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "giftTotal": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
 export const AllocateHarvestLotParams = zod.object({
-  "lotId": zod.coerce.string().uuid()
+  "lotId": zod.uuid()
 })
 
 export const allocateHarvestLotBodyReasonMin = 10;
@@ -5881,51 +5881,51 @@ export const allocateHarvestLotResponseGiftItemsItemPreviousAllocatedGramsMin = 
 
 
 export const AllocateHarvestLotResponse = zod.object({
-  "runId": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
-  "retainedGrams": zod.number().int(),
-  "allocatedGrams": zod.number().int(),
-  "unallocatedGrams": zod.number().int(),
-  "eligibleOrderCount": zod.number().int(),
-  "eligibleGiftCertificateCount": zod.number().int(),
-  "allocationCount": zod.number().int(),
+  "runId": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
+  "retainedGrams": zod.int(),
+  "allocatedGrams": zod.int(),
+  "unallocatedGrams": zod.int(),
+  "eligibleOrderCount": zod.int(),
+  "eligibleGiftCertificateCount": zod.int(),
+  "allocationCount": zod.int(),
   "created": zod.boolean(),
   "message": zod.string(),
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(allocateHarvestLotResponseItemsItemHarvestTimeMax).regex(allocateHarvestLotResponseItemsItemHarvestTimeRegExp).nullable(),
   "season": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
   "customerName": zod.string(),
-  "orderId": zod.string().uuid(),
-  "approvalId": zod.string().uuid(),
+  "orderId": zod.uuid(),
+  "approvalId": zod.uuid(),
   "schemeName": zod.string(),
-  "schemeVersion": zod.number().int(),
+  "schemeVersion": zod.int(),
   "fulfilment": zod.enum(['pickup', 'delivery']),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(allocateHarvestLotResponseItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "status": zod.enum(['allocated']),
   "createdAt": zod.coerce.date()
 })),
   "giftItems": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "giftCertificateId": zod.string().uuid(),
-  "certificateSequence": zod.number().int().min(1),
+  "id": zod.uuid(),
+  "giftCertificateId": zod.uuid(),
+  "certificateSequence": zod.int().min(1),
   "certificateNumber": zod.string(),
   "recipientClaimed": zod.boolean(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
   "harvestTime": zod.string().max(allocateHarvestLotResponseGiftItemsItemHarvestTimeMax).regex(allocateHarvestLotResponseGiftItemsItemHarvestTimeRegExp).nullable(),
@@ -5934,10 +5934,10 @@ export const AllocateHarvestLotResponse = zod.object({
   "treeCode": zod.string(),
   "farmName": zod.string(),
   "schemeName": zod.string(),
-  "allocatedGrams": zod.number().int().min(1),
-  "entitlementGrams": zod.number().int().nullable(),
-  "previousAllocatedGrams": zod.number().int().min(allocateHarvestLotResponseGiftItemsItemPreviousAllocatedGramsMin),
-  "remainingEntitlementGrams": zod.number().int().nullable(),
+  "allocatedGrams": zod.int().min(1),
+  "entitlementGrams": zod.int().nullable(),
+  "previousAllocatedGrams": zod.int().min(allocateHarvestLotResponseGiftItemsItemPreviousAllocatedGramsMin),
+  "remainingEntitlementGrams": zod.int().nullable(),
   "createdAt": zod.coerce.date()
 }))
 })
@@ -5948,8 +5948,8 @@ export const listHarvestFulfilmentsQueryPageDefault = 1;
 
 
 export const ListHarvestFulfilmentsQueryParams = zod.object({
-  "farmId": zod.coerce.string().uuid().optional(),
-  "lotId": zod.coerce.string().uuid().optional(),
+  "farmId": zod.uuid().optional(),
+  "lotId": zod.uuid().optional(),
   "page": zod.coerce.number().int().min(1).default(listHarvestFulfilmentsQueryPageDefault)
 })
 
@@ -5958,21 +5958,21 @@ export const ListHarvestFulfilmentsQueryParams = zod.object({
 
 export const ListHarvestFulfilmentsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "season": zod.string(),
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
+  "allocationId": zod.uuid(),
   "fulfilmentMethod": zod.enum(['pickup', 'delivery']),
-  "quantityGrams": zod.number().int().min(1),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string(),
   "carrierName": zod.string(),
   "trackingReference": zod.string(),
@@ -5983,7 +5983,7 @@ export const ListHarvestFulfilmentsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "events": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "fromStatus": zod.string().nullable(),
   "toStatus": zod.enum(['packed', 'ready', 'dispatched', 'delivered', 'collected', 'received', 'exception', 'cancelled']),
   "action": zod.string(),
@@ -5992,9 +5992,9 @@ export const ListHarvestFulfilmentsResponse = zod.object({
   "createdAt": zod.coerce.date()
 }))
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -6009,8 +6009,8 @@ export const createHarvestFulfilmentBodyReasonMax = 1000;
 
 export const CreateHarvestFulfilmentBody = zod.object({
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
-  "quantityGrams": zod.number().int().min(1),
+  "allocationId": zod.uuid(),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string().min(createHarvestFulfilmentBodyPackageReferenceMin).max(createHarvestFulfilmentBodyPackageReferenceMax),
   "reason": zod.string().min(createHarvestFulfilmentBodyReasonMin).max(createHarvestFulfilmentBodyReasonMax)
 })
@@ -6020,21 +6020,21 @@ export const CreateHarvestFulfilmentBody = zod.object({
 
 export const CreateHarvestFulfilmentResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "season": zod.string(),
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
+  "allocationId": zod.uuid(),
   "fulfilmentMethod": zod.enum(['pickup', 'delivery']),
-  "quantityGrams": zod.number().int().min(1),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string(),
   "carrierName": zod.string(),
   "trackingReference": zod.string(),
@@ -6045,7 +6045,7 @@ export const CreateHarvestFulfilmentResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "events": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "fromStatus": zod.string().nullable(),
   "toStatus": zod.enum(['packed', 'ready', 'dispatched', 'delivered', 'collected', 'received', 'exception', 'cancelled']),
   "action": zod.string(),
@@ -6058,7 +6058,7 @@ export const CreateHarvestFulfilmentResponse = zod.object({
 
 
 export const TransitionHarvestFulfilmentParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const transitionHarvestFulfilmentBodyReasonMin = 5;
@@ -6085,21 +6085,21 @@ export const TransitionHarvestFulfilmentBody = zod.object({
 
 export const TransitionHarvestFulfilmentResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "season": zod.string(),
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
+  "allocationId": zod.uuid(),
   "fulfilmentMethod": zod.enum(['pickup', 'delivery']),
-  "quantityGrams": zod.number().int().min(1),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string(),
   "carrierName": zod.string(),
   "trackingReference": zod.string(),
@@ -6110,7 +6110,7 @@ export const TransitionHarvestFulfilmentResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "events": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "fromStatus": zod.string().nullable(),
   "toStatus": zod.enum(['packed', 'ready', 'dispatched', 'delivered', 'collected', 'received', 'exception', 'cancelled']),
   "action": zod.string(),
@@ -6123,7 +6123,7 @@ export const TransitionHarvestFulfilmentResponse = zod.object({
 
 
 export const ListHarvestFulfilmentEvidenceParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const listHarvestFulfilmentEvidenceResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
@@ -6131,11 +6131,11 @@ export const listHarvestFulfilmentEvidenceResponseItemsItemSha256RegExp = new Re
 
 export const ListHarvestFulfilmentEvidenceResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other']),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(listHarvestFulfilmentEvidenceResponseItemsItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6148,7 +6148,7 @@ export const ListHarvestFulfilmentEvidenceResponse = zod.object({
 
 
 export const RequestHarvestFulfilmentEvidenceUploadParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const requestHarvestFulfilmentEvidenceUploadBodyNameMax = 180;
@@ -6159,31 +6159,31 @@ export const requestHarvestFulfilmentEvidenceUploadBodySizeMax = 10485760;
 
 export const RequestHarvestFulfilmentEvidenceUploadBody = zod.object({
   "name": zod.string().min(1).max(requestHarvestFulfilmentEvidenceUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestHarvestFulfilmentEvidenceUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestHarvestFulfilmentEvidenceUploadBodySizeMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
   "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other'])
 })
 
 export const RequestHarvestFulfilmentEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteHarvestFulfilmentEvidenceUploadParams = zod.object({
-  "id": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "id": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const completeHarvestFulfilmentEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const CompleteHarvestFulfilmentEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "action": zod.enum(['packing', 'dispatch', 'delivery', 'pickup', 'exception', 'other']),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeHarvestFulfilmentEvidenceUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6194,8 +6194,8 @@ export const CompleteHarvestFulfilmentEvidenceUploadResponse = zod.object({
 
 
 export const DownloadHarvestFulfilmentEvidenceParams = zod.object({
-  "id": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "id": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadHarvestFulfilmentEvidenceResponse = zod.unknown()
@@ -6206,21 +6206,21 @@ export const DownloadHarvestFulfilmentEvidenceResponse = zod.unknown()
 
 export const ListMyHarvestFulfilmentsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "season": zod.string(),
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
+  "allocationId": zod.uuid(),
   "fulfilmentMethod": zod.enum(['pickup', 'delivery']),
-  "quantityGrams": zod.number().int().min(1),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string(),
   "carrierName": zod.string(),
   "trackingReference": zod.string(),
@@ -6231,7 +6231,7 @@ export const ListMyHarvestFulfilmentsResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "events": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "fromStatus": zod.string().nullable(),
   "toStatus": zod.enum(['packed', 'ready', 'dispatched', 'delivered', 'collected', 'received', 'exception', 'cancelled']),
   "action": zod.string(),
@@ -6240,14 +6240,14 @@ export const ListMyHarvestFulfilmentsResponse = zod.object({
   "createdAt": zod.coerce.date()
 }))
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
 export const ConfirmHarvestFulfilmentReceiptParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 
@@ -6255,21 +6255,21 @@ export const ConfirmHarvestFulfilmentReceiptParams = zod.object({
 
 export const ConfirmHarvestFulfilmentReceiptResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "lotId": zod.string().uuid(),
-  "lotRevision": zod.number().int(),
+  "id": zod.uuid(),
+  "lotId": zod.uuid(),
+  "lotRevision": zod.int(),
   "lotCode": zod.string(),
   "harvestDate": zod.coerce.date(),
-  "farmId": zod.string().uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "treeId": zod.string().uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "treeCode": zod.string(),
   "season": zod.string(),
   "allocationType": zod.enum(['adoption', 'gift']),
-  "allocationId": zod.string().uuid(),
+  "allocationId": zod.uuid(),
   "fulfilmentMethod": zod.enum(['pickup', 'delivery']),
-  "quantityGrams": zod.number().int().min(1),
+  "quantityGrams": zod.int().min(1),
   "packageReference": zod.string(),
   "carrierName": zod.string(),
   "trackingReference": zod.string(),
@@ -6280,7 +6280,7 @@ export const ConfirmHarvestFulfilmentReceiptResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "events": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "fromStatus": zod.string().nullable(),
   "toStatus": zod.enum(['packed', 'ready', 'dispatched', 'delivered', 'collected', 'received', 'exception', 'cancelled']),
   "action": zod.string(),
@@ -6294,11 +6294,11 @@ export const ConfirmHarvestFulfilmentReceiptResponse = zod.object({
 
 export const ListInventoryLookupsResponse = zod.object({
   "farms": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string()
 })),
   "products": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "safetyReference": zod.string()
@@ -6316,9 +6316,9 @@ export const listInventoryBatchesQueryPageDefault = 1;
 
 
 export const ListInventoryBatchesQueryParams = zod.object({
-  "farmId": zod.coerce.string().uuid().optional(),
+  "farmId": zod.uuid().optional(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']).optional(),
-  "search": zod.coerce.string().max(listInventoryBatchesQuerySearchMax).optional(),
+  "search": zod.string().max(listInventoryBatchesQuerySearchMax).optional(),
   "page": zod.coerce.number().int().min(1).default(listInventoryBatchesQueryPageDefault)
 })
 
@@ -6328,10 +6328,10 @@ export const listInventoryBatchesResponseItemsItemExpiresDateRegExp = new RegExp
 
 export const ListInventoryBatchesResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6339,8 +6339,8 @@ export const ListInventoryBatchesResponse = zod.object({
   "receivedDate": zod.string().regex(listInventoryBatchesResponseItemsItemReceivedDateRegExp),
   "expiresDate": zod.string().regex(listInventoryBatchesResponseItemsItemExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6348,9 +6348,9 @@ export const ListInventoryBatchesResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -6368,14 +6368,14 @@ export const receiveInventoryBatchBodySourceReferenceMax = 240;
 
 
 export const ReceiveInventoryBatchBody = zod.object({
-  "farmId": zod.string().uuid(),
-  "productId": zod.string().uuid(),
+  "farmId": zod.uuid(),
+  "productId": zod.uuid(),
   "batchNumber": zod.string().min(receiveInventoryBatchBodyBatchNumberMin).max(receiveInventoryBatchBodyBatchNumberMax),
   "supplier": zod.string().min(receiveInventoryBatchBodySupplierMin).max(receiveInventoryBatchBodySupplierMax),
   "receivedDate": zod.coerce.date(),
   "expiresDate": zod.coerce.date(),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int().min(1).max(receiveInventoryBatchBodyReceivedUnitsMax),
+  "receivedUnits": zod.int().min(1).max(receiveInventoryBatchBodyReceivedUnitsMax),
   "sourceReference": zod.string().min(receiveInventoryBatchBodySourceReferenceMin).max(receiveInventoryBatchBodySourceReferenceMax)
 })
 
@@ -6386,10 +6386,10 @@ export const receiveInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new 
 
 export const ReceiveInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6397,8 +6397,8 @@ export const ReceiveInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(receiveInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(receiveInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6407,22 +6407,22 @@ export const ReceiveInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(receiveInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6436,7 +6436,7 @@ export const ReceiveInventoryBatchResponse = zod.object({
 
 
 export const GetInventoryBatchParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const getInventoryBatchResponseItemOneReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -6446,10 +6446,10 @@ export const getInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new RegE
 
 export const GetInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6457,8 +6457,8 @@ export const GetInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(getInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(getInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6467,22 +6467,22 @@ export const GetInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(getInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6496,7 +6496,7 @@ export const GetInventoryBatchResponse = zod.object({
 
 
 export const RequestInventoryBatchEvidenceUploadParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const requestInventoryBatchEvidenceUploadBodyNameMax = 180;
@@ -6507,29 +6507,29 @@ export const requestInventoryBatchEvidenceUploadBodySizeMax = 10485760;
 
 export const RequestInventoryBatchEvidenceUploadBody = zod.object({
   "name": zod.string().min(1).max(requestInventoryBatchEvidenceUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestInventoryBatchEvidenceUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestInventoryBatchEvidenceUploadBodySizeMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
 })
 
 export const RequestInventoryBatchEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteInventoryBatchEvidenceUploadParams = zod.object({
-  "batchId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "batchId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const completeInventoryBatchEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
 
 
 export const CompleteInventoryBatchEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeInventoryBatchEvidenceUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6541,15 +6541,15 @@ export const CompleteInventoryBatchEvidenceUploadResponse = zod.object({
 
 
 export const DownloadInventoryBatchEvidenceParams = zod.object({
-  "batchId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "batchId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadInventoryBatchEvidenceResponse = zod.unknown()
 
 
 export const ReleaseInventoryBatchParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const releaseInventoryBatchBodyReasonMin = 5;
@@ -6572,10 +6572,10 @@ export const releaseInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new 
 
 export const ReleaseInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6583,8 +6583,8 @@ export const ReleaseInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(releaseInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(releaseInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6593,22 +6593,22 @@ export const ReleaseInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(releaseInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6622,7 +6622,7 @@ export const ReleaseInventoryBatchResponse = zod.object({
 
 
 export const AdjustInventoryBatchParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const adjustInventoryBatchBodyDeltaUnitsMin = -2000000000;
@@ -6637,7 +6637,7 @@ export const adjustInventoryBatchBodyEvidenceReferenceMax = 240;
 
 
 export const AdjustInventoryBatchBody = zod.object({
-  "deltaUnits": zod.number().int().min(adjustInventoryBatchBodyDeltaUnitsMin).max(adjustInventoryBatchBodyDeltaUnitsMax),
+  "deltaUnits": zod.int().min(adjustInventoryBatchBodyDeltaUnitsMin).max(adjustInventoryBatchBodyDeltaUnitsMax),
   "reason": zod.string().min(adjustInventoryBatchBodyReasonMin).max(adjustInventoryBatchBodyReasonMax),
   "evidenceReference": zod.string().min(adjustInventoryBatchBodyEvidenceReferenceMin).max(adjustInventoryBatchBodyEvidenceReferenceMax)
 })
@@ -6649,10 +6649,10 @@ export const adjustInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new R
 
 export const AdjustInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6660,8 +6660,8 @@ export const AdjustInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(adjustInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(adjustInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6670,22 +6670,22 @@ export const AdjustInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(adjustInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6699,7 +6699,7 @@ export const AdjustInventoryBatchResponse = zod.object({
 
 
 export const RecallInventoryBatchParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const recallInventoryBatchBodyReasonMin = 5;
@@ -6722,10 +6722,10 @@ export const recallInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new R
 
 export const RecallInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6733,8 +6733,8 @@ export const RecallInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(recallInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(recallInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6743,22 +6743,22 @@ export const RecallInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(recallInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6772,7 +6772,7 @@ export const RecallInventoryBatchResponse = zod.object({
 
 
 export const ApplyInventoryBatchParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.uuid()
 })
 
 export const applyInventoryBatchBodyApprovedUseCodeMin = 2;
@@ -6789,11 +6789,11 @@ export const applyInventoryBatchBodyEvidenceReferenceMax = 240;
 
 
 export const ApplyInventoryBatchBody = zod.object({
-  "taskId": zod.string().uuid(),
-  "recommendationId": zod.string().uuid(),
+  "taskId": zod.uuid(),
+  "recommendationId": zod.uuid(),
   "approvedUseCode": zod.string().min(applyInventoryBatchBodyApprovedUseCodeMin).max(applyInventoryBatchBodyApprovedUseCodeMax),
-  "units": zod.number().int().min(1).max(applyInventoryBatchBodyUnitsMax),
-  "idempotencyKey": zod.string().uuid(),
+  "units": zod.int().min(1).max(applyInventoryBatchBodyUnitsMax),
+  "idempotencyKey": zod.uuid(),
   "reason": zod.string().min(applyInventoryBatchBodyReasonMin).max(applyInventoryBatchBodyReasonMax),
   "evidenceReference": zod.string().min(applyInventoryBatchBodyEvidenceReferenceMin).max(applyInventoryBatchBodyEvidenceReferenceMax)
 })
@@ -6805,10 +6805,10 @@ export const applyInventoryBatchResponseItemTwoEvidenceItemSha256RegExp = new Re
 
 export const ApplyInventoryBatchResponse = zod.object({
   "item": zod.object({
-  "id": zod.string().uuid(),
-  "farmId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "farmId": zod.uuid(),
   "farmName": zod.string(),
-  "productId": zod.string().uuid(),
+  "productId": zod.uuid(),
   "productName": zod.string(),
   "approvedUseCodes": zod.array(zod.string()),
   "batchNumber": zod.string(),
@@ -6816,8 +6816,8 @@ export const ApplyInventoryBatchResponse = zod.object({
   "receivedDate": zod.string().regex(applyInventoryBatchResponseItemOneReceivedDateRegExp),
   "expiresDate": zod.string().regex(applyInventoryBatchResponseItemOneExpiresDateRegExp),
   "unit": zod.enum(['g', 'ml', 'item']),
-  "receivedUnits": zod.number().int(),
-  "remainingUnits": zod.number().int(),
+  "receivedUnits": zod.int(),
+  "remainingUnits": zod.int(),
   "state": zod.enum(['quarantined', 'available', 'recalled', 'depleted']),
   "sourceReference": zod.string(),
   "receivedByName": zod.string(),
@@ -6826,22 +6826,22 @@ export const ApplyInventoryBatchResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "sequence": zod.number().int(),
+  "id": zod.uuid(),
+  "sequence": zod.int(),
   "type": zod.enum(['received', 'released', 'adjustment', 'application', 'recall']),
-  "deltaUnits": zod.number().int(),
-  "taskId": zod.string().uuid().nullable(),
-  "recommendationId": zod.string().uuid().nullable(),
+  "deltaUnits": zod.int(),
+  "taskId": zod.uuid().nullable(),
+  "recommendationId": zod.uuid().nullable(),
   "reason": zod.string(),
   "evidenceReference": zod.string(),
   "actorName": zod.string(),
   "createdAt": zod.coerce.date()
 })),
   "evidence": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'released', 'rejected']),
-  "byteSize": zod.number().int().nullable(),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(applyInventoryBatchResponseItemTwoEvidenceItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6855,7 +6855,7 @@ export const ApplyInventoryBatchResponse = zod.object({
 
 
 export const ListRecordsParams = zod.object({
-  "module": zod.coerce.string()
+  "module": zod.string()
 })
 
 export const listRecordsQueryPageDefault = 1;
@@ -6863,8 +6863,8 @@ export const listRecordsQueryPageDefault = 1;
 
 
 export const ListRecordsQueryParams = zod.object({
-  "search": zod.coerce.string().optional(),
-  "status": zod.coerce.string().optional(),
+  "search": zod.string().optional(),
+  "status": zod.string().optional(),
   "page": zod.coerce.number().int().min(1).default(listRecordsQueryPageDefault)
 })
 
@@ -6873,7 +6873,7 @@ export const ListRecordsResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -6881,14 +6881,14 @@ export const ListRecordsResponse = zod.object({
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
 export const CreateRecordParams = zod.object({
-  "module": zod.coerce.string()
+  "module": zod.string()
 })
 
 export const createRecordBodyTitleMin = 2;
@@ -6898,8 +6898,8 @@ export const createRecordBodyTitleMax = 200;
 
 export const CreateRecordBody = zod.object({
   "title": zod.string().min(createRecordBodyTitleMin).max(createRecordBodyTitleMax),
-  "farmId": zod.string().uuid().nullish(),
-  "treeId": zod.string().uuid().nullish(),
+  "farmId": zod.uuid().nullish(),
+  "treeId": zod.uuid().nullish(),
   "data": zod.record(zod.string(), zod.unknown())
 })
 
@@ -6907,7 +6907,7 @@ export const CreateRecordResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -6918,8 +6918,8 @@ export const CreateRecordResponse = zod.object({
 
 
 export const UpdateRecordParams = zod.object({
-  "module": zod.coerce.string(),
-  "id": zod.coerce.string().uuid()
+  "module": zod.string(),
+  "id": zod.uuid()
 })
 
 
@@ -6932,7 +6932,7 @@ export const updateRecordBodyTitleMax = 200;
 
 
 export const UpdateRecordBody = zod.object({
-  "version": zod.number().int().min(1),
+  "version": zod.int().min(1),
   "reason": zod.string().min(updateRecordBodyReasonMin).max(updateRecordBodyReasonMax),
   "status": zod.string().optional(),
   "title": zod.string().min(updateRecordBodyTitleMin).max(updateRecordBodyTitleMax).optional(),
@@ -6943,7 +6943,7 @@ export const UpdateRecordResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -6954,14 +6954,14 @@ export const UpdateRecordResponse = zod.object({
 
 
 export const GetPermanentTreeIdentityLabelParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const GetPermanentTreeIdentityLabelResponse = zod.unknown()
 
 
 export const ListObservationEvidenceParams = zod.object({
-  "observationId": zod.coerce.string().uuid()
+  "observationId": zod.uuid()
 })
 
 
@@ -6970,11 +6970,11 @@ export const listObservationEvidenceResponseItemsItemSha256RegExp = new RegExp('
 
 export const ListObservationEvidenceResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(listObservationEvidenceResponseItemsItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -6990,7 +6990,7 @@ export const ListObservationEvidenceResponse = zod.object({
 
 
 export const RequestObservationEvidenceUploadParams = zod.object({
-  "observationId": zod.coerce.string().uuid()
+  "observationId": zod.uuid()
 })
 
 export const requestObservationEvidenceUploadBodyNameMax = 180;
@@ -7001,19 +7001,19 @@ export const requestObservationEvidenceUploadBodySizeMax = 10485760;
 
 export const RequestObservationEvidenceUploadBody = zod.object({
   "name": zod.string().min(1).max(requestObservationEvidenceUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestObservationEvidenceUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestObservationEvidenceUploadBodySizeMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
 })
 
 export const RequestObservationEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteObservationEvidenceUploadParams = zod.object({
-  "observationId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "observationId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 
@@ -7021,11 +7021,11 @@ export const completeObservationEvidenceUploadResponseSha256RegExp = new RegExp(
 
 
 export const CompleteObservationEvidenceUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeObservationEvidenceUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -7038,15 +7038,15 @@ export const CompleteObservationEvidenceUploadResponse = zod.object({
 
 
 export const DownloadObservationEvidenceParams = zod.object({
-  "observationId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "observationId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadObservationEvidenceResponse = zod.unknown()
 
 
 export const ListFarmAuthorityDocumentsParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 
@@ -7055,11 +7055,11 @@ export const listFarmAuthorityDocumentsResponseItemsItemSha256RegExp = new RegEx
 
 export const ListFarmAuthorityDocumentsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(listFarmAuthorityDocumentsResponseItemsItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "reviewerName": zod.string().nullable(),
@@ -7075,7 +7075,7 @@ export const ListFarmAuthorityDocumentsResponse = zod.object({
 
 
 export const RequestFarmAuthorityDocumentUploadParams = zod.object({
-  "farmId": zod.coerce.string().uuid()
+  "farmId": zod.uuid()
 })
 
 export const requestFarmAuthorityDocumentUploadBodyNameMax = 180;
@@ -7086,19 +7086,19 @@ export const requestFarmAuthorityDocumentUploadBodySizeMax = 20971520;
 
 export const RequestFarmAuthorityDocumentUploadBody = zod.object({
   "name": zod.string().min(1).max(requestFarmAuthorityDocumentUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestFarmAuthorityDocumentUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestFarmAuthorityDocumentUploadBodySizeMax),
   "contentType": zod.enum(['application/pdf'])
 })
 
 export const RequestFarmAuthorityDocumentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteFarmAuthorityDocumentUploadParams = zod.object({
-  "farmId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "farmId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 
@@ -7106,11 +7106,11 @@ export const completeFarmAuthorityDocumentUploadResponseSha256RegExp = new RegEx
 
 
 export const CompleteFarmAuthorityDocumentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeFarmAuthorityDocumentUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "reviewerName": zod.string().nullable(),
@@ -7123,8 +7123,8 @@ export const CompleteFarmAuthorityDocumentUploadResponse = zod.object({
 
 
 export const ReviewFarmAuthorityDocumentParams = zod.object({
-  "farmId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "farmId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const reviewFarmAuthorityDocumentBodyReasonMin = 10;
@@ -7136,7 +7136,7 @@ export const reviewFarmAuthorityDocumentBodyReasonMax = 2000;
 export const ReviewFarmAuthorityDocumentBody = zod.object({
   "decision": zod.enum(['approve', 'reject']),
   "reason": zod.string().min(reviewFarmAuthorityDocumentBodyReasonMin).max(reviewFarmAuthorityDocumentBodyReasonMax),
-  "sourceVersion": zod.number().int().min(1)
+  "sourceVersion": zod.int().min(1)
 })
 
 
@@ -7144,11 +7144,11 @@ export const reviewFarmAuthorityDocumentResponseSha256RegExp = new RegExp('^[a-f
 
 
 export const ReviewFarmAuthorityDocumentResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected', 'expired']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(reviewFarmAuthorityDocumentResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "reviewerName": zod.string().nullable(),
@@ -7161,15 +7161,15 @@ export const ReviewFarmAuthorityDocumentResponse = zod.object({
 
 
 export const DownloadFarmAuthorityDocumentParams = zod.object({
-  "farmId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "farmId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadFarmAuthorityDocumentResponse = zod.unknown()
 
 
 export const ListProductSafetyDocumentsParams = zod.object({
-  "productId": zod.coerce.string().uuid()
+  "productId": zod.uuid()
 })
 
 
@@ -7178,11 +7178,11 @@ export const listProductSafetyDocumentsResponseItemsItemSha256RegExp = new RegEx
 
 export const ListProductSafetyDocumentsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(listProductSafetyDocumentsResponseItemsItemSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -7198,7 +7198,7 @@ export const ListProductSafetyDocumentsResponse = zod.object({
 
 
 export const RequestProductSafetyDocumentUploadParams = zod.object({
-  "productId": zod.coerce.string().uuid()
+  "productId": zod.uuid()
 })
 
 export const requestProductSafetyDocumentUploadBodyNameMax = 180;
@@ -7209,19 +7209,19 @@ export const requestProductSafetyDocumentUploadBodySizeMax = 20971520;
 
 export const RequestProductSafetyDocumentUploadBody = zod.object({
   "name": zod.string().min(1).max(requestProductSafetyDocumentUploadBodyNameMax),
-  "size": zod.number().int().min(1).max(requestProductSafetyDocumentUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestProductSafetyDocumentUploadBodySizeMax),
   "contentType": zod.enum(['application/pdf'])
 })
 
 export const RequestProductSafetyDocumentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteProductSafetyDocumentUploadParams = zod.object({
-  "productId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "productId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 
@@ -7229,11 +7229,11 @@ export const completeProductSafetyDocumentUploadResponseSha256RegExp = new RegEx
 
 
 export const CompleteProductSafetyDocumentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
-  "sourceVersion": zod.number().int().min(1),
-  "byteSize": zod.number().int().nullable(),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
   "sha256": zod.string().regex(completeProductSafetyDocumentUploadResponseSha256RegExp).nullable(),
   "reviewReason": zod.string().nullable(),
   "uploadedByName": zod.string(),
@@ -7246,8 +7246,8 @@ export const CompleteProductSafetyDocumentUploadResponse = zod.object({
 
 
 export const DownloadProductSafetyDocumentParams = zod.object({
-  "productId": zod.coerce.string().uuid(),
-  "evidenceId": zod.coerce.string().uuid()
+  "productId": zod.uuid(),
+  "evidenceId": zod.uuid()
 })
 
 export const DownloadProductSafetyDocumentResponse = zod.unknown()
@@ -7263,8 +7263,8 @@ export const listSupportCasesQuerySearchMax = 200;
 export const ListSupportCasesQueryParams = zod.object({
   "view": zod.enum(['mine', 'queue']).default(listSupportCasesQueryViewDefault),
   "page": zod.coerce.number().int().min(1).default(listSupportCasesQueryPageDefault),
-  "status": zod.coerce.string().optional(),
-  "search": zod.coerce.string().max(listSupportCasesQuerySearchMax).optional()
+  "status": zod.string().optional(),
+  "search": zod.string().max(listSupportCasesQuerySearchMax).optional()
 })
 
 export const ListSupportCasesResponse = zod.object({
@@ -7273,7 +7273,7 @@ export const ListSupportCasesResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -7288,7 +7288,7 @@ export const ListSupportCasesResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string(),
   "attachments": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 }))
@@ -7300,13 +7300,13 @@ export const ListSupportCasesResponse = zod.object({
   "resolvedAt": zod.string().nullable(),
   "ownerId": zod.string().nullable(),
   "ownerName": zod.string().nullable(),
-  "rating": zod.number().int().nullable(),
+  "rating": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int(),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
   "staff": zod.boolean()
 })
 
@@ -7324,9 +7324,9 @@ export const CreateSupportCaseBody = zod.object({
   "category": zod.enum(['adoption', 'payment', 'tree identity', 'update', 'harvest', 'delivery', 'nutrition', 'gifting', 'farm visit', 'privacy', 'complaint']),
   "severity": zod.enum(['normal', 'high', 'urgent']),
   "description": zod.string().min(createSupportCaseBodyDescriptionMin).max(createSupportCaseBodyDescriptionMax),
-  "requestId": zod.string().uuid(),
+  "requestId": zod.uuid(),
   "allocationType": zod.enum(['adoption', 'gift']).optional(),
-  "allocationId": zod.string().uuid().optional(),
+  "allocationId": zod.uuid().optional(),
   "requestedOutcome": zod.enum(['review-shortfall', 'review-delivery', 'review-quality', 'review-refund']).optional()
 })
 
@@ -7335,7 +7335,7 @@ export const CreateSupportCaseResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -7350,7 +7350,7 @@ export const CreateSupportCaseResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string(),
   "attachments": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 }))
@@ -7362,14 +7362,14 @@ export const CreateSupportCaseResponse = zod.object({
   "resolvedAt": zod.string().nullable(),
   "ownerId": zod.string().nullable(),
   "ownerName": zod.string().nullable(),
-  "rating": zod.number().int().nullable(),
+  "rating": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })
 
 
 export const GetSupportCaseParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const GetSupportCaseResponse = zod.object({
@@ -7377,7 +7377,7 @@ export const GetSupportCaseResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -7392,7 +7392,7 @@ export const GetSupportCaseResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string(),
   "attachments": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 }))
@@ -7404,14 +7404,14 @@ export const GetSupportCaseResponse = zod.object({
   "resolvedAt": zod.string().nullable(),
   "ownerId": zod.string().nullable(),
   "ownerName": zod.string().nullable(),
-  "rating": zod.number().int().nullable(),
+  "rating": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })
 
 
 export const UpdateSupportCaseParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 
@@ -7428,12 +7428,12 @@ export const updateSupportCaseBodyFeedbackMax = 2000;
 
 
 export const UpdateSupportCaseBody = zod.object({
-  "version": zod.number().int().min(1),
+  "version": zod.int().min(1),
   "reason": zod.string().min(updateSupportCaseBodyReasonMin).max(updateSupportCaseBodyReasonMax),
   "status": zod.enum(['open', 'in-progress', 'escalated', 'resolved', 'reopened', 'closed']).optional(),
-  "ownerId": zod.string().uuid().nullish(),
+  "ownerId": zod.uuid().nullish(),
   "resolution": zod.string().min(updateSupportCaseBodyResolutionMin).max(updateSupportCaseBodyResolutionMax).optional(),
-  "rating": zod.number().int().min(1).max(updateSupportCaseBodyRatingMax).optional(),
+  "rating": zod.int().min(1).max(updateSupportCaseBodyRatingMax).optional(),
   "feedback": zod.string().max(updateSupportCaseBodyFeedbackMax).optional()
 })
 
@@ -7442,7 +7442,7 @@ export const UpdateSupportCaseResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -7457,7 +7457,7 @@ export const UpdateSupportCaseResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string(),
   "attachments": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 }))
@@ -7469,14 +7469,14 @@ export const UpdateSupportCaseResponse = zod.object({
   "resolvedAt": zod.string().nullable(),
   "ownerId": zod.string().nullable(),
   "ownerName": zod.string().nullable(),
-  "rating": zod.number().int().nullable(),
+  "rating": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })
 
 
 export const AddSupportMessageParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const addSupportMessageBodyBodyMax = 10000;
@@ -7488,8 +7488,8 @@ export const addSupportMessageBodyAttachmentIdsMax = 1;
 export const AddSupportMessageBody = zod.object({
   "body": zod.string().min(1).max(addSupportMessageBodyBodyMax),
   "audience": zod.enum(['customer', 'internal']),
-  "requestId": zod.string().uuid(),
-  "attachmentIds": zod.array(zod.string().uuid()).max(addSupportMessageBodyAttachmentIdsMax).optional()
+  "requestId": zod.uuid(),
+  "attachmentIds": zod.array(zod.uuid()).max(addSupportMessageBodyAttachmentIdsMax).optional()
 })
 
 export const AddSupportMessageResponse = zod.object({
@@ -7497,7 +7497,7 @@ export const AddSupportMessageResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
   "status": zod.string(),
-  "version": zod.number().int(),
+  "version": zod.int(),
   "createdAt": zod.string(),
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
@@ -7512,7 +7512,7 @@ export const AddSupportMessageResponse = zod.object({
   "body": zod.string(),
   "createdAt": zod.string(),
   "attachments": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 }))
@@ -7524,14 +7524,14 @@ export const AddSupportMessageResponse = zod.object({
   "resolvedAt": zod.string().nullable(),
   "ownerId": zod.string().nullable(),
   "ownerName": zod.string().nullable(),
-  "rating": zod.number().int().nullable(),
+  "rating": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })
 
 
 export const RequestSupportAttachmentUploadParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const requestSupportAttachmentUploadBodyNameMax = 200;
@@ -7543,31 +7543,31 @@ export const requestSupportAttachmentUploadBodySizeMax = 8388608;
 export const RequestSupportAttachmentUploadBody = zod.object({
   "name": zod.string().min(1).max(requestSupportAttachmentUploadBodyNameMax),
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
-  "size": zod.number().int().min(1).max(requestSupportAttachmentUploadBodySizeMax),
+  "size": zod.int().min(1).max(requestSupportAttachmentUploadBodySizeMax),
   "audience": zod.enum(['customer', 'internal'])
 })
 
 export const RequestSupportAttachmentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
-  "uploadUrl": zod.string().url()
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
 })
 
 
 export const CompleteSupportAttachmentUploadParams = zod.object({
-  "id": zod.coerce.string().uuid(),
-  "attachmentId": zod.coerce.string().uuid()
+  "id": zod.uuid(),
+  "attachmentId": zod.uuid()
 })
 
 export const CompleteSupportAttachmentUploadResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "url": zod.string()
 })
 
 
 export const GetSupportAttachmentFileParams = zod.object({
-  "id": zod.coerce.string().uuid(),
-  "attachmentId": zod.coerce.string().uuid()
+  "id": zod.uuid(),
+  "attachmentId": zod.uuid()
 })
 
 export const GetSupportAttachmentFileResponse = zod.unknown()
@@ -7590,10 +7590,10 @@ export const ListNotificationsResponse = zod.object({
   "createdAt": zod.string(),
   "readAt": zod.string().nullable()
 })),
-  "total": zod.number().int(),
-  "unread": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "unread": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -7602,7 +7602,7 @@ export const readNotificationsBodyIdsMax = 100;
 
 
 export const ReadNotificationsBody = zod.object({
-  "ids": zod.array(zod.string().uuid()).min(1).max(readNotificationsBodyIdsMax)
+  "ids": zod.array(zod.uuid()).min(1).max(readNotificationsBodyIdsMax)
 })
 
 export const ReadNotificationsResponse = zod.object({
@@ -7619,7 +7619,7 @@ export const listAccessUsersQuerySearchMax = 120;
 
 export const ListAccessUsersQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listAccessUsersQueryPageDefault),
-  "search": zod.coerce.string().max(listAccessUsersQuerySearchMax).optional()
+  "search": zod.string().max(listAccessUsersQuerySearchMax).optional()
 })
 
 export const ListAccessUsersResponse = zod.object({
@@ -7632,9 +7632,9 @@ export const ListAccessUsersResponse = zod.object({
   "scope": zod.string()
 }))
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int(),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
   "canManage": zod.boolean()
 })
 
@@ -7649,8 +7649,8 @@ export const ListAccessReviewQueryParams = zod.object({
 
 export const ListAccessReviewResponse = zod.object({
   "items": zod.array(zod.object({
-  "grantId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "grantId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
   "role": zod.string(),
   "scope": zod.string(),
@@ -7661,9 +7661,9 @@ export const ListAccessReviewResponse = zod.object({
   "decision": zod.union([zod.literal('keep'),zod.literal('revoke'),zod.literal(null)]).nullable(),
   "reviewReason": zod.string().nullable()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -7673,13 +7673,13 @@ export const reviewAccessGrantBodyReasonMax = 2000;
 
 
 export const ReviewAccessGrantBody = zod.object({
-  "grantId": zod.string().uuid(),
+  "grantId": zod.uuid(),
   "decision": zod.enum(['keep', 'revoke']),
   "reason": zod.string().min(reviewAccessGrantBodyReasonMin).max(reviewAccessGrantBodyReasonMax)
 })
 
 export const ReviewAccessGrantResponse = zod.object({
-  "grantId": zod.string().uuid(),
+  "grantId": zod.uuid(),
   "decision": zod.enum(['keep', 'revoke']),
   "message": zod.string()
 })
@@ -7707,36 +7707,36 @@ export const GetSalesDashboardResponse = zod.object({
   "role": zod.enum(['super-administrator', 'finance', 'team-head', 'sales-agent', 'none']),
   "roles": zod.array(zod.enum(['super-administrator', 'finance', 'team-head', 'sales-agent'])),
   "teams": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
-  "teamHeadId": zod.string().uuid(),
+  "teamHeadId": zod.uuid(),
   "teamHeadName": zod.string(),
-  "commissionRateBps": zod.number().int().min(getSalesDashboardResponseTeamsItemCommissionRateBpsMin).max(getSalesDashboardResponseTeamsItemCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(getSalesDashboardResponseTeamsItemCommissionRateBpsMin).max(getSalesDashboardResponseTeamsItemCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "agents": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMin).max(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMax),
+  "shareBps": zod.int().min(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMin).max(getSalesDashboardResponseTeamsItemAgentsItemShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })),
   "createdAt": zod.coerce.date()
 })),
   "agentTeam": zod.union([zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
-  "teamHeadId": zod.string().uuid(),
+  "teamHeadId": zod.uuid(),
   "teamHeadName": zod.string(),
-  "commissionRateBps": zod.number().int().min(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMin).max(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMin).max(getSalesDashboardResponseAgentTeamOneCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "agents": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMin).max(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMax),
+  "shareBps": zod.int().min(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMin).max(getSalesDashboardResponseAgentTeamOneAgentsItemShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })),
@@ -7744,8 +7744,8 @@ export const GetSalesDashboardResponse = zod.object({
 }),zod.null()]),
   "settings": zod.object({
   "configured": zod.boolean(),
-  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
-  "availabilityDays": zod.number().int().min(getSalesDashboardResponseSettingsAvailabilityDaysMin).max(getSalesDashboardResponseSettingsAvailabilityDaysMax).nullable(),
+  "minimumWithdrawalPaise": zod.int().min(1).nullable(),
+  "availabilityDays": zod.int().min(getSalesDashboardResponseSettingsAvailabilityDaysMin).max(getSalesDashboardResponseSettingsAvailabilityDaysMax).nullable(),
   "updatedAt": zod.coerce.date().nullable()
 }),
   "canCreateTeam": zod.boolean(),
@@ -7756,11 +7756,11 @@ export const GetSalesDashboardResponse = zod.object({
 
 
 export const ListSalesHistoryAgentsQueryParams = zod.object({
-  "teamId": zod.coerce.string().uuid().optional()
+  "teamId": zod.uuid().optional()
 })
 
 export const ListSalesHistoryAgentsResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "displayName": zod.string()
 })
 export const ListSalesHistoryAgentsResponse = zod.array(ListSalesHistoryAgentsResponseItem)
@@ -7775,18 +7775,18 @@ export const listSalesTeamsResponseAgentsItemShareBpsMax = 10000;
 
 
 export const ListSalesTeamsResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
-  "teamHeadId": zod.string().uuid(),
+  "teamHeadId": zod.uuid(),
   "teamHeadName": zod.string(),
-  "commissionRateBps": zod.number().int().min(listSalesTeamsResponseCommissionRateBpsMin).max(listSalesTeamsResponseCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(listSalesTeamsResponseCommissionRateBpsMin).max(listSalesTeamsResponseCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "agents": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(listSalesTeamsResponseAgentsItemShareBpsMin).max(listSalesTeamsResponseAgentsItemShareBpsMax),
+  "shareBps": zod.int().min(listSalesTeamsResponseAgentsItemShareBpsMin).max(listSalesTeamsResponseAgentsItemShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })),
@@ -7808,8 +7808,8 @@ export const createSalesTeamBodyReasonMax = 1000;
 
 export const CreateSalesTeamBody = zod.object({
   "name": zod.string().min(createSalesTeamBodyNameMin).max(createSalesTeamBodyNameMax),
-  "teamHeadId": zod.string().uuid(),
-  "commissionRateBps": zod.number().int().min(createSalesTeamBodyCommissionRateBpsMin).max(createSalesTeamBodyCommissionRateBpsMax),
+  "teamHeadId": zod.uuid(),
+  "commissionRateBps": zod.int().min(createSalesTeamBodyCommissionRateBpsMin).max(createSalesTeamBodyCommissionRateBpsMax),
   "reason": zod.string().min(createSalesTeamBodyReasonMin).max(createSalesTeamBodyReasonMax)
 })
 
@@ -7822,18 +7822,18 @@ export const createSalesTeamResponseAgentsItemShareBpsMax = 10000;
 
 
 export const CreateSalesTeamResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
-  "teamHeadId": zod.string().uuid(),
+  "teamHeadId": zod.uuid(),
   "teamHeadName": zod.string(),
-  "commissionRateBps": zod.number().int().min(createSalesTeamResponseCommissionRateBpsMin).max(createSalesTeamResponseCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(createSalesTeamResponseCommissionRateBpsMin).max(createSalesTeamResponseCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "agents": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(createSalesTeamResponseAgentsItemShareBpsMin).max(createSalesTeamResponseAgentsItemShareBpsMax),
+  "shareBps": zod.int().min(createSalesTeamResponseAgentsItemShareBpsMin).max(createSalesTeamResponseAgentsItemShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })),
@@ -7842,7 +7842,7 @@ export const CreateSalesTeamResponse = zod.object({
 
 
 export const UpdateSalesTeamParams = zod.object({
-  "teamId": zod.coerce.string().uuid()
+  "teamId": zod.uuid()
 })
 
 export const updateSalesTeamBodyCommissionRateBpsMin = 0;
@@ -7854,7 +7854,7 @@ export const updateSalesTeamBodyReasonMax = 1000;
 
 
 export const UpdateSalesTeamBody = zod.object({
-  "commissionRateBps": zod.number().int().min(updateSalesTeamBodyCommissionRateBpsMin).max(updateSalesTeamBodyCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(updateSalesTeamBodyCommissionRateBpsMin).max(updateSalesTeamBodyCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "reason": zod.string().min(updateSalesTeamBodyReasonMin).max(updateSalesTeamBodyReasonMax)
 })
@@ -7868,18 +7868,18 @@ export const updateSalesTeamResponseAgentsItemShareBpsMax = 10000;
 
 
 export const UpdateSalesTeamResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
-  "teamHeadId": zod.string().uuid(),
+  "teamHeadId": zod.uuid(),
   "teamHeadName": zod.string(),
-  "commissionRateBps": zod.number().int().min(updateSalesTeamResponseCommissionRateBpsMin).max(updateSalesTeamResponseCommissionRateBpsMax),
+  "commissionRateBps": zod.int().min(updateSalesTeamResponseCommissionRateBpsMin).max(updateSalesTeamResponseCommissionRateBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "agents": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(updateSalesTeamResponseAgentsItemShareBpsMin).max(updateSalesTeamResponseAgentsItemShareBpsMax),
+  "shareBps": zod.int().min(updateSalesTeamResponseAgentsItemShareBpsMin).max(updateSalesTeamResponseAgentsItemShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })),
@@ -7888,7 +7888,7 @@ export const UpdateSalesTeamResponse = zod.object({
 
 
 export const AddSalesAgentParams = zod.object({
-  "teamId": zod.coerce.string().uuid()
+  "teamId": zod.uuid()
 })
 
 export const addSalesAgentBodyShareBpsMin = 0;
@@ -7900,8 +7900,8 @@ export const addSalesAgentBodyReasonMax = 1000;
 
 
 export const AddSalesAgentBody = zod.object({
-  "userId": zod.string().uuid(),
-  "shareBps": zod.number().int().min(addSalesAgentBodyShareBpsMin).max(addSalesAgentBodyShareBpsMax),
+  "userId": zod.uuid(),
+  "shareBps": zod.int().min(addSalesAgentBodyShareBpsMin).max(addSalesAgentBodyShareBpsMax),
   "reason": zod.string().min(addSalesAgentBodyReasonMin).max(addSalesAgentBodyReasonMax)
 })
 
@@ -7911,18 +7911,18 @@ export const addSalesAgentResponseShareBpsMax = 10000;
 
 
 export const AddSalesAgentResponse = zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(addSalesAgentResponseShareBpsMin).max(addSalesAgentResponseShareBpsMax),
+  "shareBps": zod.int().min(addSalesAgentResponseShareBpsMin).max(addSalesAgentResponseShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })
 
 
 export const CreateSalesAgentInviteParams = zod.object({
-  "teamId": zod.coerce.string().uuid()
+  "teamId": zod.uuid()
 })
 
 export const createSalesAgentInviteBodyShareBpsMin = 0;
@@ -7934,12 +7934,12 @@ export const createSalesAgentInviteBodyReasonMax = 1000;
 
 
 export const CreateSalesAgentInviteBody = zod.object({
-  "shareBps": zod.number().int().min(createSalesAgentInviteBodyShareBpsMin).max(createSalesAgentInviteBodyShareBpsMax),
+  "shareBps": zod.int().min(createSalesAgentInviteBodyShareBpsMin).max(createSalesAgentInviteBodyShareBpsMax),
   "reason": zod.string().min(createSalesAgentInviteBodyReasonMin).max(createSalesAgentInviteBodyReasonMax)
 })
 
 export const CreateSalesAgentInviteResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "inviteUrl": zod.string(),
   "expiresAt": zod.coerce.date()
 })
@@ -7960,18 +7960,18 @@ export const claimSalesAgentInviteResponseShareBpsMax = 10000;
 
 
 export const ClaimSalesAgentInviteResponse = zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(claimSalesAgentInviteResponseShareBpsMin).max(claimSalesAgentInviteResponseShareBpsMax),
+  "shareBps": zod.int().min(claimSalesAgentInviteResponseShareBpsMin).max(claimSalesAgentInviteResponseShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })
 
 
 export const UpdateSalesAgentParams = zod.object({
-  "agentId": zod.coerce.string().uuid()
+  "agentId": zod.uuid()
 })
 
 export const updateSalesAgentBodyShareBpsMin = 0;
@@ -7983,7 +7983,7 @@ export const updateSalesAgentBodyReasonMax = 1000;
 
 
 export const UpdateSalesAgentBody = zod.object({
-  "shareBps": zod.number().int().min(updateSalesAgentBodyShareBpsMin).max(updateSalesAgentBodyShareBpsMax),
+  "shareBps": zod.int().min(updateSalesAgentBodyShareBpsMin).max(updateSalesAgentBodyShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "reason": zod.string().min(updateSalesAgentBodyReasonMin).max(updateSalesAgentBodyReasonMax)
 })
@@ -7994,11 +7994,11 @@ export const updateSalesAgentResponseShareBpsMax = 10000;
 
 
 export const UpdateSalesAgentResponse = zod.object({
-  "id": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "teamId": zod.uuid(),
+  "userId": zod.uuid(),
   "displayName": zod.string(),
-  "shareBps": zod.number().int().min(updateSalesAgentResponseShareBpsMin).max(updateSalesAgentResponseShareBpsMax),
+  "shareBps": zod.int().min(updateSalesAgentResponseShareBpsMin).max(updateSalesAgentResponseShareBpsMax),
   "status": zod.enum(['active', 'suspended']),
   "createdAt": zod.coerce.date()
 })
@@ -8012,8 +8012,8 @@ export const getSalesSettingsResponseAvailabilityDaysMax = 365;
 
 export const GetSalesSettingsResponse = zod.object({
   "configured": zod.boolean(),
-  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
-  "availabilityDays": zod.number().int().min(getSalesSettingsResponseAvailabilityDaysMin).max(getSalesSettingsResponseAvailabilityDaysMax).nullable(),
+  "minimumWithdrawalPaise": zod.int().min(1).nullable(),
+  "availabilityDays": zod.int().min(getSalesSettingsResponseAvailabilityDaysMin).max(getSalesSettingsResponseAvailabilityDaysMax).nullable(),
   "updatedAt": zod.coerce.date().nullable()
 })
 
@@ -8029,8 +8029,8 @@ export const updateSalesSettingsBodyReasonMax = 1000;
 
 
 export const UpdateSalesSettingsBody = zod.object({
-  "minimumWithdrawalPaise": zod.number().int().min(1).max(updateSalesSettingsBodyMinimumWithdrawalPaiseMax),
-  "availabilityDays": zod.number().int().min(updateSalesSettingsBodyAvailabilityDaysMin).max(updateSalesSettingsBodyAvailabilityDaysMax),
+  "minimumWithdrawalPaise": zod.int().min(1).max(updateSalesSettingsBodyMinimumWithdrawalPaiseMax),
+  "availabilityDays": zod.int().min(updateSalesSettingsBodyAvailabilityDaysMin).max(updateSalesSettingsBodyAvailabilityDaysMax),
   "reason": zod.string().min(updateSalesSettingsBodyReasonMin).max(updateSalesSettingsBodyReasonMax)
 })
 
@@ -8042,8 +8042,8 @@ export const updateSalesSettingsResponseAvailabilityDaysMax = 365;
 
 export const UpdateSalesSettingsResponse = zod.object({
   "configured": zod.boolean(),
-  "minimumWithdrawalPaise": zod.number().int().min(1).nullable(),
-  "availabilityDays": zod.number().int().min(updateSalesSettingsResponseAvailabilityDaysMin).max(updateSalesSettingsResponseAvailabilityDaysMax).nullable(),
+  "minimumWithdrawalPaise": zod.int().min(1).nullable(),
+  "availabilityDays": zod.int().min(updateSalesSettingsResponseAvailabilityDaysMin).max(updateSalesSettingsResponseAvailabilityDaysMax).nullable(),
   "updatedAt": zod.coerce.date().nullable()
 })
 
@@ -8060,37 +8060,37 @@ export const listSalesBookingIntentsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\
 export const ListSalesBookingIntentsQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listSalesBookingIntentsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(listSalesBookingIntentsQueryPageSizeMax).default(listSalesBookingIntentsQueryPageSizeDefault),
-  "from": zod.coerce.string().regex(listSalesBookingIntentsQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(listSalesBookingIntentsQueryToRegExp).optional(),
+  "from": zod.string().regex(listSalesBookingIntentsQueryFromRegExp).optional(),
+  "to": zod.string().regex(listSalesBookingIntentsQueryToRegExp).optional(),
   "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']).optional(),
-  "agentId": zod.coerce.string().uuid().optional(),
-  "teamId": zod.coerce.string().uuid().optional()
+  "agentId": zod.uuid().optional(),
+  "teamId": zod.uuid().optional()
 })
 
 export const ListSalesBookingIntentsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "treeId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
   "treeName": zod.string(),
   "schemeName": zod.string(),
   "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']),
   "expiresAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
-  "orderId": zod.string().uuid().nullable()
+  "orderId": zod.uuid().nullable()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
 export const CreateSalesBookingIntentBody = zod.object({
-  "treeId": zod.string().uuid(),
-  "offerId": zod.string().uuid()
+  "treeId": zod.uuid(),
+  "offerId": zod.uuid()
 })
 
 export const CreateSalesBookingIntentResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "checkoutUrl": zod.string(),
   "expiresAt": zod.coerce.date()
 })
@@ -8108,11 +8108,11 @@ export const listSalesBookingsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$
 export const ListSalesBookingsQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listSalesBookingsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(listSalesBookingsQueryPageSizeMax).default(listSalesBookingsQueryPageSizeDefault),
-  "from": zod.coerce.string().regex(listSalesBookingsQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(listSalesBookingsQueryToRegExp).optional(),
+  "from": zod.string().regex(listSalesBookingsQueryFromRegExp).optional(),
+  "to": zod.string().regex(listSalesBookingsQueryToRegExp).optional(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']).optional(),
-  "agentId": zod.coerce.string().uuid().optional(),
-  "teamId": zod.coerce.string().uuid().optional()
+  "agentId": zod.uuid().optional(),
+  "teamId": zod.uuid().optional()
 })
 
 
@@ -8132,44 +8132,48 @@ export const listSalesBookingsResponseItemsItemTeamHeadPaiseMin = 0;
 
 export const ListSalesBookingsResponse = zod.object({
   "items": zod.array(zod.object({
-  "orderId": zod.string().uuid(),
-  "teamId": zod.string().uuid(),
+  "orderId": zod.uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
   "agentName": zod.string(),
   "treeName": zod.string(),
   "schemeName": zod.string(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
   "paymentMode": zod.enum(['live', 'test']),
-  "totalPaise": zod.number().int().min(1),
-  "commissionRateBps": zod.number().int().min(listSalesBookingsResponseItemsItemCommissionRateBpsMin).max(listSalesBookingsResponseItemsItemCommissionRateBpsMax),
-  "agentShareBps": zod.number().int().min(listSalesBookingsResponseItemsItemAgentShareBpsMin).max(listSalesBookingsResponseItemsItemAgentShareBpsMax),
-  "poolPaise": zod.number().int().min(listSalesBookingsResponseItemsItemPoolPaiseMin),
-  "agentPaise": zod.number().int().min(listSalesBookingsResponseItemsItemAgentPaiseMin),
-  "teamHeadPaise": zod.number().int().min(listSalesBookingsResponseItemsItemTeamHeadPaiseMin).nullable(),
+  "totalPaise": zod.int().min(1),
+  "commissionRateBps": zod.int().min(listSalesBookingsResponseItemsItemCommissionRateBpsMin).max(listSalesBookingsResponseItemsItemCommissionRateBpsMax),
+  "agentShareBps": zod.int().min(listSalesBookingsResponseItemsItemAgentShareBpsMin).max(listSalesBookingsResponseItemsItemAgentShareBpsMax),
+  "poolPaise": zod.int().min(listSalesBookingsResponseItemsItemPoolPaiseMin),
+  "agentPaise": zod.int().min(listSalesBookingsResponseItemsItemAgentPaiseMin),
+  "teamHeadPaise": zod.int().min(listSalesBookingsResponseItemsItemTeamHeadPaiseMin).nullable(),
   "createdAt": zod.coerce.date(),
   "paymentId": zod.string().nullable()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
+
+export const ExportSalesBookingsQueryParams = zod.object({
+  "teamId": zod.uuid().optional()
+})
 
 export const ExportSalesBookingsResponse = zod.unknown()
 
 
 export const ListSalesTeamCommissionsResponseItem = zod.object({
-  "teamId": zod.string().uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
-  "userId": zod.string().uuid(),
+  "userId": zod.uuid(),
   "userName": zod.string(),
   "role": zod.enum(['team-head', 'sales-agent']),
   "status": zod.enum(['active', 'suspended']),
-  "earnedPaise": zod.number().int(),
-  "pendingPaise": zod.number().int(),
-  "availablePaise": zod.number().int(),
-  "reservedPaise": zod.number().int(),
-  "paidPaise": zod.number().int()
+  "earnedPaise": zod.int(),
+  "pendingPaise": zod.int(),
+  "availablePaise": zod.int(),
+  "reservedPaise": zod.int(),
+  "paidPaise": zod.int()
 })
 export const ListSalesTeamCommissionsResponse = zod.array(ListSalesTeamCommissionsResponseItem)
 
@@ -8189,29 +8193,29 @@ export const getSalesCommissionQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}
 export const GetSalesCommissionQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(getSalesCommissionQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(getSalesCommissionQueryPageSizeMax).default(getSalesCommissionQueryPageSizeDefault),
-  "from": zod.coerce.string().regex(getSalesCommissionQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(getSalesCommissionQueryToRegExp).optional(),
+  "from": zod.string().regex(getSalesCommissionQueryFromRegExp).optional(),
+  "to": zod.string().regex(getSalesCommissionQueryToRegExp).optional(),
   "status": zod.enum(['earned', 'reversal', 'withdrawn']).optional(),
-  "teamId": zod.coerce.string().uuid().optional()
+  "teamId": zod.uuid().optional()
 })
 
 export const GetSalesCommissionResponse = zod.object({
-  "earnedPaise": zod.number().int(),
-  "pendingPaise": zod.number().int(),
-  "availablePaise": zod.number().int(),
-  "reservedPaise": zod.number().int(),
-  "paidPaise": zod.number().int(),
+  "earnedPaise": zod.int(),
+  "pendingPaise": zod.int(),
+  "availablePaise": zod.int(),
+  "reservedPaise": zod.int(),
+  "paidPaise": zod.int(),
   "entries": zod.array(zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "kind": zod.enum(['earned', 'reversal', 'withdrawn']),
-  "amountPaise": zod.number().int(),
+  "amountPaise": zod.int(),
   "availableAt": zod.coerce.date(),
   "reason": zod.string(),
   "createdAt": zod.coerce.date()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -8227,11 +8231,11 @@ export const listSalesWithdrawalsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{
 export const ListSalesWithdrawalsQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listSalesWithdrawalsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(listSalesWithdrawalsQueryPageSizeMax).default(listSalesWithdrawalsQueryPageSizeDefault),
-  "from": zod.coerce.string().regex(listSalesWithdrawalsQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(listSalesWithdrawalsQueryToRegExp).optional(),
+  "from": zod.string().regex(listSalesWithdrawalsQueryFromRegExp).optional(),
+  "to": zod.string().regex(listSalesWithdrawalsQueryToRegExp).optional(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']).optional(),
-  "agentId": zod.coerce.string().uuid().optional(),
-  "teamId": zod.coerce.string().uuid().optional()
+  "agentId": zod.uuid().optional(),
+  "teamId": zod.uuid().optional()
 })
 
 
@@ -8239,12 +8243,12 @@ export const ListSalesWithdrawalsQueryParams = zod.object({
 
 export const ListSalesWithdrawalsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
   "userName": zod.string(),
-  "teamId": zod.string().uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
-  "amountPaise": zod.number().int().min(1),
+  "amountPaise": zod.int().min(1),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -8253,9 +8257,9 @@ export const ListSalesWithdrawalsResponse = zod.object({
   "reviewedAt": zod.coerce.date().nullable(),
   "paidAt": zod.coerce.date().nullable()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
@@ -8266,9 +8270,9 @@ export const requestSalesWithdrawalBodyRequestReasonMax = 500;
 
 
 export const RequestSalesWithdrawalBody = zod.object({
-  "teamId": zod.string().uuid(),
-  "amountPaise": zod.number().int().min(1).max(requestSalesWithdrawalBodyAmountPaiseMax),
-  "idempotencyKey": zod.string().uuid(),
+  "teamId": zod.uuid(),
+  "amountPaise": zod.int().min(1).max(requestSalesWithdrawalBodyAmountPaiseMax),
+  "idempotencyKey": zod.uuid(),
   "requestReason": zod.string().max(requestSalesWithdrawalBodyRequestReasonMax)
 })
 
@@ -8276,12 +8280,12 @@ export const RequestSalesWithdrawalBody = zod.object({
 
 
 export const RequestSalesWithdrawalResponse = zod.object({
-  "id": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
   "userName": zod.string(),
-  "teamId": zod.string().uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
-  "amountPaise": zod.number().int().min(1),
+  "amountPaise": zod.int().min(1),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -8293,7 +8297,7 @@ export const RequestSalesWithdrawalResponse = zod.object({
 
 
 export const ExportSalesWithdrawalsQueryParams = zod.object({
-  "teamId": zod.coerce.string().uuid()
+  "teamId": zod.uuid()
 })
 
 export const ExportSalesWithdrawalsResponse = zod.unknown()
@@ -8311,10 +8315,10 @@ export const listAdminSalesWithdrawalsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}
 export const ListAdminSalesWithdrawalsQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).default(listAdminSalesWithdrawalsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(listAdminSalesWithdrawalsQueryPageSizeMax).default(listAdminSalesWithdrawalsQueryPageSizeDefault),
-  "from": zod.coerce.string().regex(listAdminSalesWithdrawalsQueryFromRegExp).optional(),
-  "to": zod.coerce.string().regex(listAdminSalesWithdrawalsQueryToRegExp).optional(),
+  "from": zod.string().regex(listAdminSalesWithdrawalsQueryFromRegExp).optional(),
+  "to": zod.string().regex(listAdminSalesWithdrawalsQueryToRegExp).optional(),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']).optional(),
-  "agentId": zod.coerce.string().uuid().optional()
+  "agentId": zod.uuid().optional()
 })
 
 
@@ -8322,12 +8326,12 @@ export const ListAdminSalesWithdrawalsQueryParams = zod.object({
 
 export const ListAdminSalesWithdrawalsResponse = zod.object({
   "items": zod.array(zod.object({
-  "id": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
   "userName": zod.string(),
-  "teamId": zod.string().uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
-  "amountPaise": zod.number().int().min(1),
+  "amountPaise": zod.int().min(1),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -8336,14 +8340,14 @@ export const ListAdminSalesWithdrawalsResponse = zod.object({
   "reviewedAt": zod.coerce.date().nullable(),
   "paidAt": zod.coerce.date().nullable()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 
 export const DecideSalesWithdrawalParams = zod.object({
-  "withdrawalId": zod.coerce.string().uuid()
+  "withdrawalId": zod.uuid()
 })
 
 export const decideSalesWithdrawalBodyReasonMin = 10;
@@ -8364,12 +8368,12 @@ export const DecideSalesWithdrawalBody = zod.object({
 
 
 export const DecideSalesWithdrawalResponse = zod.object({
-  "id": zod.string().uuid(),
-  "userId": zod.string().uuid(),
+  "id": zod.uuid(),
+  "userId": zod.uuid(),
   "userName": zod.string(),
-  "teamId": zod.string().uuid(),
+  "teamId": zod.uuid(),
   "teamName": zod.string(),
-  "amountPaise": zod.number().int().min(1),
+  "amountPaise": zod.int().min(1),
   "status": zod.enum(['requested', 'approved', 'rejected', 'paid']),
   "requestReason": zod.string(),
   "decisionReason": zod.string().nullable(),
@@ -8388,7 +8392,7 @@ export const changeAccessGrantBodyReasonMax = 2000;
 
 
 export const ChangeAccessGrantBody = zod.object({
-  "userId": zod.string().uuid(),
+  "userId": zod.uuid(),
   "role": zod.enum(['super-administrator', 'administrator', 'farm-manager', 'farm-worker', 'agronomist', 'harvest-operator', 'support', 'finance', 'content-manager']),
   "scope": zod.string().min(1).max(changeAccessGrantBodyScopeMax),
   "action": zod.enum(['grant', 'revoke']),
@@ -8419,9 +8423,9 @@ export const ListAccessAuditResponse = zod.object({
   "role": zod.string(),
   "scope": zod.string()
 })),
-  "total": zod.number().int(),
-  "page": zod.number().int(),
-  "pageSize": zod.number().int()
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int()
 })
 
 

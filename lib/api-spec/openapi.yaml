@@ -2322,6 +2322,8 @@ paths:
   /v1/sales/bookings.csv:
     get:
       operationId: exportSalesBookings
+      parameters:
+        - { in: query, name: teamId, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: CSV export of the same permission-scoped attributed bookings
