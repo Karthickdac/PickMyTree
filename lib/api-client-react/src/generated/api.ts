@@ -117,6 +117,7 @@ import type {
   ListAccessReviewParams,
   ListAccessUsersParams,
   ListAdminSalesWithdrawalsParams,
+  ListExpertAssigneesParams,
   ListHarvestAllocationsParams,
   ListHarvestFulfilmentsParams,
   ListHarvestLotsParams,
@@ -7748,6 +7749,108 @@ export function useListTaskAssignees<TData = Awaited<ReturnType<typeof listTaskA
 
 
 
+export const getListExpertAssigneesUrl = (params: ListExpertAssigneesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/workspace/expert-assignees?${stringifiedParams}` : `/api/v1/workspace/expert-assignees`
+}
+
+export const listExpertAssignees = async (params: ListExpertAssigneesParams, options?: Parameters<typeof customFetch>[1]): Promise<TaskAssigneeList> => {
+
+  return customFetch<TaskAssigneeList>(getListExpertAssigneesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExpertAssigneesQueryKey = (params?: ListExpertAssigneesParams,) => {
+    return [
+    `/api/v1/workspace/expert-assignees`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListExpertAssigneesQueryOptions = <TData = Awaited<ReturnType<typeof listExpertAssignees>>, TError = ErrorType<FailureResponse>>(params: ListExpertAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExpertAssigneesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExpertAssignees>>> = ({ signal }) => listExpertAssignees(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListExpertAssigneesQueryResult = NonNullable<Awaited<ReturnType<typeof listExpertAssignees>>>
+export type ListExpertAssigneesQueryError = ErrorType<FailureResponse>
+
+
+export function useListExpertAssignees<TData = Awaited<ReturnType<typeof listExpertAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListExpertAssigneesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpertAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listExpertAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExpertAssignees<TData = Awaited<ReturnType<typeof listExpertAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListExpertAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpertAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listExpertAssignees>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExpertAssignees<TData = Awaited<ReturnType<typeof listExpertAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListExpertAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListExpertAssignees<TData = Awaited<ReturnType<typeof listExpertAssignees>>, TError = ErrorType<FailureResponse>>(
+ params: ListExpertAssigneesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExpertAssignees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListExpertAssigneesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getRequestTaskEvidenceUploadUrl = (taskId: string,) => {
 
 
@@ -12056,6 +12159,357 @@ export function useDownloadObservationEvidence<TData = Awaited<ReturnType<typeof
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadObservationEvidenceQueryOptions(observationId,evidenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAssessmentEvidenceUrl = (assessmentId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/assessments/records/${assessmentId}/evidence`
+}
+
+export const listAssessmentEvidence = async (assessmentId: string, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidenceList> => {
+
+  return customFetch<ObservationEvidenceList>(getListAssessmentEvidenceUrl(assessmentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAssessmentEvidenceQueryKey = (assessmentId: string,) => {
+    return [
+    `/api/v1/workspace/assessments/records/${assessmentId}/evidence`
+    ] as const;
+    }
+
+
+export const getListAssessmentEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof listAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(assessmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAssessmentEvidenceQueryKey(assessmentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAssessmentEvidence>>> = ({ signal }) => listAssessmentEvidence(assessmentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: assessmentId !== null && assessmentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAssessmentEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof listAssessmentEvidence>>>
+export type ListAssessmentEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useListAssessmentEvidence<TData = Awaited<ReturnType<typeof listAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssessmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listAssessmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAssessmentEvidence<TData = Awaited<ReturnType<typeof listAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssessmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof listAssessmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAssessmentEvidence<TData = Awaited<ReturnType<typeof listAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListAssessmentEvidence<TData = Awaited<ReturnType<typeof listAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAssessmentEvidenceQueryOptions(assessmentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestAssessmentEvidenceUploadUrl = (assessmentId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/assessments/records/${assessmentId}/evidence/uploads`
+}
+
+export const requestAssessmentEvidenceUpload = async (assessmentId: string,
+    observationEvidenceUploadInput: ObservationEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidenceUploadUrl> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ObservationEvidenceUploadUrl>(getRequestAssessmentEvidenceUploadUrl(assessmentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(observationEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAssessmentEvidenceUploadMutationKey = () => ['requestAssessmentEvidenceUpload'] as const;
+
+export const getRequestAssessmentEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>, TError,RequestAssessmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>, TError,RequestAssessmentEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestAssessmentEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>, RequestAssessmentEvidenceUploadMutationVariables> = (props) => {
+          const {assessmentId,data} = props ?? {};
+
+          return  requestAssessmentEvidenceUpload(assessmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAssessmentEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>>
+    export type RequestAssessmentEvidenceUploadMutationBody = BodyType<ObservationEvidenceUploadInput>
+    export type RequestAssessmentEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type RequestAssessmentEvidenceUploadMutationVariables = {assessmentId: string;data: BodyType<ObservationEvidenceUploadInput>}
+
+    export const useRequestAssessmentEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>, TError,RequestAssessmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestAssessmentEvidenceUpload>>,
+        TError,
+        RequestAssessmentEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAssessmentEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteAssessmentEvidenceUploadUrl = (assessmentId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/assessments/records/${assessmentId}/evidence/${evidenceId}/complete`
+}
+
+export const completeAssessmentEvidenceUpload = async (assessmentId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<ObservationEvidence> => {
+
+  return customFetch<ObservationEvidence>(getCompleteAssessmentEvidenceUploadUrl(assessmentId,evidenceId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteAssessmentEvidenceUploadMutationKey = () => ['completeAssessmentEvidenceUpload'] as const;
+
+export const getCompleteAssessmentEvidenceUploadMutationOptions = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>, TError,CompleteAssessmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>, TError,CompleteAssessmentEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteAssessmentEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>, CompleteAssessmentEvidenceUploadMutationVariables> = (props) => {
+          const {assessmentId,evidenceId} = props ?? {};
+
+          return  completeAssessmentEvidenceUpload(assessmentId,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteAssessmentEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>>
+
+    export type CompleteAssessmentEvidenceUploadMutationError = ErrorType<FailureResponse>
+    export type CompleteAssessmentEvidenceUploadMutationVariables = {assessmentId: string;evidenceId: string}
+
+    export const useCompleteAssessmentEvidenceUpload = <TError = ErrorType<FailureResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>, TError,CompleteAssessmentEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeAssessmentEvidenceUpload>>,
+        TError,
+        CompleteAssessmentEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteAssessmentEvidenceUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadAssessmentEvidenceUrl = (assessmentId: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/v1/workspace/assessments/records/${assessmentId}/evidence/${evidenceId}/file`
+}
+
+export const downloadAssessmentEvidence = async (assessmentId: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadAssessmentEvidenceUrl(assessmentId,evidenceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadAssessmentEvidenceQueryKey = (assessmentId: string,
+    evidenceId: string,) => {
+    return [
+    `/api/v1/workspace/assessments/records/${assessmentId}/evidence/${evidenceId}/file`
+    ] as const;
+    }
+
+
+export const getDownloadAssessmentEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(assessmentId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadAssessmentEvidenceQueryKey(assessmentId,evidenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadAssessmentEvidence>>> = ({ signal }) => downloadAssessmentEvidence(assessmentId,evidenceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: assessmentId !== null && assessmentId !== undefined && evidenceId !== null && evidenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadAssessmentEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof downloadAssessmentEvidence>>>
+export type DownloadAssessmentEvidenceQueryError = ErrorType<FailureResponse>
+
+
+export function useDownloadAssessmentEvidence<TData = Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string,
+    evidenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAssessmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAssessmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAssessmentEvidence<TData = Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadAssessmentEvidence>>,
+          TError,
+          Awaited<ReturnType<typeof downloadAssessmentEvidence>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadAssessmentEvidence<TData = Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadAssessmentEvidence<TData = Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError = ErrorType<FailureResponse>>(
+ assessmentId: string,
+    evidenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadAssessmentEvidence>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadAssessmentEvidenceQueryOptions(assessmentId,evidenceId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

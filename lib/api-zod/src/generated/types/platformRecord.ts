@@ -19,6 +19,10 @@ export interface PlatformRecord {
   treeId?: string | null;
   /** @nullable */
   customerId?: string | null;
+  /** @nullable */
+  assigneeId?: string | null;
+  /** @nullable */
+  assigneeName?: string | null;
   data: PlatformRecordData;
   allowedTransitions?: string[];
 }

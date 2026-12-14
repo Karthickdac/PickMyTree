@@ -3625,6 +3625,8 @@ export const GetCustomerDashboardResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
@@ -3637,6 +3639,8 @@ export const GetCustomerDashboardResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
@@ -3649,6 +3653,8 @@ export const GetCustomerDashboardResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
@@ -3661,6 +3667,8 @@ export const GetCustomerDashboardResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
@@ -3673,6 +3681,8 @@ export const GetCustomerDashboardResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }))
@@ -4057,6 +4067,8 @@ export const GetWorkspaceSummaryResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }))
@@ -4068,6 +4080,18 @@ export const ListTaskAssigneesQueryParams = zod.object({
 })
 
 export const ListTaskAssigneesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "displayName": zod.string()
+}))
+})
+
+
+export const ListExpertAssigneesQueryParams = zod.object({
+  "farmId": zod.uuid()
+})
+
+export const ListExpertAssigneesResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.uuid(),
   "displayName": zod.string()
@@ -4184,6 +4208,8 @@ export const SubmitTaskEvidenceResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -4228,6 +4254,8 @@ export const ReviewTaskEvidenceResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -6858,6 +6886,7 @@ export const ListRecordsParams = zod.object({
   "module": zod.string()
 })
 
+export const listRecordsQueryMineDefault = false;
 export const listRecordsQueryPageDefault = 1;
 
 
@@ -6865,6 +6894,7 @@ export const listRecordsQueryPageDefault = 1;
 export const ListRecordsQueryParams = zod.object({
   "search": zod.string().optional(),
   "status": zod.string().optional(),
+  "mine": zod.coerce.boolean().default(listRecordsQueryMineDefault),
   "page": zod.coerce.number().int().min(1).default(listRecordsQueryPageDefault)
 })
 
@@ -6878,6 +6908,8 @@ export const ListRecordsResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })),
@@ -6912,6 +6944,8 @@ export const CreateRecordResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })
@@ -6948,6 +6982,8 @@ export const UpdateRecordResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 })
@@ -7043,6 +7079,91 @@ export const DownloadObservationEvidenceParams = zod.object({
 })
 
 export const DownloadObservationEvidenceResponse = zod.unknown()
+
+
+export const ListAssessmentEvidenceParams = zod.object({
+  "assessmentId": zod.uuid()
+})
+
+
+export const listAssessmentEvidenceResponseItemsItemSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ListAssessmentEvidenceResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
+  "sha256": zod.string().regex(listAssessmentEvidenceResponseItemsItemSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})),
+  "canUpload": zod.boolean(),
+  "canReview": zod.boolean()
+})
+
+
+export const RequestAssessmentEvidenceUploadParams = zod.object({
+  "assessmentId": zod.uuid()
+})
+
+export const requestAssessmentEvidenceUploadBodyNameMax = 180;
+
+export const requestAssessmentEvidenceUploadBodySizeMax = 10485760;
+
+
+
+export const RequestAssessmentEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestAssessmentEvidenceUploadBodyNameMax),
+  "size": zod.int().min(1).max(requestAssessmentEvidenceUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const RequestAssessmentEvidenceUploadResponse = zod.object({
+  "id": zod.uuid(),
+  "uploadUrl": zod.url()
+})
+
+
+export const CompleteAssessmentEvidenceUploadParams = zod.object({
+  "assessmentId": zod.uuid(),
+  "evidenceId": zod.uuid()
+})
+
+
+export const completeAssessmentEvidenceUploadResponseSha256RegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CompleteAssessmentEvidenceUploadResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "status": zod.enum(['pending', 'ready', 'approved', 'rejected']),
+  "sourceVersion": zod.int().min(1),
+  "byteSize": zod.int().nullable(),
+  "sha256": zod.string().regex(completeAssessmentEvidenceUploadResponseSha256RegExp).nullable(),
+  "reviewReason": zod.string().nullable(),
+  "uploadedByName": zod.string(),
+  "reviewerName": zod.string().nullable(),
+  "ownedByMe": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "fileUrl": zod.string().nullable()
+})
+
+
+export const DownloadAssessmentEvidenceParams = zod.object({
+  "assessmentId": zod.uuid(),
+  "evidenceId": zod.uuid()
+})
+
+export const DownloadAssessmentEvidenceResponse = zod.unknown()
 
 
 export const ListFarmAuthorityDocumentsParams = zod.object({
@@ -7278,6 +7399,8 @@ export const ListSupportCasesResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -7340,6 +7463,8 @@ export const CreateSupportCaseResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -7382,6 +7507,8 @@ export const GetSupportCaseResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -7447,6 +7574,8 @@ export const UpdateSupportCaseResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),
@@ -7502,6 +7631,8 @@ export const AddSupportMessageResponse = zod.object({
   "farmId": zod.string().nullish(),
   "treeId": zod.string().nullish(),
   "customerId": zod.string().nullish(),
+  "assigneeId": zod.uuid().nullish(),
+  "assigneeName": zod.string().nullish(),
   "data": zod.record(zod.string(), zod.unknown()),
   "allowedTransitions": zod.array(zod.string()).optional()
 }),

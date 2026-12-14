@@ -250,6 +250,7 @@ try {
   const { ActionForm: InventoryActionForm } = await vite.ssrLoadModule('/src/components/inventory/inventory-ledger.tsx');
   const { InventoryEvidencePanel } = await vite.ssrLoadModule('/src/components/inventory/inventory-evidence.tsx');
   const { ObservationEvidencePanel } = await vite.ssrLoadModule('/src/components/records/observation-evidence.tsx');
+  const { AssessmentEvidencePanel } = await vite.ssrLoadModule('/src/components/records/assessment-evidence.tsx');
   const { ProductSafetyDocumentsPanel } = await vite.ssrLoadModule('/src/components/records/product-safety-documents.tsx');
   const { FarmAuthorityDocumentsPanel } = await vite.ssrLoadModule('/src/components/records/farm-authority-documents.tsx');
   const observationId = '00000000-0000-4000-8000-000000000301';
@@ -274,6 +275,28 @@ try {
   assert.ok(observationHost.querySelector('[data-testid="input-observation-evidence"]'));
   await act(() => observationRoot.unmount()); observationClient.clear(); observationHost.remove();
   console.log('PASS observation evidence upload panel and stale-photo warning after draft edits');
+  const assessmentId = '00000000-0000-4000-8000-000000000303';
+  const assessmentClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  assessmentClient.setQueryData(api.getListAssessmentEvidenceQueryKey(assessmentId), {
+    items: [{
+      id: '00000000-0000-4000-8000-000000000304', name: 'assessment.webp', status: 'ready',
+      sourceVersion: 1, byteSize: 512, sha256: 'd'.repeat(64), reviewReason: null,
+      uploadedByName: 'Assigned agronomist', reviewerName: null, ownedByMe: true,
+      createdAt: '2026-12-12T10:00:00.000Z', reviewedAt: null, fileUrl: null,
+    }],
+    canUpload: true, canReview: false,
+  });
+  const assessmentHost = document.createElement('div'); document.body.append(assessmentHost);
+  const assessmentRoot = createRoot(assessmentHost);
+  await act(async () => { assessmentRoot.render(h(QueryClientProvider, { client: assessmentClient }, h(AssessmentEvidencePanel, {
+    record: { id: assessmentId, title: 'Leaf health assessment', status: 'draft', version: 2, data: {}, createdAt: '2026-12-12T10:00:00.000Z' },
+  } as never))); });
+  await settle();
+  assert.ok(assessmentHost.textContent?.includes('Assessment evidence'));
+  assert.ok(assessmentHost.textContent?.includes('earlier draft'));
+  assert.ok(assessmentHost.querySelector('[data-testid="input-assessment-evidence"]'));
+  await act(() => assessmentRoot.unmount()); assessmentClient.clear(); assessmentHost.remove();
+  console.log('PASS assessment evidence panel requires current-version private photos before recommendations');
   const productId = '00000000-0000-4000-8000-000000000401';
   const productClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   productClient.setQueryData(api.getListProductSafetyDocumentsQueryKey(productId), {

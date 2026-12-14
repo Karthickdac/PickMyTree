@@ -118,7 +118,8 @@ export function allowedTransitions(a: Actor, m: ModuleDefinition, r: WorkflowRec
 export function presentRecord(a: Actor, m: ModuleDefinition, r: WorkflowRecord) {
   let data = r.data;
   if (m.key === "tickets" && !can(a, ["support", "administrator", "super-administrator"])) data = { ...data };
-  return { ...r, createdAt: r.createdAt.toISOString(), updatedAt: undefined, createdBy: undefined, assigneeId: undefined,
+  return { ...r, createdAt: r.createdAt.toISOString(), updatedAt: undefined, createdBy: undefined,
+    assigneeId: m.key === "assessments" ? r.assigneeId : undefined,
     data, allowedTransitions: allowedTransitions(a, m, r) };
 }
 
@@ -156,6 +157,13 @@ export async function ensureReferences(a: Actor, m: ModuleDefinition, data: Reco
         or(eq(roleGrants.scope, farmId), eq(roleGrants.scope, "*")),
       ));
       if (!assignment) throw new PlatformError(400, "Assign tasks only to a farm worker authorized for this farm.");
+    } else if (m.key === "assessments") {
+      if (!farmId) throw new PlatformError(400, "Choose a farm before assigning an assessment.");
+      const [assignment] = await db.select({ id: roleGrants.id }).from(roleGrants).where(and(
+        eq(roleGrants.userId, person.id), eq(roleGrants.role, "agronomist"),
+        or(eq(roleGrants.scope, farmId), eq(roleGrants.scope, "*")),
+      ));
+      if (!assignment) throw new PlatformError(400, "Assign assessments only to an agronomist authorized for this farm.");
     }
     assigneeId = person.id;
   }

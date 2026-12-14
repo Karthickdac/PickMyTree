@@ -13,6 +13,7 @@ export const notificationTemplateKeys = [
   "harvest-fulfilment-update",
   "tree-update",
   "care-offer-available",
+  "assessment-follow-up",
 ] as const;
 
 export const notificationTemplateVariables: Record<(typeof notificationTemplateKeys)[number], string[]> = {
@@ -30,6 +31,7 @@ export const notificationTemplateVariables: Record<(typeof notificationTemplateK
   "harvest-fulfilment-update": ["packageReference", "status", "statusTa", "trackingReference"],
   "tree-update": ["treeName", "updateTitle"],
   "care-offer-available": [],
+  "assessment-follow-up": ["assessmentTitle", "followUpDate"],
 };
 
 const textFields = ["titleEn", "bodyEn", "titleTa", "bodyTa"] as const;

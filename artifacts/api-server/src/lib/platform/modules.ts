@@ -70,7 +70,8 @@ export const modules: ModuleDefinition[] = [
     blocked: ["assigned", "cancelled"], "evidence-submitted": ["reviewed", "in-progress"], reviewed: ["completed"], completed: [], cancelled: [],
   }, farm, expert),
   definition("assessments", "Agronomy assessments", "Qualified observation and expert review; never autonomous prescribing.", expert, [
-    f("farmId", "Farm record ID"), f("treeId", "Tree record ID"), f("observedAt", "Assessment date", "date"),
+    f("farmId", "Farm record ID"), f("treeId", "Tree record ID"), f("assigneeId", "Assigned agronomist"),
+    f("observedAt", "Assessment date", "date"),
     f("observations", "Observations and symptoms", "textarea"),
     f("qualification", "Assessor qualification / reference"), f("followUpDate", "Follow-up date", "date", false),
   ], review, [...admin, "agronomist"], [...admin, "agronomist"]),

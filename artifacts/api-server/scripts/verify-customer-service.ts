@@ -19,6 +19,7 @@ import careCommerce from "../src/routes/care-commerce";
 import { PlatformError } from "../src/lib/platform/errors";
 import { caseTargets, escalateOverdueCases } from "../src/lib/platform/support";
 import { contentBlockers } from "../src/lib/platform/adoption-eligibility";
+import { notifyDueAssessmentFollowups } from "../src/lib/platform/assessment-followups";
 import { ObjectStorageService } from "../src/lib/objectStorage";
 
 // Isolated private-schema API harness. No app authentication bypass, external
@@ -40,6 +41,7 @@ const people = [
   { key: "worker", role: "farm-worker", mfa: true },
   { key: "reviewer", role: "content-manager", mfa: true },
   { key: "agronomist", role: "agronomist", mfa: true },
+  { key: "agronomist-other", role: "agronomist", mfa: true },
 ].map((p, i) => ({ ...p, id: randomUUID(), subject: `sms|isolated-${schema}-${i}`, phone: `+91900000200${i}` }));
 const person = (key: string) => people.find(p => p.key === key)!;
 const app = express(); app.use(express.json());
@@ -291,6 +293,13 @@ try {
       condition: "Recorded fixture", latitude: 10.987654, longitude: 78.123456, imageIds: [],
     } },
   ]);
+  await db.delete(roleGrants).where(and(
+    eq(roleGrants.userId, person("agronomist-other").id), eq(roleGrants.role, "agronomist"),
+  ));
+  await db.insert(roleGrants).values({
+    userId: person("agronomist-other").id, role: "agronomist", scope: farmId,
+    grantedBy: person("owner").id, reason: "Farm-scoped assessment queue verification",
+  });
   const treeLabelPath = `/v1/workspace/trees/records/${treeId}/qr.svg`;
   assert.equal((await binary(treeLabelPath, "no-mfa")).response.status, 403);
   const treeLabel = await binary(treeLabelPath, "admin");
@@ -443,14 +452,42 @@ try {
   console.log("PASS product safety PDFs require MFA, bind to the current version, block unsupported submissions, preserve exact private bytes, require independent agronomy approval and remain staff-only");
   const assessment = await request("/v1/workspace/assessments/records", "POST", {
     title: "Current leaf health assessment",
-    data: { farmId, treeId, observedAt: today, observations: "Documented leaf condition and reviewed soil moisture.", qualification: "Agronomist verification fixture" },
+    data: { farmId, treeId, assigneeId: person("agronomist").id, observedAt: today, observations: "Documented leaf condition and reviewed soil moisture.", qualification: "Agronomist verification fixture", followUpDate: today },
   }, 201, "admin");
+  assert.equal(assessment.assigneeId, person("agronomist").id);
+  assert.equal(assessment.assigneeName, "agronomist");
+  const expertRoster = await request(`/v1/workspace/expert-assignees?farmId=${farmId}`, "GET", undefined, 200, "admin");
+  assert(expertRoster.items.some((item: { id: string }) => item.id === person("agronomist").id));
+  await request(`/v1/workspace/expert-assignees?farmId=${farmId}`, "GET", undefined, 403, "customer");
+  const assignedQueue = await request("/v1/workspace/assessments/records?mine=true&page=1", "GET", undefined, 200, "agronomist");
+  assert(assignedQueue.items.some((item: { id: string }) => item.id === assessment.id));
+  const otherQueue = await request("/v1/workspace/assessments/records?mine=true&page=1", "GET", undefined, 200, "agronomist-other");
+  assert(!otherQueue.items.some((item: { id: string }) => item.id === assessment.id));
+  await request(`/v1/workspace/assessments/records/${assessment.id}/evidence/uploads`, "POST",
+    { name: "assessment.jpg", size: photo.length, contentType: "image/jpeg" }, 403, "no-mfa");
+  await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
+    { version: 1, status: "submitted", reason: "Submit without assessment photo" }, 409, "admin");
+  const assessmentUpload = await request(`/v1/workspace/assessments/records/${assessment.id}/evidence/uploads`, "POST",
+    { name: "assessment.jpg", size: photo.length, contentType: "image/jpeg" }, 201, "admin");
+  const assessmentPut = await fetch(assessmentUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: photo });
+  assert(assessmentPut.ok, "private assessment-photo upload succeeds");
+  const assessmentPhoto = await request(`/v1/workspace/assessments/records/${assessment.id}/evidence/${assessmentUpload.id}/complete`, "POST", undefined, 200, "admin");
+  assert.equal(assessmentPhoto.status, "ready");
   await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
     { version: 1, status: "submitted", reason: "Submit observed conditions for expert review" }, 200, "admin");
+  const assessmentReview = await request(`/v1/workspace/assessments/records/${assessment.id}/evidence`, "GET", undefined, 200, "agronomist");
+  assert.equal(assessmentReview.canReview, true);
+  const assessmentFile = await binary(`/v1/workspace/assessments/records/${assessment.id}/evidence/${assessmentPhoto.id}/file`, "agronomist");
+  assert.equal(assessmentFile.response.status, 200);
+  assert.equal(assessmentFile.response.headers.get("content-type"), "image/webp");
   await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
     { version: 2, status: "approved", reason: "Non-expert cannot approve assessment" }, 403, "owner");
   await request(`/v1/workspace/assessments/records/${assessment.id}`, "PATCH",
     { version: 2, status: "approved", reason: "Agronomist reviewed the assessment" }, 200, "agronomist");
+  await notifyDueAssessmentFollowups();
+  await notifyDueAssessmentFollowups();
+  const assessmentNotices = await db.select().from(customerNotifications).where(eq(customerNotifications.userId, person("agronomist").id));
+  assert.equal(assessmentNotices.filter(item => item.eventKey.startsWith(`assessment-follow-up:${assessment.id}:`)).length, 1);
   const recommendation = await request("/v1/workspace/recommendations/records", "POST", {
     title: "Orchard care review",
     data: { farmId, treeId, assessmentId: assessment.id, purpose: "Address the observed nutrient deficiency.",

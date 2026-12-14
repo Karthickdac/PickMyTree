@@ -408,6 +408,10 @@ export interface PlatformRecord {
   treeId?: string | null;
   /** @nullable */
   customerId?: string | null;
+  /** @nullable */
+  assigneeId?: string | null;
+  /** @nullable */
+  assigneeName?: string | null;
   data: PlatformRecordData;
   allowedTransitions?: string[];
 }
@@ -3869,6 +3873,10 @@ export type ListTaskAssigneesParams = {
 farmId: string;
 };
 
+export type ListExpertAssigneesParams = {
+farmId: string;
+};
+
 export type ListHarvestLotsParams = {
 farmId?: string;
 treeId?: string;
@@ -3952,6 +3960,7 @@ export const ListInventoryBatchesState = {
 export type ListRecordsParams = {
 search?: string;
 status?: string;
+mine?: boolean;
 /**
  * @minimum 1
  */

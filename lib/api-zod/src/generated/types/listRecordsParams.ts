@@ -9,6 +9,7 @@
 export type ListRecordsParams = {
 search?: string;
 status?: string;
+mine?: boolean;
 /**
  * @minimum 1
  */

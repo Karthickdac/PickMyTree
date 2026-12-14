@@ -11,6 +11,7 @@ import { cleanupExpiredObservationEvidenceUploads } from "./lib/platform/observa
 import { cleanupExpiredProductSafetyUploads } from "./lib/platform/product-safety-evidence-cleanup";
 import { cleanupExpiredFarmAuthorityUploads } from "./lib/platform/farm-authority-evidence-cleanup";
 import { cleanupExpiredSupportAttachmentUploads } from "./lib/platform/support-attachment-cleanup";
+import { notifyDueAssessmentFollowups } from "./lib/platform/assessment-followups";
 
 const rawPort = process.env["PORT"];
 
@@ -42,6 +43,15 @@ app.listen(port, (err) => {
     void escalateOverdueCases().catch(() => logger.warn({ event: "support-escalation-delayed" }, "Support escalation will retry"));
   }, 60_000);
   supportEscalation.unref();
+  const assessmentFollowups = setInterval(() => {
+    void notifyDueAssessmentFollowups().catch(() =>
+      logger.warn({ event: "assessment-follow-up-reminder-delayed" }, "Assessment follow-up reminders will retry"),
+    );
+  }, 5 * 60_000);
+  assessmentFollowups.unref();
+  void notifyDueAssessmentFollowups().catch(() =>
+    logger.warn({ event: "assessment-follow-up-reminder-delayed" }, "Assessment follow-up reminders will retry"),
+  );
   const cleanEvidenceUploads = () => Promise.all([
     cleanupExpiredTaskEvidenceUploads(), cleanupExpiredHarvestEvidenceUploads(), cleanupExpiredFulfilmentEvidenceUploads(), cleanupExpiredInventoryEvidenceUploads(),
     cleanupExpiredObservationEvidenceUploads(),

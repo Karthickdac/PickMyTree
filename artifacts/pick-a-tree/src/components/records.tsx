@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
   getGetCustomerDashboardQueryKey, getGetWorkspaceSummaryQueryKey, getListRecordsQueryKey,
-  useCreateRecord, useListRecords, useListTaskAssignees, useUpdateRecord, type Field, type Module, type PlatformRecord,
+  useCreateRecord, useListRecords, useListTaskAssignees, useListExpertAssignees, useUpdateRecord, type Field, type Module, type PlatformRecord,
 } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -53,9 +53,10 @@ function toData(fields: Field[], v: Values) {
   return data;
 }
 
-function FieldInput({ field, value, onChange, assignees, assigneesLoading, assigneesError, taskFarm, linkedFarm, linkedTree, linkedZone, lockedReference, farmOptions = [], treeOptions = [], zoneOptions = [] }: {
+function FieldInput({ field, value, onChange, assignees, assigneesLoading, assigneesError, assigneeKind = 'worker', taskFarm, linkedFarm, linkedTree, linkedZone, lockedReference, farmOptions = [], treeOptions = [], zoneOptions = [] }: {
   field: Field; value: string | boolean; onChange: (v: string | boolean) => void;
   assignees?: Array<{ id: string; displayName: string }>; assigneesLoading?: boolean; assigneesError?: string;
+  assigneeKind?: 'worker' | 'agronomist';
   taskFarm?: boolean; linkedFarm?: boolean; linkedTree?: boolean; linkedZone?: boolean; lockedReference?: boolean;
   farmOptions?: PlatformRecord[]; treeOptions?: PlatformRecord[]; zoneOptions?: PlatformRecord[];
 }) {
@@ -69,16 +70,17 @@ function FieldInput({ field, value, onChange, assignees, assigneesLoading, assig
     );
   }
   if (field.key === 'assigneeId') {
+    const roleLabel = assigneeKind === 'agronomist' ? 'agronomist' : 'farm worker';
     return (
       <div className="space-y-1.5">
         <Label htmlFor={id}>{field.label}</Label>
         <Select value={String(value) || undefined} onValueChange={onChange} disabled={assigneesLoading || !assignees?.length}>
-          <SelectTrigger id={id} className="bg-background" data-testid="select-task-assignee"><SelectValue placeholder={assigneesLoading ? 'Loading farm workers…' : 'Choose a farm worker'} /></SelectTrigger>
+          <SelectTrigger id={id} className="bg-background" data-testid={assigneeKind === 'agronomist' ? 'select-assessment-assignee' : 'select-task-assignee'}><SelectValue placeholder={assigneesLoading ? `Loading ${roleLabel}s…` : `Choose a ${roleLabel}`} /></SelectTrigger>
           <SelectContent>{(assignees ?? []).map(person => <SelectItem key={person.id} value={person.id}>{person.displayName}</SelectItem>)}</SelectContent>
         </Select>
         {field.help && <p className="text-xs text-muted-foreground">{field.help}</p>}
         {assigneesError && <p role="alert" className="text-xs text-destructive">{assigneesError}</p>}
-        {!assigneesLoading && !assigneesError && !assignees?.length && <p className="text-xs text-muted-foreground">No farm-scoped workers are available for this farm.</p>}
+        {!assigneesLoading && !assigneesError && !assignees?.length && <p className="text-xs text-muted-foreground">No farm-scoped {roleLabel}s are available for this farm.</p>}
       </div>
     );
   }
@@ -170,6 +172,10 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
   const assigneesQuery = useListTaskAssignees({ farmId: assigneeFarmId }, {
     query: { enabled: module.key === 'tasks' && !!assigneeFarmId, retry: false },
   });
+  const expertsQuery = useListExpertAssignees({ farmId: assigneeFarmId }, {
+    query: { enabled: module.key === 'assessments' && !!assigneeFarmId, retry: false },
+  });
+  const assignmentQuery = module.key === 'assessments' ? expertsQuery : assigneesQuery;
   const pending = create.isPending || update.isPending;
 
   const submit = () => {
@@ -209,7 +215,7 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
             <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => {
               if (f.key === 'farmId') return taskFarm
                 ? ({ ...v, farmId: val, treeId: '', assigneeId: '' })
-                : ({ ...v, farmId: val, treeId: '', zoneCode: '' });
+                : ({ ...v, farmId: val, treeId: '', zoneCode: '', ...(module.key === 'assessments' ? { assigneeId: '' } : {}) });
               if (f.key === 'zoneCode') {
                 const selected = zoneOptions.find(zone => String(zone.data.zoneCode) === String(val));
                 return { ...v, zoneCode: val, ...(selected ? { zone: selected.title } : {}) };
@@ -218,9 +224,10 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
             })}
               taskFarm={taskFarm} linkedFarm={linkedFarm} linkedTree={linkedTree} linkedZone={linkedZone} lockedReference={!!record}
               farmOptions={farmOptions} treeOptions={treeOptions} zoneOptions={zoneOptions}
-              assignees={module.key === 'tasks' ? assigneesQuery.data?.items : undefined}
-              assigneesLoading={module.key === 'tasks' && assigneesQuery.isLoading}
-              assigneesError={module.key === 'tasks' && assigneesQuery.isError ? errorMessage(assigneesQuery.error) : undefined} />
+              assignees={module.key === 'assessments' ? expertsQuery.data?.items : module.key === 'tasks' ? assigneesQuery.data?.items : undefined}
+              assigneesLoading={['tasks', 'assessments'].includes(module.key) && assignmentQuery.isLoading}
+              assigneesError={['tasks', 'assessments'].includes(module.key) && assignmentQuery.isError ? errorMessage(assignmentQuery.error) : undefined}
+              assigneeKind={module.key === 'assessments' ? 'agronomist' : 'worker'} />
           ))}
           {showsReferenceFields && !record && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -383,7 +390,7 @@ export function RecordFields({ record, fields }: { record: PlatformRecord; field
 export function RecordRow({ record, onOpen }: { record: PlatformRecord; onOpen?: () => void }) {
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen} className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition-colors enabled:hover:border-leaf" data-testid={`row-record-${record.id}`}>
-      <div className="min-w-0"><p className="truncate font-medium">{record.title}</p><p className="font-mono text-[11px] text-muted-foreground">{formatDate(record.createdAt)} · v{record.version}</p></div>
+      <div className="min-w-0"><p className="truncate font-medium">{record.title}</p><p className="font-mono text-[11px] text-muted-foreground">{formatDate(record.createdAt)} · v{record.version}{record.assigneeName ? ` · Assigned to ${record.assigneeName}` : ''}</p></div>
       <StatusPill status={record.status} />
     </button>
   );

@@ -4,7 +4,7 @@ import { db, workflowRecords, auditEvents, adoptionOrders, harvestLots, inventor
 import {
   ListWorkspaceModulesResponse, ListRecordsParams, ListRecordsQueryParams, ListRecordsResponse,
   CreateRecordBody, CreateRecordResponse, UpdateRecordParams, UpdateRecordBody, UpdateRecordResponse, GetWorkspaceSummaryResponse,
-  ListTaskAssigneesQueryParams, ListTaskAssigneesResponse,
+  ListTaskAssigneesQueryParams, ListTaskAssigneesResponse, ListExpertAssigneesQueryParams, ListExpertAssigneesResponse,
 } from "@workspace/api-zod";
 import { identify, actor, can, isAdmin, visibleScope, PlatformError, requireMfa, type Actor } from "../lib/platform/access";
 import { modules, moduleByKey } from "../lib/platform/modules";
@@ -15,6 +15,14 @@ import { notify } from "../lib/platform/notifications";
 const router: IRouter = Router();
 router.use("/v1/workspace", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 type WorkspaceTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function presentWorkspaceRecord(a: Actor, m: NonNullable<ReturnType<typeof moduleByKey>>, r: typeof workflowRecords.$inferSelect) {
+  const record = presentRecord(a, m, r);
+  if (m.key !== "assessments" || !r.assigneeId) return record;
+  const [assignee] = await db.select({ displayName: platformUsers.displayName }).from(platformUsers)
+    .where(eq(platformUsers.id, r.assigneeId));
+  return { ...record, assigneeName: assignee?.displayName ?? null };
+}
 
 async function assertUniqueZoneCode(tx: WorkspaceTx, farmId: string | null, data: Record<string, unknown>, excludeId?: string) {
   if (data.zoneCode === undefined) return;
@@ -79,6 +87,15 @@ async function validateRecommendationReferences(
   if (!assessment || !calendarDate(observedAt) || observedAt > businessDay() ||
       !await hasCurrentIndependentApproval(tx, assessment, "agronomist")) {
     throw new PlatformError(409, "Link a current, independently reviewed assessment for this exact farm and tree.");
+  }
+  const assessmentEvidence = await tx.select({ id: observationEvidence.id }).from(observationEvidence).where(and(
+    eq(observationEvidence.observationId, assessment.id),
+    eq(observationEvidence.status, "approved"),
+    eq(observationEvidence.approvedVersion, assessment.version),
+    sql`${observationEvidence.objectPath} IS NOT NULL AND ${observationEvidence.sha256} IS NOT NULL`,
+  )).limit(1);
+  if (!assessmentEvidence.length) {
+    throw new PlatformError(409, "Care recommendations require an assessment with independently approved private photo evidence.");
   }
   const [product] = await tx.select().from(workflowRecords).where(and(
     eq(workflowRecords.id, String(data.productId ?? "")),
@@ -169,19 +186,36 @@ router.get("/v1/workspace/task-assignees", async (req, res): Promise<void> => {
     )).orderBy(platformUsers.displayName, platformUsers.id);
   res.json(ListTaskAssigneesResponse.parse({ items }));
 });
+router.get("/v1/workspace/expert-assignees", async (req, res): Promise<void> => {
+  const a = actor(req), { farmId } = ListExpertAssigneesQueryParams.parse(req.query);
+  if (!can(a, ["administrator", "super-administrator", "farm-manager", "agronomist"], farmId)) {
+    throw new PlatformError(403, "Only authorized farm staff can view the agronomist roster.");
+  }
+  const [farm] = await db.select().from(workflowRecords).where(and(eq(workflowRecords.id, farmId), eq(workflowRecords.module, "farms")));
+  if (!farm || farm.status === "archived") throw new PlatformError(404, "Active farm not found.");
+  const items = await db.select({ id: platformUsers.id, displayName: platformUsers.displayName })
+    .from(roleGrants).innerJoin(platformUsers, eq(platformUsers.id, roleGrants.userId))
+    .where(and(
+      eq(roleGrants.role, "agronomist"),
+      or(eq(roleGrants.scope, farmId), eq(roleGrants.scope, "*")),
+    )).orderBy(platformUsers.displayName, platformUsers.id);
+  res.json(ListExpertAssigneesResponse.parse({ items }));
+});
 router.get("/v1/workspace/:module/records", async (req, res): Promise<void> => {
   const { module } = ListRecordsParams.parse(req.params), query = ListRecordsQueryParams.parse(req.query);
   const a = actor(req), m = moduleByKey(module);
   if (!m || !a.grants.some(g => m.roles.includes(g.role))) throw new PlatformError(403, "You do not have access to this area.");
+  if (query.mine && m.key !== "assessments") throw new PlatformError(400, "Assigned-to-me filtering is only available for assessments.");
   const page = query.page ?? 1, pageSize = 25;
   const where = and(eq(workflowRecords.module, m.key), visibleScope(a, m),
     query.search ? ilike(workflowRecords.title, `%${query.search.slice(0, 200)}%`) : undefined,
-    query.status ? eq(workflowRecords.status, query.status) : undefined);
+    query.status ? eq(workflowRecords.status, query.status) : undefined,
+    query.mine ? eq(workflowRecords.assigneeId, a.id) : undefined);
   const [rows, total] = await Promise.all([
     db.select().from(workflowRecords).where(where).orderBy(desc(workflowRecords.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
     db.select({ n: count() }).from(workflowRecords).where(where),
   ]);
-  res.json(ListRecordsResponse.parse({ items: rows.map(r => presentRecord(a, m, r)), total: total[0]?.n || 0, page, pageSize }));
+  res.json(ListRecordsResponse.parse({ items: await Promise.all(rows.map(r => presentWorkspaceRecord(a, m, r))), total: total[0]?.n || 0, page, pageSize }));
 });
 router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => {
   const { module } = ListRecordsParams.parse(req.params), body = CreateRecordBody.parse(req.body);
@@ -214,7 +248,7 @@ router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => 
     await tx.insert(auditEvents).values({ actorId: a.id, action: "created", module: m.key, recordId: r!.id, reason: "Created a workflow draft", after: { version: 1, status: r!.status } });
     return r!;
   });
-  res.status(201).json(CreateRecordResponse.parse(presentRecord(a, m, row)));
+  res.status(201).json(CreateRecordResponse.parse(await presentWorkspaceRecord(a, m, row)));
 });
 router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void> => {
   const { module, id } = UpdateRecordParams.parse(req.params), body = UpdateRecordBody.parse(req.body);
@@ -271,9 +305,9 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (data.farmId !== before.data.farmId || data.treeId !== before.data.treeId || data.treeCode !== before.data.treeCode) throw new PlatformError(409, "Identity and farm assignment are permanent. A separately approved reassignment is required.");
     if (m.key === "zones") await assertUniqueZoneCode(tx, before.farmId, data, before.id);
     if (m.key === "trees") await normalizeTreeZone(tx, before.farmId, data);
-    const taskRefs = m.key === "tasks" && body.data
+    const assignmentRefs = ["tasks", "assessments"].includes(m.key) && body.data
       ? await ensureReferences(a, m, data, before.farmId, before.treeId) : null;
-    if (m.key === "updates" && body.status === "submitted") {
+    if (["updates", "assessments"].includes(m.key) && body.status === "submitted") {
       const evidence = await tx.select().from(observationEvidence).where(and(
         eq(observationEvidence.observationId, before.id),
         eq(observationEvidence.sourceVersion, before.version),
@@ -282,10 +316,12 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
       if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
         item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
       )) {
-        throw new PlatformError(409, "Attach at least one verified private field photo and finish all uploads before submitting this observation.");
+        throw new PlatformError(409, m.key === "assessments"
+          ? "Attach at least one verified private assessment photo and finish all uploads before submitting this assessment."
+          : "Attach at least one verified private field photo and finish all uploads before submitting this observation.");
       }
     }
-    if (m.key === "updates" && body.status === "approved") {
+    if (["updates", "assessments"].includes(m.key) && body.status === "approved") {
       const evidence = await tx.select().from(observationEvidence).where(and(
         eq(observationEvidence.observationId, before.id),
         eq(observationEvidence.sourceVersion, before.version - 1),
@@ -294,7 +330,9 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
       if (evidence.some(item => item.status === "pending") || !evidence.some(item =>
         item.status === "ready" && !!item.objectPath && !!item.sha256 && item.byteSize !== null,
       )) {
-        throw new PlatformError(409, "Independent approval requires a complete private photo from the submitted observation version.");
+        throw new PlatformError(409, m.key === "assessments"
+          ? "Independent approval requires a complete private photo from the submitted assessment version."
+          : "Independent approval requires a complete private photo from the submitted observation version.");
       }
     }
     if (m.key === "products" && body.status === "submitted") {
@@ -332,7 +370,7 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     if (body.status) await transitionGuard(m, before, body.status, data);
     const [after] = await tx.update(workflowRecords).set({
       data, title: body.title ?? before.title, status: body.status ?? before.status,
-      ...(taskRefs ? { assigneeId: taskRefs.assigneeId } : {}),
+      ...(assignmentRefs ? { assigneeId: assignmentRefs.assigneeId } : {}),
       version: before.version + 1, updatedAt: new Date(),
     })
       .where(and(eq(workflowRecords.id, before.id), eq(workflowRecords.version, before.version))).returning();
@@ -340,7 +378,7 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     await tx.insert(auditEvents).values({ actorId: a.id, action: body.status ? "transitioned" : "draft-updated", module: m.key, recordId: before.id, reason: body.reason,
       before: { title: before.title, status: before.status, version: before.version, data: before.data },
       after: { title: after.title, status: after.status, version: after.version, data: after.data } });
-    if (m.key === "updates" && body.status === "approved") {
+    if (["updates", "assessments"].includes(m.key) && body.status === "approved") {
       await tx.update(observationEvidence).set({
         status: "approved", approvedVersion: after!.version, reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
       }).where(and(
@@ -384,7 +422,7 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
         });
       }
     }
-    if (m.key === "updates" && body.status === "rejected") {
+    if (["updates", "assessments"].includes(m.key) && body.status === "rejected") {
       await tx.update(observationEvidence).set({
         status: "rejected", reviewerId: a.id, reviewReason: body.reason, reviewedAt: new Date(),
       }).where(and(
@@ -413,6 +451,6 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     }
     return after;
   });
-  res.json(UpdateRecordResponse.parse(presentRecord(a, m, changed)));
+  res.json(UpdateRecordResponse.parse(await presentWorkspaceRecord(a, m, changed)));
 });
 export default router;

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, FileClock, LayoutGrid, Lock, Pencil, Plus, Search, Tractor } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronLeft, ChevronRight, ClipboardList, FileClock, LayoutGrid, Lock, Pencil, Plus, Search, Tractor } from 'lucide-react';
 import { getListRecordsQueryKey, useCreateRecord, useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type Module, type PlatformRecord, type RecordPage } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
 import { EmptyState, ErrorState, StatusPill } from '@/components/site/bits';
 import { RecordFields, RecordFormDialog, RecordRow, TransitionDialog } from '@/components/records';
 import { ObservationEvidencePanel } from '@/components/records/observation-evidence';
+import { AssessmentEvidencePanel } from '@/components/records/assessment-evidence';
 import { ProductSafetyDocumentsPanel } from '@/components/records/product-safety-documents';
 import { TreeIdentityQrPanel } from '@/components/records/tree-identity-qr';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -82,6 +83,7 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  const [mineOnly, setMineOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<PlatformRecord | null>(null);
@@ -94,7 +96,7 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
   const createRecord = useCreateRecord();
   const queryClient = useQueryClient();
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
-  const params = { page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
+  const params = { page, ...(mineOnly ? { mine: true } : {}), ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
   const listQueryKey = [...getListRecordsQueryKey(mod.key, params), userId ?? 'signed-out'];
   const { data, isLoading, isError, error, refetch } = useListRecords(mod.key, params, { query: { queryKey: listQueryKey } });
   useEffect(() => {
@@ -108,6 +110,9 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
       setOfflineData(loadFieldTaskList(userId, { page: 1 }));
     }
   }, [userId, mod.key, data, isError, error, page, search, status]);
+  useEffect(() => {
+    if (mod.key !== 'assessments' && mineOnly) setMineOnly(false);
+  }, [mod.key, mineOnly]);
   const displayData = data ?? offlineData;
   const canShowCachedTasks = mod.key === 'tasks' && !!displayData && ![401, 403].includes(errorStatus(error) ?? 0);
   useEffect(() => {
@@ -168,6 +173,11 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
           <SelectContent><SelectItem value="all">All statuses</SelectItem>{mod.statuses.map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent>
         </Select>
       </div>
+      {mod.key === 'assessments' && <label className="mb-5 inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+        <input type="checkbox" checked={mineOnly} onChange={event => { setMineOnly(event.target.checked); setPage(1); }}
+          className="h-4 w-4 accent-emerald" data-testid="checkbox-my-assessments" />
+        Show only assessments assigned to me
+      </label>}
       {isError && !canShowCachedTasks ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : isLoading && !displayData ? <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div> : displayData && displayData.items.length > 0 ? (
         <>
           <div className="space-y-2">{displayData.items.map((r) => <RecordRow key={r.id} record={r} onOpen={() => setSelected(r)} />)}</div>
@@ -195,8 +205,12 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
           {selected && (<>
             <SheetHeader><SheetTitle className="pr-6 font-display text-2xl font-normal text-emerald">{selected.title}</SheetTitle></SheetHeader>
             <div className="mt-2 flex flex-wrap items-center gap-3"><StatusPill status={selected.status} /><span className="font-mono text-xs text-muted-foreground">v{selected.version} · {formatDate(selected.createdAt)}</span></div>
-             <div className="mt-6 rounded-2xl border border-border bg-card p-5"><RecordFields record={selected} fields={mod.key === 'tasks' ? mod.fields.filter(field => field.key !== 'evidenceIds') : mod.fields} /></div>
+             <div className="mt-6 rounded-2xl border border-border bg-card p-5">
+               <RecordFields record={selected} fields={['tasks', 'assessments'].includes(mod.key) ? mod.fields.filter(field => !['evidenceIds', 'assigneeId'].includes(field.key)) : mod.fields} />
+               {mod.key === 'assessments' && <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">Assigned agronomist: <span className="font-medium text-foreground">{selected.assigneeName ?? 'Assignment unavailable'}</span></p>}
+             </div>
              {mod.key === 'updates' && <ObservationEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} record={selected} />}
+             {mod.key === 'assessments' && <AssessmentEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} record={selected} />}
              {mod.key === 'products' && <ProductSafetyDocumentsPanel key={`${userId ?? 'unknown'}:${selected.id}`} record={selected} />}
               {mod.key === 'trees' && canGenerateTreeQr && <TreeIdentityQrPanel key={`${selected.id}:${selected.version}`} record={selected} />}
               {mod.key === 'tasks' && <TaskEvidencePanel key={`${userId ?? 'unknown'}:${selected.id}`} task={selected}
@@ -228,7 +242,8 @@ export default function WorkspacePage() {
   useSeo('Operations workspace', 'Staff workspace for farms, trees, tasks, harvest and support records.');
   const offlineTasksReady = !online && !!currentUserId
     && ![401, 403].includes(errorStatus(meError) ?? 0) && hasFieldTaskListCache(currentUserId);
-  const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor },
+  const nav: NavItem[] = [{ href: '/workspace', label: 'Overview', icon: LayoutGrid },
+    { href: '/portal/notifications', label: 'My notifications', icon: Bell }, { href: '/manage/farms', label: 'Manage farms', icon: Tractor },
     { href: '/manage/reports', label: 'Reports', icon: ClipboardList },
     ...(me?.roles.some(r => ['administrator', 'super-administrator'].includes(r)) ? [{ href: '/manage/access', label: 'Staff access', icon: Lock }] : []),
     ...(modules ?? []).map((m) => ({ href: m.key === 'schemes' ? '/manage/schemes' : m.key === 'tickets' ? '/workspace/support' : `/workspace/${m.key}`, label: m.key === 'schemes' ? 'Customize schemes' : m.title, icon: ClipboardList })),

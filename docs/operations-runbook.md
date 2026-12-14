@@ -66,6 +66,17 @@ The full remaining-work register is `docs/implementation-status.md`.
   active adoption for that tree can retrieve those customer-facing images.
   Review is a software control; it does not prove the image depicts a real
   inspection or replace physical QR and field acceptance.
+- In `/workspace/assessments`, choose the farm, tree and an agronomist from the
+  farm-scoped roster. The assigned agronomist can use “Show only assessments
+  assigned to me” for their queue. Attach one to eight JPEG, PNG or WebP photos
+  before submission. The server sanitizes each image, removes metadata, stores
+  it privately, fingerprints it, and binds it to the exact assessment version.
+  Assessment submission and approval both require a current photo; a different
+  authorized reviewer must approve the assessment. A care recommendation also
+  requires current approved assessment photos and the current independently
+  reviewed product safety document. On or after the follow-up date, the
+  assigned agronomist receives one deduplicated in-app reminder for that
+  assessment version. The reminder is not sent by SMS, email or WhatsApp.
 - The private Passport includes measured harvest allocations tied to the
   customer's activated adoption. Gift recipients see their own measured yield
   after claiming the QR. At `/workspace/harvest`, staff can pack full or partial
