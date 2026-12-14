@@ -55,14 +55,14 @@ export const BASELINE_HOME_BANNER = {
   data: {
     eyebrowEn: 'Mango · guava · coconut · grown in Tamil Nadu',
     eyebrowTa: 'மா · கொய்யா · தென்னை · தமிழ்நாட்டில் வளரும்',
-    line1En: 'Choose a tree.',
+    line1En: 'Pick a tree.',
     line2En: 'Follow its seasons.',
-    line3En: 'Explore the harvest.',
+    line3En: 'Choose your plan.',
     line1Ta: 'மரத்தைத் தேர்ந்தெடுங்கள்.',
     line2Ta: 'பருவ வளர்ச்சியைப் பின்தொடருங்கள்.',
-    line3Ta: 'அறுவடை விருப்பங்களை அறியுங்கள்.',
-    descriptionEn: 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each one through the seasons and compare its plan’s harvest options before you choose.',
-    descriptionTa: 'தமிழ்நாட்டின் மா, கொய்யா, தென்னை மரங்களைப் பாருங்கள். பருவம் தோறும் ஒவ்வொரு மரத்தின் வளர்ச்சியையும் பின்தொடர்ந்து, தேர்வுக்கு முன் அதன் திட்டத்தில் உள்ள அறுவடை விருப்பங்களை ஒப்பிடுங்கள்.',
+    line3Ta: 'உங்கள் திட்டத்தைத் தேர்ந்தெடுங்கள்.',
+    descriptionEn: 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each tree through the seasons, then compare its plan’s harvest options before checkout.',
+    descriptionTa: 'தமிழ்நாட்டின் மா, கொய்யா, தென்னை மரங்களைப் பாருங்கள். அவற்றின் பருவ வளர்ச்சியைப் பின்தொடர்ந்து, கட்டணம் செலுத்துவதற்கு முன் ஒவ்வொரு திட்டத்தின் அறுவடை விருப்பங்களையும் ஒப்பிடுங்கள்.',
   },
 } as const;
 

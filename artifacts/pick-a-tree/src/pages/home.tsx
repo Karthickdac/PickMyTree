@@ -47,7 +47,7 @@ function Hero() {
             <p className="mt-7 max-w-xl text-base leading-8 text-foreground/75 md:text-lg">{description}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/adopt" className="group inline-flex items-center gap-3 rounded-full bg-emerald px-6 py-4 font-semibold text-ivory shadow-lg shadow-emerald/15 transition-all hover:-translate-y-0.5 hover:bg-leaf" data-testid="link-hero-adopt">
-                {locale === 'ta' ? 'உங்கள் மரத்தைத் தேர்வு செய்யுங்கள்' : 'Choose your tree'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                {locale === 'ta' ? 'மரங்களைப் பாருங்கள்' : 'Browse trees'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-emerald/20 bg-card/75 px-6 py-4 font-semibold text-emerald transition-colors hover:border-emerald/50 hover:bg-card" data-testid="link-hero-how">
                 {locale === 'ta' ? 'எப்படிச் செயல்படுகிறது' : 'How it works'}
@@ -446,7 +446,7 @@ function FinalCta() {
 }
 
 export default function HomePage() {
-  useSeo('Pick My Tree — Choose a tree, follow its seasons', 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each one through the seasons and compare its plan’s harvest options before you choose.');
+  useSeo('Pick My Tree — Pick a tree, choose your plan', 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each tree through the seasons, then compare its plan’s harvest options before checkout.');
   return (
     <MotionConfig reducedMotion="user">
       <Hero />
