@@ -1076,6 +1076,18 @@ export interface SalesBookingIntent {
   orderId: string | null;
 }
 
+export interface SalesHistoryAgent {
+  id: string;
+  displayName: string;
+}
+
+export interface SalesBookingIntentPage {
+  items: SalesBookingIntent[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export type SalesBookingStatus = typeof SalesBookingStatus[keyof typeof SalesBookingStatus];
 
 
@@ -1131,6 +1143,13 @@ export interface SalesBooking {
   paymentId: string | null;
 }
 
+export interface SalesBookingPage {
+  items: SalesBooking[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export type SalesCommissionLedgerItemKind = typeof SalesCommissionLedgerItemKind[keyof typeof SalesCommissionLedgerItemKind];
 
 
@@ -1156,6 +1175,9 @@ export interface SalesCommissionSummary {
   reservedPaise: number;
   paidPaise: number;
   entries: SalesCommissionLedgerItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export type SalesTeamCommissionRole = typeof SalesTeamCommissionRole[keyof typeof SalesTeamCommissionRole];
@@ -1217,6 +1239,13 @@ export interface SalesWithdrawal {
   reviewedAt: string | null;
   /** @nullable */
   paidAt: string | null;
+}
+
+export interface SalesWithdrawalPage {
+  items: SalesWithdrawal[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface SalesWithdrawalInput {
@@ -3728,6 +3757,166 @@ page?: number;
  */
 search?: string;
 };
+
+export type ListSalesBookingIntentsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+status?: ListSalesBookingIntentsStatus;
+agentId?: string;
+};
+
+export type ListSalesBookingIntentsStatus = typeof ListSalesBookingIntentsStatus[keyof typeof ListSalesBookingIntentsStatus];
+
+
+export const ListSalesBookingIntentsStatus = {
+  open: 'open',
+  claimed: 'claimed',
+  expired: 'expired',
+  cancelled: 'cancelled',
+} as const;
+
+export type ListSalesBookingsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+status?: ListSalesBookingsStatus;
+agentId?: string;
+};
+
+export type ListSalesBookingsStatus = typeof ListSalesBookingsStatus[keyof typeof ListSalesBookingsStatus];
+
+
+export const ListSalesBookingsStatus = {
+  reserved: 'reserved',
+  'creating-payment': 'creating-payment',
+  'payment-pending': 'payment-pending',
+  active: 'active',
+  expired: 'expired',
+  'payment-review': 'payment-review',
+} as const;
+
+export type GetSalesCommissionParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+status?: GetSalesCommissionStatus;
+};
+
+export type GetSalesCommissionStatus = typeof GetSalesCommissionStatus[keyof typeof GetSalesCommissionStatus];
+
+
+export const GetSalesCommissionStatus = {
+  earned: 'earned',
+  reversal: 'reversal',
+  withdrawn: 'withdrawn',
+} as const;
+
+export type ListSalesWithdrawalsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+status?: ListSalesWithdrawalsStatus;
+agentId?: string;
+};
+
+export type ListSalesWithdrawalsStatus = typeof ListSalesWithdrawalsStatus[keyof typeof ListSalesWithdrawalsStatus];
+
+
+export const ListSalesWithdrawalsStatus = {
+  requested: 'requested',
+  approved: 'approved',
+  rejected: 'rejected',
+  paid: 'paid',
+} as const;
+
+export type ListAdminSalesWithdrawalsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+status?: ListAdminSalesWithdrawalsStatus;
+agentId?: string;
+};
+
+export type ListAdminSalesWithdrawalsStatus = typeof ListAdminSalesWithdrawalsStatus[keyof typeof ListAdminSalesWithdrawalsStatus];
+
+
+export const ListAdminSalesWithdrawalsStatus = {
+  requested: 'requested',
+  approved: 'approved',
+  rejected: 'rejected',
+  paid: 'paid',
+} as const;
 
 export type ListAccessAuditParams = {
 /**

@@ -61,6 +61,7 @@ import type {
   FarmImageUploadInput,
   GetHarvestSummaryParams,
   GetOperationsReportParams,
+  GetSalesCommissionParams,
   GiftCampaign,
   GiftCampaignInput,
   GiftCatalogue,
@@ -106,6 +107,7 @@ import type {
   InventoryLookups,
   ListAccessAuditParams,
   ListAccessUsersParams,
+  ListAdminSalesWithdrawalsParams,
   ListHarvestAllocationsParams,
   ListHarvestFulfilmentsParams,
   ListHarvestLotsParams,
@@ -113,6 +115,9 @@ import type {
   ListNotificationsParams,
   ListPublicTreesParams,
   ListRecordsParams,
+  ListSalesBookingIntentsParams,
+  ListSalesBookingsParams,
+  ListSalesWithdrawalsParams,
   ListSupportCasesParams,
   ListTaskAssigneesParams,
   ManagedFarm,
@@ -152,12 +157,13 @@ import type {
   SalesAgentInviteCreated,
   SalesAgentInviteInput,
   SalesAgentUpdate,
-  SalesBooking,
-  SalesBookingIntent,
   SalesBookingIntentCreated,
   SalesBookingIntentInput,
+  SalesBookingIntentPage,
+  SalesBookingPage,
   SalesCommissionSummary,
   SalesDashboard,
+  SalesHistoryAgent,
   SalesSettings,
   SalesSettingsInput,
   SalesTeam,
@@ -167,6 +173,7 @@ import type {
   SalesWithdrawal,
   SalesWithdrawalDecisionInput,
   SalesWithdrawalInput,
+  SalesWithdrawalPage,
   SchemeEditorInput,
   SchemeEditorUpdate,
   SchemeRevision,
@@ -13395,6 +13402,101 @@ export function useGetSalesDashboard<TData = Awaited<ReturnType<typeof getSalesD
 
 
 
+export const getListSalesHistoryAgentsUrl = () => {
+
+
+
+
+  return `/api/v1/sales/history-agents`
+}
+
+export const listSalesHistoryAgents = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesHistoryAgent[]> => {
+
+  return customFetch<SalesHistoryAgent[]>(getListSalesHistoryAgentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSalesHistoryAgentsQueryKey = () => {
+    return [
+    `/api/v1/sales/history-agents`
+    ] as const;
+    }
+
+
+export const getListSalesHistoryAgentsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSalesHistoryAgentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesHistoryAgents>>> = ({ signal }) => listSalesHistoryAgents({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSalesHistoryAgentsQueryResult = NonNullable<Awaited<ReturnType<typeof listSalesHistoryAgents>>>
+export type ListSalesHistoryAgentsQueryError = ErrorType<unknown>
+
+
+export function useListSalesHistoryAgents<TData = Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesHistoryAgents>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesHistoryAgents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesHistoryAgents<TData = Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalesHistoryAgents>>,
+          TError,
+          Awaited<ReturnType<typeof listSalesHistoryAgents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalesHistoryAgents<TData = Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListSalesHistoryAgents<TData = Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesHistoryAgents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSalesHistoryAgentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListSalesTeamsUrl = () => {
 
 
@@ -14163,17 +14265,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateSalesSettingsMutationOptions(options), queryClient);
     }
 
-export const getListSalesBookingIntentsUrl = () => {
+export const getListSalesBookingIntentsUrl = (params?: ListSalesBookingIntentsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/sales/booking-intents`
+  return stringifiedParams.length > 0 ? `/api/v1/sales/booking-intents?${stringifiedParams}` : `/api/v1/sales/booking-intents`
 }
 
-export const listSalesBookingIntents = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesBookingIntent[]> => {
+export const listSalesBookingIntents = async (params?: ListSalesBookingIntentsParams, options?: Parameters<typeof customFetch>[1]): Promise<SalesBookingIntentPage> => {
 
-  return customFetch<SalesBookingIntent[]>(getListSalesBookingIntentsUrl(),
+  return customFetch<SalesBookingIntentPage>(getListSalesBookingIntentsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14186,23 +14295,23 @@ export const listSalesBookingIntents = async ( options?: Parameters<typeof custo
 
 
 
-export const getListSalesBookingIntentsQueryKey = () => {
+export const getListSalesBookingIntentsQueryKey = (params?: ListSalesBookingIntentsParams,) => {
     return [
-    `/api/v1/sales/booking-intents`
+    `/api/v1/sales/booking-intents`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListSalesBookingIntentsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListSalesBookingIntentsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>(params?: ListSalesBookingIntentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListSalesBookingIntentsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListSalesBookingIntentsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesBookingIntents>>> = ({ signal }) => listSalesBookingIntents({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesBookingIntents>>> = ({ signal }) => listSalesBookingIntents(params, { signal, ...requestOptions });
 
 
 
@@ -14216,7 +14325,7 @@ export type ListSalesBookingIntentsQueryError = ErrorType<unknown>
 
 
 export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>> & Pick<
+ params: undefined |  ListSalesBookingIntentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesBookingIntents>>,
           TError,
@@ -14226,7 +14335,7 @@ export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof lis
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>> & Pick<
+ params?: ListSalesBookingIntentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesBookingIntents>>,
           TError,
@@ -14236,16 +14345,16 @@ export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof lis
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesBookingIntentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useListSalesBookingIntents<TData = Awaited<ReturnType<typeof listSalesBookingIntents>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesBookingIntentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookingIntents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListSalesBookingIntentsQueryOptions(options)
+  const queryOptions = getListSalesBookingIntentsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -14340,17 +14449,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCreateSalesBookingIntentMutationOptions(options), queryClient);
     }
 
-export const getListSalesBookingsUrl = () => {
+export const getListSalesBookingsUrl = (params?: ListSalesBookingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/sales/bookings`
+  return stringifiedParams.length > 0 ? `/api/v1/sales/bookings?${stringifiedParams}` : `/api/v1/sales/bookings`
 }
 
-export const listSalesBookings = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesBooking[]> => {
+export const listSalesBookings = async (params?: ListSalesBookingsParams, options?: Parameters<typeof customFetch>[1]): Promise<SalesBookingPage> => {
 
-  return customFetch<SalesBooking[]>(getListSalesBookingsUrl(),
+  return customFetch<SalesBookingPage>(getListSalesBookingsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14363,23 +14479,23 @@ export const listSalesBookings = async ( options?: Parameters<typeof customFetch
 
 
 
-export const getListSalesBookingsQueryKey = () => {
+export const getListSalesBookingsQueryKey = (params?: ListSalesBookingsParams,) => {
     return [
-    `/api/v1/sales/bookings`
+    `/api/v1/sales/bookings`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListSalesBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListSalesBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(params?: ListSalesBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListSalesBookingsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListSalesBookingsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesBookings>>> = ({ signal }) => listSalesBookings({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesBookings>>> = ({ signal }) => listSalesBookings(params, { signal, ...requestOptions });
 
 
 
@@ -14393,7 +14509,7 @@ export type ListSalesBookingsQueryError = ErrorType<unknown>
 
 
 export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
+ params: undefined |  ListSalesBookingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesBookings>>,
           TError,
@@ -14403,7 +14519,7 @@ export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSales
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
+ params?: ListSalesBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesBookings>>,
           TError,
@@ -14413,16 +14529,16 @@ export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSales
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useListSalesBookings<TData = Awaited<ReturnType<typeof listSalesBookings>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesBookingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListSalesBookingsQueryOptions(options)
+  const queryOptions = getListSalesBookingsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -14720,17 +14836,24 @@ export function useExportSalesTeamCommissions<TData = Awaited<ReturnType<typeof 
 
 
 
-export const getGetSalesCommissionUrl = () => {
+export const getGetSalesCommissionUrl = (params?: GetSalesCommissionParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/sales/commission`
+  return stringifiedParams.length > 0 ? `/api/v1/sales/commission?${stringifiedParams}` : `/api/v1/sales/commission`
 }
 
-export const getSalesCommission = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesCommissionSummary> => {
+export const getSalesCommission = async (params?: GetSalesCommissionParams, options?: Parameters<typeof customFetch>[1]): Promise<SalesCommissionSummary> => {
 
-  return customFetch<SalesCommissionSummary>(getGetSalesCommissionUrl(),
+  return customFetch<SalesCommissionSummary>(getGetSalesCommissionUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14743,23 +14866,23 @@ export const getSalesCommission = async ( options?: Parameters<typeof customFetc
 
 
 
-export const getGetSalesCommissionQueryKey = () => {
+export const getGetSalesCommissionQueryKey = (params?: GetSalesCommissionParams,) => {
     return [
-    `/api/v1/sales/commission`
+    `/api/v1/sales/commission`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetSalesCommissionQueryOptions = <TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetSalesCommissionQueryOptions = <TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>(params?: GetSalesCommissionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetSalesCommissionQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetSalesCommissionQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSalesCommission>>> = ({ signal }) => getSalesCommission({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSalesCommission>>> = ({ signal }) => getSalesCommission(params, { signal, ...requestOptions });
 
 
 
@@ -14773,7 +14896,7 @@ export type GetSalesCommissionQueryError = ErrorType<unknown>
 
 
 export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>> & Pick<
+ params: undefined |  GetSalesCommissionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSalesCommission>>,
           TError,
@@ -14783,7 +14906,7 @@ export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSales
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>> & Pick<
+ params?: GetSalesCommissionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSalesCommission>>,
           TError,
@@ -14793,16 +14916,16 @@ export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSales
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetSalesCommissionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSalesCommission>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetSalesCommissionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesCommission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetSalesCommissionQueryOptions(options)
+  const queryOptions = getGetSalesCommissionQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -14815,17 +14938,24 @@ export function useGetSalesCommission<TData = Awaited<ReturnType<typeof getSales
 
 
 
-export const getListSalesWithdrawalsUrl = () => {
+export const getListSalesWithdrawalsUrl = (params?: ListSalesWithdrawalsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/sales/withdrawals`
+  return stringifiedParams.length > 0 ? `/api/v1/sales/withdrawals?${stringifiedParams}` : `/api/v1/sales/withdrawals`
 }
 
-export const listSalesWithdrawals = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesWithdrawal[]> => {
+export const listSalesWithdrawals = async (params?: ListSalesWithdrawalsParams, options?: Parameters<typeof customFetch>[1]): Promise<SalesWithdrawalPage> => {
 
-  return customFetch<SalesWithdrawal[]>(getListSalesWithdrawalsUrl(),
+  return customFetch<SalesWithdrawalPage>(getListSalesWithdrawalsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14838,23 +14968,23 @@ export const listSalesWithdrawals = async ( options?: Parameters<typeof customFe
 
 
 
-export const getListSalesWithdrawalsQueryKey = () => {
+export const getListSalesWithdrawalsQueryKey = (params?: ListSalesWithdrawalsParams,) => {
     return [
-    `/api/v1/sales/withdrawals`
+    `/api/v1/sales/withdrawals`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListSalesWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListSalesWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>(params?: ListSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListSalesWithdrawalsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListSalesWithdrawalsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesWithdrawals>>> = ({ signal }) => listSalesWithdrawals({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalesWithdrawals>>> = ({ signal }) => listSalesWithdrawals(params, { signal, ...requestOptions });
 
 
 
@@ -14868,7 +14998,7 @@ export type ListSalesWithdrawalsQueryError = ErrorType<unknown>
 
 
 export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>> & Pick<
+ params: undefined |  ListSalesWithdrawalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesWithdrawals>>,
           TError,
@@ -14878,7 +15008,7 @@ export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSa
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>> & Pick<
+ params?: ListSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listSalesWithdrawals>>,
           TError,
@@ -14888,16 +15018,16 @@ export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSa
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useListSalesWithdrawals<TData = Awaited<ReturnType<typeof listSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListSalesWithdrawalsQueryOptions(options)
+  const queryOptions = getListSalesWithdrawalsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -15087,17 +15217,24 @@ export function useExportSalesWithdrawals<TData = Awaited<ReturnType<typeof expo
 
 
 
-export const getListAdminSalesWithdrawalsUrl = () => {
+export const getListAdminSalesWithdrawalsUrl = (params?: ListAdminSalesWithdrawalsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/administration/sales-withdrawals`
+  return stringifiedParams.length > 0 ? `/api/v1/administration/sales-withdrawals?${stringifiedParams}` : `/api/v1/administration/sales-withdrawals`
 }
 
-export const listAdminSalesWithdrawals = async ( options?: Parameters<typeof customFetch>[1]): Promise<SalesWithdrawal[]> => {
+export const listAdminSalesWithdrawals = async (params?: ListAdminSalesWithdrawalsParams, options?: Parameters<typeof customFetch>[1]): Promise<SalesWithdrawalPage> => {
 
-  return customFetch<SalesWithdrawal[]>(getListAdminSalesWithdrawalsUrl(),
+  return customFetch<SalesWithdrawalPage>(getListAdminSalesWithdrawalsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -15110,23 +15247,23 @@ export const listAdminSalesWithdrawals = async ( options?: Parameters<typeof cus
 
 
 
-export const getListAdminSalesWithdrawalsQueryKey = () => {
+export const getListAdminSalesWithdrawalsQueryKey = (params?: ListAdminSalesWithdrawalsParams,) => {
     return [
-    `/api/v1/administration/sales-withdrawals`
+    `/api/v1/administration/sales-withdrawals`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListAdminSalesWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListAdminSalesWithdrawalsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>(params?: ListAdminSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListAdminSalesWithdrawalsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListAdminSalesWithdrawalsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>> = ({ signal }) => listAdminSalesWithdrawals({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>> = ({ signal }) => listAdminSalesWithdrawals(params, { signal, ...requestOptions });
 
 
 
@@ -15140,7 +15277,7 @@ export type ListAdminSalesWithdrawalsQueryError = ErrorType<unknown>
 
 
 export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>> & Pick<
+ params: undefined |  ListAdminSalesWithdrawalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listAdminSalesWithdrawals>>,
           TError,
@@ -15150,7 +15287,7 @@ export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof l
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>> & Pick<
+ params?: ListAdminSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listAdminSalesWithdrawals>>,
           TError,
@@ -15160,16 +15297,16 @@ export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof l
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListAdminSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useListAdminSalesWithdrawals<TData = Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: ListAdminSalesWithdrawalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminSalesWithdrawals>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListAdminSalesWithdrawalsQueryOptions(options)
+  const queryOptions = getListAdminSalesWithdrawalsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

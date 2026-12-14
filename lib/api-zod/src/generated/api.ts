@@ -7493,6 +7493,13 @@ export const GetSalesDashboardResponse = zod.object({
 })
 
 
+export const ListSalesHistoryAgentsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "displayName": zod.string()
+})
+export const ListSalesHistoryAgentsResponse = zod.array(ListSalesHistoryAgentsResponseItem)
+
+
 export const listSalesTeamsResponseCommissionRateBpsMin = 0;
 export const listSalesTeamsResponseCommissionRateBpsMax = 10000;
 
@@ -7775,7 +7782,26 @@ export const UpdateSalesSettingsResponse = zod.object({
 })
 
 
-export const ListSalesBookingIntentsResponseItem = zod.object({
+export const listSalesBookingIntentsQueryPageDefault = 1;
+
+export const listSalesBookingIntentsQueryPageSizeDefault = 25;
+export const listSalesBookingIntentsQueryPageSizeMax = 100;
+
+export const listSalesBookingIntentsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listSalesBookingIntentsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListSalesBookingIntentsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listSalesBookingIntentsQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listSalesBookingIntentsQueryPageSizeMax).default(listSalesBookingIntentsQueryPageSizeDefault),
+  "from": zod.coerce.string().regex(listSalesBookingIntentsQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(listSalesBookingIntentsQueryToRegExp).optional(),
+  "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']).optional(),
+  "agentId": zod.coerce.string().uuid().optional()
+})
+
+export const ListSalesBookingIntentsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "treeId": zod.string().uuid(),
   "treeName": zod.string(),
@@ -7784,8 +7810,11 @@ export const ListSalesBookingIntentsResponseItem = zod.object({
   "expiresAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
   "orderId": zod.string().uuid().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
 })
-export const ListSalesBookingIntentsResponse = zod.array(ListSalesBookingIntentsResponseItem)
 
 
 export const CreateSalesBookingIntentBody = zod.object({
@@ -7800,22 +7829,41 @@ export const CreateSalesBookingIntentResponse = zod.object({
 })
 
 
+export const listSalesBookingsQueryPageDefault = 1;
 
-export const listSalesBookingsResponseCommissionRateBpsMin = 0;
-export const listSalesBookingsResponseCommissionRateBpsMax = 10000;
+export const listSalesBookingsQueryPageSizeDefault = 25;
+export const listSalesBookingsQueryPageSizeMax = 100;
 
-export const listSalesBookingsResponseAgentShareBpsMin = 0;
-export const listSalesBookingsResponseAgentShareBpsMax = 10000;
-
-export const listSalesBookingsResponsePoolPaiseMin = 0;
-
-export const listSalesBookingsResponseAgentPaiseMin = 0;
-
-export const listSalesBookingsResponseTeamHeadPaiseMin = 0;
+export const listSalesBookingsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listSalesBookingsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
+export const ListSalesBookingsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listSalesBookingsQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listSalesBookingsQueryPageSizeMax).default(listSalesBookingsQueryPageSizeDefault),
+  "from": zod.coerce.string().regex(listSalesBookingsQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(listSalesBookingsQueryToRegExp).optional(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']).optional(),
+  "agentId": zod.coerce.string().uuid().optional()
+})
 
-export const ListSalesBookingsResponseItem = zod.object({
+
+export const listSalesBookingsResponseItemsItemCommissionRateBpsMin = 0;
+export const listSalesBookingsResponseItemsItemCommissionRateBpsMax = 10000;
+
+export const listSalesBookingsResponseItemsItemAgentShareBpsMin = 0;
+export const listSalesBookingsResponseItemsItemAgentShareBpsMax = 10000;
+
+export const listSalesBookingsResponseItemsItemPoolPaiseMin = 0;
+
+export const listSalesBookingsResponseItemsItemAgentPaiseMin = 0;
+
+export const listSalesBookingsResponseItemsItemTeamHeadPaiseMin = 0;
+
+
+
+export const ListSalesBookingsResponse = zod.object({
+  "items": zod.array(zod.object({
   "orderId": zod.string().uuid(),
   "teamId": zod.string().uuid(),
   "teamName": zod.string(),
@@ -7825,15 +7873,18 @@ export const ListSalesBookingsResponseItem = zod.object({
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
   "paymentMode": zod.enum(['live', 'test']),
   "totalPaise": zod.number().int().min(1),
-  "commissionRateBps": zod.number().int().min(listSalesBookingsResponseCommissionRateBpsMin).max(listSalesBookingsResponseCommissionRateBpsMax),
-  "agentShareBps": zod.number().int().min(listSalesBookingsResponseAgentShareBpsMin).max(listSalesBookingsResponseAgentShareBpsMax),
-  "poolPaise": zod.number().int().min(listSalesBookingsResponsePoolPaiseMin),
-  "agentPaise": zod.number().int().min(listSalesBookingsResponseAgentPaiseMin),
-  "teamHeadPaise": zod.number().int().min(listSalesBookingsResponseTeamHeadPaiseMin).nullable(),
+  "commissionRateBps": zod.number().int().min(listSalesBookingsResponseItemsItemCommissionRateBpsMin).max(listSalesBookingsResponseItemsItemCommissionRateBpsMax),
+  "agentShareBps": zod.number().int().min(listSalesBookingsResponseItemsItemAgentShareBpsMin).max(listSalesBookingsResponseItemsItemAgentShareBpsMax),
+  "poolPaise": zod.number().int().min(listSalesBookingsResponseItemsItemPoolPaiseMin),
+  "agentPaise": zod.number().int().min(listSalesBookingsResponseItemsItemAgentPaiseMin),
+  "teamHeadPaise": zod.number().int().min(listSalesBookingsResponseItemsItemTeamHeadPaiseMin).nullable(),
   "createdAt": zod.coerce.date(),
   "paymentId": zod.string().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
 })
-export const ListSalesBookingsResponse = zod.array(ListSalesBookingsResponseItem)
 
 
 export const ExportSalesBookingsResponse = zod.unknown()
@@ -7858,6 +7909,23 @@ export const ListSalesTeamCommissionsResponse = zod.array(ListSalesTeamCommissio
 export const ExportSalesTeamCommissionsResponse = zod.unknown()
 
 
+export const getSalesCommissionQueryPageDefault = 1;
+
+export const getSalesCommissionQueryPageSizeDefault = 25;
+export const getSalesCommissionQueryPageSizeMax = 100;
+
+export const getSalesCommissionQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getSalesCommissionQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetSalesCommissionQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(getSalesCommissionQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(getSalesCommissionQueryPageSizeMax).default(getSalesCommissionQueryPageSizeDefault),
+  "from": zod.coerce.string().regex(getSalesCommissionQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(getSalesCommissionQueryToRegExp).optional(),
+  "status": zod.enum(['earned', 'reversal', 'withdrawn']).optional()
+})
+
 export const GetSalesCommissionResponse = zod.object({
   "earnedPaise": zod.number().int(),
   "pendingPaise": zod.number().int(),
@@ -7871,14 +7939,36 @@ export const GetSalesCommissionResponse = zod.object({
   "availableAt": zod.coerce.date(),
   "reason": zod.string(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
+export const listSalesWithdrawalsQueryPageDefault = 1;
+
+export const listSalesWithdrawalsQueryPageSizeDefault = 25;
+export const listSalesWithdrawalsQueryPageSizeMax = 100;
+
+export const listSalesWithdrawalsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listSalesWithdrawalsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListSalesWithdrawalsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listSalesWithdrawalsQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listSalesWithdrawalsQueryPageSizeMax).default(listSalesWithdrawalsQueryPageSizeDefault),
+  "from": zod.coerce.string().regex(listSalesWithdrawalsQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(listSalesWithdrawalsQueryToRegExp).optional(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']).optional(),
+  "agentId": zod.coerce.string().uuid().optional()
 })
 
 
 
 
-
-export const ListSalesWithdrawalsResponseItem = zod.object({
+export const ListSalesWithdrawalsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "userId": zod.string().uuid(),
   "userName": zod.string(),
@@ -7892,8 +7982,11 @@ export const ListSalesWithdrawalsResponseItem = zod.object({
   "requestedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
   "paidAt": zod.coerce.date().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
 })
-export const ListSalesWithdrawalsResponse = zod.array(ListSalesWithdrawalsResponseItem)
 
 
 export const requestSalesWithdrawalBodyAmountPaiseMax = 1000000000;
@@ -7931,10 +8024,29 @@ export const RequestSalesWithdrawalResponse = zod.object({
 export const ExportSalesWithdrawalsResponse = zod.unknown()
 
 
+export const listAdminSalesWithdrawalsQueryPageDefault = 1;
+
+export const listAdminSalesWithdrawalsQueryPageSizeDefault = 25;
+export const listAdminSalesWithdrawalsQueryPageSizeMax = 100;
+
+export const listAdminSalesWithdrawalsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listAdminSalesWithdrawalsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListAdminSalesWithdrawalsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).default(listAdminSalesWithdrawalsQueryPageDefault),
+  "pageSize": zod.coerce.number().int().min(1).max(listAdminSalesWithdrawalsQueryPageSizeMax).default(listAdminSalesWithdrawalsQueryPageSizeDefault),
+  "from": zod.coerce.string().regex(listAdminSalesWithdrawalsQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(listAdminSalesWithdrawalsQueryToRegExp).optional(),
+  "status": zod.enum(['requested', 'approved', 'rejected', 'paid']).optional(),
+  "agentId": zod.coerce.string().uuid().optional()
+})
 
 
 
-export const ListAdminSalesWithdrawalsResponseItem = zod.object({
+
+export const ListAdminSalesWithdrawalsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "userId": zod.string().uuid(),
   "userName": zod.string(),
@@ -7948,8 +8060,11 @@ export const ListAdminSalesWithdrawalsResponseItem = zod.object({
   "requestedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
   "paidAt": zod.coerce.date().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
 })
-export const ListAdminSalesWithdrawalsResponse = zod.array(ListAdminSalesWithdrawalsResponseItem)
 
 
 export const DecideSalesWithdrawalParams = zod.object({

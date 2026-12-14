@@ -14,4 +14,7 @@ export interface SalesCommissionSummary {
   reservedPaise: number;
   paidPaise: number;
   entries: SalesCommissionLedgerItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }

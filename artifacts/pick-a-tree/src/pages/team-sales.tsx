@@ -9,9 +9,12 @@ import {
   useAddSalesAgent, useClaimSalesAgentInvite, useCreateSalesAgentInvite, useCreateSalesBookingIntent, useCreateSalesTeam, useDecideSalesWithdrawal,
   useGetAdoptionCheckout, getGetAdoptionCheckoutQueryKey, useGetSalesCommission,
   useGetSalesDashboard, useGetSalesSettings, useListAdminSalesWithdrawals, useListAccessUsers,
-  useListSalesBookingIntents, useListSalesBookings, useListSalesTeamCommissions, useListSalesWithdrawals, useListPublicTrees,
+  useListSalesBookingIntents, useListSalesBookings, useListSalesHistoryAgents, getListSalesHistoryAgentsQueryKey,
+  useListSalesTeamCommissions, useListSalesWithdrawals, useListPublicTrees,
   useRequestSalesWithdrawal, useUpdateSalesAgent, useUpdateSalesSettings, useUpdateSalesTeam,
-  type SalesTeam, type SalesWithdrawal,
+  type SalesHistoryAgent, type SalesTeam, type SalesWithdrawal,
+  type ListSalesBookingIntentsParams, type ListSalesBookingsParams, type GetSalesCommissionParams,
+  type ListSalesWithdrawalsParams, type ListAdminSalesWithdrawalsParams,
 } from "@workspace/api-client-react";
 import { AppHeading, AppShell, type NavItem } from "@/components/app-shell";
 import { EmptyState, ErrorState } from "@/components/site/bits";
@@ -33,6 +36,67 @@ const secondary = "inline-flex items-center justify-center gap-2 rounded-full bo
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return <section className="rounded-2xl border border-border bg-card p-5 md:p-6"><h2 className="font-display text-xl text-emerald">{title}</h2><div className="mt-4">{children}</div></section>;
+}
+
+type HistoryFiltersState = { page: number; pageSize: number; from: string; to: string; status: string; agentId: string };
+type AgentOption = SalesHistoryAgent;
+const emptyHistoryFilters: HistoryFiltersState = { page: 1, pageSize: 25, from: "", to: "", status: "", agentId: "" };
+
+function HistoryFilters({ filters, onChange, statuses, agents, prefix }: {
+  filters: HistoryFiltersState;
+  onChange: (patch: Partial<HistoryFiltersState>) => void;
+  statuses: { value: string; label: string }[];
+  agents?: AgentOption[];
+  prefix: string;
+}) {
+  return <div className="mb-4 grid gap-3 rounded-xl bg-secondary/30 p-3 sm:grid-cols-2 xl:grid-cols-4" data-testid={`${prefix}-filters`}>
+    <label className="grid gap-1 text-xs font-medium text-muted-foreground">From date
+      <input className={control} type="date" value={filters.from} onChange={(event) => onChange({ from: event.target.value })} data-testid={`${prefix}-from`} />
+    </label>
+    <label className="grid gap-1 text-xs font-medium text-muted-foreground">To date
+      <input className={control} type="date" value={filters.to} onChange={(event) => onChange({ to: event.target.value })} data-testid={`${prefix}-to`} />
+    </label>
+    <label className="grid gap-1 text-xs font-medium text-muted-foreground">Status
+      <select className={control} value={filters.status} onChange={(event) => onChange({ status: event.target.value })} data-testid={`${prefix}-status`}>
+        <option value="">Any status</option>{statuses.map((status) => <option value={status.value} key={status.value}>{status.label}</option>)}
+      </select>
+    </label>
+    {agents && agents.length > 0 && <label className="grid gap-1 text-xs font-medium text-muted-foreground">Agent
+      <select className={control} value={filters.agentId} onChange={(event) => onChange({ agentId: event.target.value })} data-testid={`${prefix}-agent`}>
+        <option value="">All Agents</option>{agents.map((agent) => <option value={agent.id} key={agent.id}>{agent.displayName}</option>)}
+      </select>
+    </label>}
+  </div>;
+}
+
+function HistoryPagination({ page, pageSize, total, onPage, prefix }: {
+  page: number; pageSize: number; total: number; onPage: (page: number) => void; prefix: string;
+}) {
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  return <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground" data-testid={`${prefix}-pagination`}>
+    <span>{total} results · Page {page} of {pageCount}</span>
+    <div className="flex gap-2">
+      <button type="button" className={secondary} disabled={page <= 1} onClick={() => onPage(page - 1)} data-testid={`${prefix}-previous`}>Previous</button>
+      <button type="button" className={secondary} disabled={page >= pageCount} onClick={() => onPage(page + 1)} data-testid={`${prefix}-next`}>Next</button>
+    </div>
+  </div>;
+}
+
+function applyHistoryFilterChange(setFilters: (value: React.SetStateAction<HistoryFiltersState>) => void, patch: Partial<HistoryFiltersState>) {
+  setFilters((current) => ({ ...current, ...patch, page: 1 }));
+}
+
+function historyQuery(filters: HistoryFiltersState) {
+  return {
+    page: filters.page, pageSize: filters.pageSize,
+    from: filters.from || undefined, to: filters.to || undefined,
+    status: filters.status || undefined, agentId: filters.agentId || undefined,
+  };
+}
+
+function useHistoryAgents() {
+  const { data } = useListSalesHistoryAgents({ query: { queryKey: getListSalesHistoryAgentsQueryKey() } });
+  return data ?? [];
 }
 
 function SuperAdminControls({ onSaved }: { onSaved: () => void }) {
@@ -255,8 +319,24 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
 }
 
 function CommissionPanel() {
-  const { data, isLoading, isError, error, refetch } = useGetSalesCommission({ query: { queryKey: getGetSalesCommissionQueryKey(), refetchInterval: 30000 } });
-  const { data: withdrawals, refetch: refetchWithdrawals } = useListSalesWithdrawals({ query: { queryKey: getListSalesWithdrawalsQueryKey() } });
+  const agents = useHistoryAgents();
+  const [ledgerFilters, setLedgerFilters] = useState(emptyHistoryFilters);
+  const [withdrawalFilters, setWithdrawalFilters] = useState(emptyHistoryFilters);
+  const ledgerParams = {
+    page: ledgerFilters.page, pageSize: ledgerFilters.pageSize,
+    from: ledgerFilters.from || undefined, to: ledgerFilters.to || undefined,
+    status: (ledgerFilters.status || undefined) as GetSalesCommissionParams["status"],
+  } satisfies GetSalesCommissionParams;
+  const withdrawalParams = {
+    ...historyQuery(withdrawalFilters),
+    status: (withdrawalFilters.status || undefined) as ListSalesWithdrawalsParams["status"],
+  } satisfies ListSalesWithdrawalsParams;
+  const { data, isLoading, isError, error, refetch } = useGetSalesCommission(ledgerParams, {
+    query: { queryKey: getGetSalesCommissionQueryKey(ledgerParams), refetchInterval: 30000 },
+  });
+  const { data: withdrawals, refetch: refetchWithdrawals } = useListSalesWithdrawals(withdrawalParams, {
+    query: { queryKey: getListSalesWithdrawalsQueryKey(withdrawalParams) },
+  });
   const { data: dashboard } = useGetSalesDashboard();
   const createWithdrawal = useRequestSalesWithdrawal(), qc = useQueryClient(), { toast } = useToast();
   const form = useForm({ defaultValues: { amountRupees: 0, requestReason: "" } });
@@ -302,6 +382,9 @@ function CommissionPanel() {
       </form></Form>
       <div className="mt-5 border-t border-border pt-4">
         <p className="mb-2 text-sm font-semibold text-emerald">Commission ledger</p>
+        <HistoryFilters filters={ledgerFilters} onChange={(patch) => applyHistoryFilterChange(setLedgerFilters, patch)}
+          statuses={[{ value: "earned", label: "Earned" }, { value: "reversal", label: "Reversed" }, { value: "withdrawn", label: "Paid out" }]}
+          prefix="commission-ledger" />
         <div className="max-h-72 space-y-2 overflow-y-auto">
           {(data?.entries ?? []).map((entry) => <div key={entry.id} className="flex justify-between gap-2 rounded-lg bg-secondary/40 px-3 py-2 text-xs" data-testid={`row-commission-${entry.id}`}>
             <div><p>{entry.reason}</p><p className="mt-1 text-muted-foreground">{formatDate(entry.createdAt)} · {entry.kind === "reversal" ? "Reversed" : entry.kind === "withdrawn" ? "Paid out" : new Date(entry.availableAt).getTime() > Date.now() ? `Available ${formatDate(entry.availableAt)}` : "Available"}</p></div>
@@ -309,17 +392,25 @@ function CommissionPanel() {
           </div>)}
           {data?.entries.length === 0 && <p className="text-xs text-muted-foreground">No verified live sales have earned commission yet.</p>}
         </div>
+        {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="commission-ledger"
+          onPage={(page) => setLedgerFilters((current) => ({ ...current, page }))} />}
       </div>
     </Card>
     <Card title="Withdrawal history">
       <a className={`${secondary} mb-3`} href={`${basePath}/api/v1/sales/withdrawals.csv`} download data-testid="link-export-sales-withdrawals">Export history CSV</a>
-      <div className="space-y-2">{(withdrawals ?? []).map((item) => <div key={item.id} className="rounded-xl border border-border p-3" data-testid={`row-sales-withdrawal-${item.id}`}>
+      <HistoryFilters filters={withdrawalFilters} onChange={(patch) => applyHistoryFilterChange(setWithdrawalFilters, patch)}
+        statuses={[{ value: "requested", label: "Requested" }, { value: "approved", label: "Approved" }, { value: "rejected", label: "Rejected" }, { value: "paid", label: "Paid" }]}
+        agents={agents} prefix="withdrawal-history" />
+      <div className="space-y-2">{(withdrawals?.items ?? []).map((item) => <div key={item.id} className="rounded-xl border border-border p-3" data-testid={`row-sales-withdrawal-${item.id}`}>
         <div className="flex justify-between gap-3"><strong className="text-emerald">{formatPaise(item.amountPaise)}</strong><StatusBadge status={item.status} /></div>
         <p className="mt-1 text-xs text-muted-foreground">{formatDate(item.requestedAt)} · {item.teamName}</p>
         {item.decisionReason && <p className="mt-2 text-xs">{item.decisionReason}</p>}
         {item.payoutReference && <p className="mt-1 text-xs font-mono">Payout reference: {item.payoutReference}</p>}
       </div>)}
-      {withdrawals?.length === 0 && <p className="text-sm text-muted-foreground">No withdrawal requests yet.</p>}</div>
+      {withdrawals?.items.length === 0 && <p className="text-sm text-muted-foreground">No withdrawal requests yet.</p>}
+      {withdrawals && <HistoryPagination page={withdrawals.page} pageSize={withdrawals.pageSize} total={withdrawals.total} prefix="withdrawal-history"
+        onPage={(page) => setWithdrawalFilters((current) => ({ ...current, page }))} />}
+      </div>
     </Card>
   </div>;
 }
@@ -361,14 +452,26 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function WithdrawalReview({ onSaved }: { onSaved: () => void }) {
-  const enabledQuery = { enabled: true, queryKey: getListAdminSalesWithdrawalsQueryKey() };
-  const { data, isLoading, isError, error, refetch } = useListAdminSalesWithdrawals({ query: enabledQuery });
+  const agents = useHistoryAgents();
+  const [filters, setFilters] = useState(emptyHistoryFilters);
+  const params = {
+    ...historyQuery(filters),
+    status: (filters.status || undefined) as ListAdminSalesWithdrawalsParams["status"],
+  } satisfies ListAdminSalesWithdrawalsParams;
+  const { data, isLoading, isError, error, refetch } = useListAdminSalesWithdrawals(params, {
+    query: { enabled: true, queryKey: getListAdminSalesWithdrawalsQueryKey(params) },
+  });
   const decide = useDecideSalesWithdrawal();
   if (isLoading) return <Card title="Manual payout review"><Skeleton className="h-40 rounded-xl" /></Card>;
   if (isError) return <Card title="Manual payout review"><ErrorState message={errorMessage(error)} onRetry={() => refetch()} /></Card>;
   return <Card title="Manual payout review">
-    <div className="space-y-3">{(data ?? []).map((item) => <WithdrawalReviewRow key={item.id} item={item} decide={decide} onSaved={onSaved} refetch={refetch} />)}
-    {data?.length === 0 && <p className="text-sm text-muted-foreground">No withdrawal requests.</p>}</div>
+    <HistoryFilters filters={filters} onChange={(patch) => applyHistoryFilterChange(setFilters, patch)}
+      statuses={[{ value: "requested", label: "Requested" }, { value: "approved", label: "Approved" }, { value: "rejected", label: "Rejected" }, { value: "paid", label: "Paid" }]}
+      agents={agents} prefix="admin-withdrawals" />
+    <div className="space-y-3">{(data?.items ?? []).map((item) => <WithdrawalReviewRow key={item.id} item={item} decide={decide} onSaved={onSaved} refetch={refetch} />)}
+    {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No withdrawal requests.</p>}
+    {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="admin-withdrawals"
+      onPage={(page) => setFilters((current) => ({ ...current, page }))} />}</div>
   </Card>;
 }
 
@@ -413,21 +516,40 @@ function WithdrawalReviewRow({ item, decide, onSaved, refetch }: {
 }
 
 function BookingHistory() {
-  const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents({ query: { queryKey: getListSalesBookingIntentsQueryKey(), refetchInterval: 30000 } });
+  const agents = useHistoryAgents();
+  const [filters, setFilters] = useState(emptyHistoryFilters);
+  const params = {
+    ...historyQuery(filters),
+    status: (filters.status || undefined) as ListSalesBookingIntentsParams["status"],
+  } satisfies ListSalesBookingIntentsParams;
+  const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents(params, {
+    query: { queryKey: getListSalesBookingIntentsQueryKey(params), refetchInterval: 30000 },
+  });
   return <Card title="Customer booking links">
     {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
-      {(data ?? []).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3" data-testid={`row-sales-intent-${item.id}`}>
+      <HistoryFilters filters={filters} onChange={(patch) => applyHistoryFilterChange(setFilters, patch)}
+        statuses={[{ value: "open", label: "Open" }, { value: "claimed", label: "Claimed" }, { value: "expired", label: "Expired" }, { value: "cancelled", label: "Cancelled" }]}
+        agents={agents} prefix="booking-links" />
+      {(data?.items ?? []).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3" data-testid={`row-sales-intent-${item.id}`}>
         <div><p className="text-sm font-semibold text-emerald">{item.treeName} · {item.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.createdAt)} · expires {formatDate(item.expiresAt)}</p></div>
         <StatusBadge status={item.status} />
       </div>)}
-      {data?.length === 0 && <p className="text-sm text-muted-foreground">No booking links created yet.</p>}
+      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No booking links created yet.</p>}
+      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="booking-links"
+        onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}
   </Card>;
 }
 
 function SalesBookingsPanel() {
-  const { data, isLoading, isError, error, refetch } = useListSalesBookings({
-    query: { queryKey: getListSalesBookingsQueryKey(), refetchInterval: 30000 },
+  const agents = useHistoryAgents();
+  const [filters, setFilters] = useState(emptyHistoryFilters);
+  const params = {
+    ...historyQuery(filters),
+    status: (filters.status || undefined) as ListSalesBookingsParams["status"],
+  } satisfies ListSalesBookingsParams;
+  const { data, isLoading, isError, error, refetch } = useListSalesBookings(params, {
+    query: { queryKey: getListSalesBookingsQueryKey(params), refetchInterval: 30000 },
   });
   const exportHref = `${basePath}/api/v1/sales/bookings.csv`;
   return <Card title="Attributed bookings">
@@ -436,7 +558,14 @@ function SalesBookingsPanel() {
       <a className={secondary} href={exportHref} download data-testid="link-export-sales-bookings">Export CSV</a>
     </div>
     {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
-      {(data ?? []).map((booking) => <article key={booking.orderId} className="rounded-xl border border-border p-4" data-testid={`row-sales-booking-${booking.orderId}`}>
+      <HistoryFilters filters={filters} onChange={(patch) => applyHistoryFilterChange(setFilters, patch)}
+        statuses={[
+          { value: "reserved", label: "Reserved" }, { value: "creating-payment", label: "Creating payment" },
+          { value: "payment-pending", label: "Payment pending" }, { value: "active", label: "Active" },
+          { value: "expired", label: "Expired" }, { value: "payment-review", label: "Payment review" },
+        ]}
+        agents={agents} prefix="attributed-bookings" />
+      {(data?.items ?? []).map((booking) => <article key={booking.orderId} className="rounded-xl border border-border p-4" data-testid={`row-sales-booking-${booking.orderId}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><p className="font-semibold text-emerald">{booking.treeName} · {booking.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.teamName} · {booking.agentName} · {formatDate(booking.createdAt)}</p></div>
           <StatusBadge status={booking.status} />
@@ -449,7 +578,9 @@ function SalesBookingsPanel() {
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">Payment environment: {booking.paymentMode === "live" ? "Live" : "Test"}</p>
       </article>)}
-      {data?.length === 0 && <p className="text-sm text-muted-foreground">No customer bookings have used this team’s links yet.</p>}
+      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No customer bookings have used this team’s links yet.</p>}
+      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="attributed-bookings"
+        onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}
   </Card>;
 }
@@ -511,9 +642,8 @@ export default function TeamSalesPage() {
     {(dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><TeamCommissionPanel /></div>}
     {dashboard.data.role === "sales-agent" && <div className="mt-5"><AgentBookingPanel onSaved={refresh} /></div>}
     {dashboard.data.canRequestWithdrawal && <div className="mt-5"><CommissionPanel /></div>}
-    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head") && <div className="mt-5"><SalesBookingsPanel /></div>}
-    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head") && <div className="mt-5"><BookingHistory /></div>}
-    {dashboard.data.role === "super-administrator" && <div className="mt-5"><SalesBookingsPanel /></div>}
+    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><SalesBookingsPanel /></div>}
+    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><BookingHistory /></div>}
     {canReview && <div className="mt-5"><WithdrawalReview onSaved={refresh} /></div>}
     {dashboard.data.role === "finance" && dashboard.data.teams.length === 0 && <p className="mt-5 text-sm text-muted-foreground">Finance users can review manual withdrawals without seeing customer or Team Head contact information.</p>}
     <Link href="/portal" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald underline" data-testid="link-sales-customer-portal">Customer portal <ArrowUpRight className="h-4 w-4" /></Link>

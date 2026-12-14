@@ -2031,6 +2031,15 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesDashboard" }
+  /v1/sales/history-agents:
+    get:
+      operationId: listSalesHistoryAgents
+      responses:
+        "200":
+          description: Agent names and filter IDs restricted to the current sales team or finance authority
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SalesHistoryAgent" } }
   /v1/sales/teams:
     get:
       operationId: listSalesTeams
@@ -2156,12 +2165,19 @@ paths:
   /v1/sales/booking-intents:
     get:
       operationId: listSalesBookingIntents
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [open, claimed, expired, cancelled] } }
+        - { in: query, name: agentId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Booking links visible only to the creating Agent or authorized team
+          description: Paged booking links filtered within the current Agent or authorized team
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/SalesBookingIntent" } }
+              schema: { $ref: "#/components/schemas/SalesBookingIntentPage" }
     post:
       operationId: createSalesBookingIntent
       requestBody:
@@ -2178,12 +2194,19 @@ paths:
   /v1/sales/bookings:
     get:
       operationId: listSalesBookings
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [reserved, creating-payment, payment-pending, active, expired, payment-review] } }
+        - { in: query, name: agentId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Attributed bookings scoped to the current Agent, Team Head, or Super Admin
+          description: Paged attributed bookings scoped to the current Agent, Team Head, or Super Admin
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/SalesBooking" } }
+              schema: { $ref: "#/components/schemas/SalesBookingPage" }
   /v1/sales/bookings.csv:
     get:
       operationId: exportSalesBookings
@@ -2214,23 +2237,34 @@ paths:
   /v1/sales/commission:
     get:
       operationId: getSalesCommission
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [earned, reversal, withdrawn] } }
       responses:
         "200":
-          description: Own commission ledger summary and authorized team breakdown
+          description: Own commission summary and paged, filtered ledger entries
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SalesCommissionSummary" }
   /v1/sales/withdrawals:
     get:
       operationId: listSalesWithdrawals
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [requested, approved, rejected, paid] } }
+        - { in: query, name: agentId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Own withdrawal requests; Team Heads may see requests from their team
+          description: Paged withdrawal requests; Team Heads may filter within their team
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/SalesWithdrawal" }
+              schema: { $ref: "#/components/schemas/SalesWithdrawalPage" }
     post:
       operationId: requestSalesWithdrawal
       requestBody:
@@ -2256,14 +2290,19 @@ paths:
   /v1/administration/sales-withdrawals:
     get:
       operationId: listAdminSalesWithdrawals
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { in: query, name: from, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [requested, approved, rejected, paid] } }
+        - { in: query, name: agentId, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Super Admin and Finance review queue
+          description: Paged Super Admin and Finance review queue, with date, status, and Agent filters
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/SalesWithdrawal" }
+              schema: { $ref: "#/components/schemas/SalesWithdrawalPage" }
   /v1/administration/sales-withdrawals/{withdrawalId}/decision:
     parameters:
       - { name: withdrawalId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2929,6 +2968,20 @@ components:
         expiresAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         orderId: { type: ["string", "null"], format: uuid }
+    SalesHistoryAgent:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+    SalesBookingIntentPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SalesBookingIntent" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
     SalesBooking:
       type: object
       required: [orderId, teamId, teamName, agentName, treeName, schemeName, status, paymentMode, totalPaise, commissionRateBps, agentShareBps, poolPaise, agentPaise, teamHeadPaise, createdAt, paymentId]
@@ -2949,6 +3002,14 @@ components:
         teamHeadPaise: { type: ["integer", "null"], minimum: 0 }
         createdAt: { type: string, format: date-time }
         paymentId: { type: ["string", "null"] }
+    SalesBookingPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SalesBooking" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
     SalesCommissionLedgerItem:
       type: object
       required: [id, kind, amountPaise, availableAt, reason, createdAt]
@@ -2961,7 +3022,7 @@ components:
         createdAt: { type: string, format: date-time }
     SalesCommissionSummary:
       type: object
-      required: [earnedPaise, pendingPaise, availablePaise, reservedPaise, paidPaise, entries]
+      required: [earnedPaise, pendingPaise, availablePaise, reservedPaise, paidPaise, entries, total, page, pageSize]
       properties:
         earnedPaise: { type: integer }
         pendingPaise: { type: integer }
@@ -2969,6 +3030,9 @@ components:
         reservedPaise: { type: integer }
         paidPaise: { type: integer }
         entries: { type: array, items: { $ref: "#/components/schemas/SalesCommissionLedgerItem" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
     SalesTeamCommission:
       type: object
       required: [teamId, teamName, userId, userName, role, status, earnedPaise, pendingPaise, availablePaise, reservedPaise, paidPaise]
@@ -3001,6 +3065,14 @@ components:
         requestedAt: { type: string, format: date-time }
         reviewedAt: { type: ["string", "null"], format: date-time }
         paidAt: { type: ["string", "null"], format: date-time }
+    SalesWithdrawalPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SalesWithdrawal" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
     SalesWithdrawalInput:
       type: object
       required: [amountPaise, idempotencyKey, requestReason]
