@@ -8186,6 +8186,8 @@ export const listSalesBookingIntentsQueryPageSizeMax = 100;
 
 export const listSalesBookingIntentsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const listSalesBookingIntentsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listSalesBookingIntentsQuerySearchMax = 120;
+
 
 
 export const ListSalesBookingIntentsQueryParams = zod.object({
@@ -8195,7 +8197,8 @@ export const ListSalesBookingIntentsQueryParams = zod.object({
   "to": zod.string().regex(listSalesBookingIntentsQueryToRegExp).optional(),
   "status": zod.enum(['open', 'claimed', 'expired', 'cancelled']).optional(),
   "agentId": zod.uuid().optional(),
-  "teamId": zod.uuid().optional()
+  "teamId": zod.uuid().optional(),
+  "search": zod.string().max(listSalesBookingIntentsQuerySearchMax).optional()
 })
 
 export const ListSalesBookingIntentsResponse = zod.object({
@@ -8234,6 +8237,8 @@ export const listSalesBookingsQueryPageSizeMax = 100;
 
 export const listSalesBookingsQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const listSalesBookingsQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listSalesBookingsQuerySearchMax = 120;
+
 
 
 export const ListSalesBookingsQueryParams = zod.object({
@@ -8243,7 +8248,8 @@ export const ListSalesBookingsQueryParams = zod.object({
   "to": zod.string().regex(listSalesBookingsQueryToRegExp).optional(),
   "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']).optional(),
   "agentId": zod.uuid().optional(),
-  "teamId": zod.uuid().optional()
+  "teamId": zod.uuid().optional(),
+  "search": zod.string().max(listSalesBookingsQuerySearchMax).optional()
 })
 
 

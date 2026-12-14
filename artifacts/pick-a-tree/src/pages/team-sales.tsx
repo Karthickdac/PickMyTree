@@ -567,10 +567,12 @@ function BookingHistory({ teamId, title = "Customer booking links", prefix = "bo
 }) {
   const agents = useHistoryAgents(teamId);
   const [filters, setFilters] = useState(emptyHistoryFilters);
+  const [search, setSearch] = useState("");
   const params = {
     ...historyQuery(filters),
     status: (filters.status || undefined) as ListSalesBookingIntentsParams["status"],
     teamId,
+    search: search.trim() || undefined,
   } satisfies ListSalesBookingIntentsParams;
   const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents(params, {
     query: { queryKey: getListSalesBookingIntentsQueryKey(params), refetchInterval: 30000 },
@@ -580,11 +582,17 @@ function BookingHistory({ teamId, title = "Customer booking links", prefix = "bo
       <HistoryFilters filters={filters} onChange={(patch) => applyHistoryFilterChange(setFilters, patch)}
         statuses={[{ value: "open", label: "Open" }, { value: "claimed", label: "Claimed" }, { value: "expired", label: "Expired" }, { value: "cancelled", label: "Cancelled" }]}
         agents={agents} prefix={prefix} />
+      <label className="mb-3 grid max-w-xl gap-1 text-xs font-medium text-muted-foreground">Tree or scheme
+        <Input value={search} onChange={(event) => {
+          setSearch(event.target.value.slice(0, 120));
+          setFilters((current) => ({ ...current, page: 1 }));
+        }} placeholder="Search tree or scheme name" maxLength={120} data-testid={`${prefix}-search`} />
+      </label>
       {(data?.items ?? []).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3" data-testid={`row-sales-intent-${item.id}`}>
         <div><p className="text-sm font-semibold text-emerald">{item.treeName} · {item.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.createdAt)} · expires {formatDate(item.expiresAt)}</p></div>
         <StatusBadge status={item.status} />
       </div>)}
-      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No booking links created yet.</p>}
+      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">{search.trim() ? "No booking links match this tree or scheme." : "No booking links created yet."}</p>}
       {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix={prefix}
         onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}
@@ -596,10 +604,12 @@ function SalesBookingsPanel({ teamId, title = "Attributed bookings", prefix = "a
 }) {
   const agents = useHistoryAgents(teamId);
   const [filters, setFilters] = useState(emptyHistoryFilters);
+  const [search, setSearch] = useState("");
   const params = {
     ...historyQuery(filters),
     status: (filters.status || undefined) as ListSalesBookingsParams["status"],
     teamId,
+    search: search.trim() || undefined,
   } satisfies ListSalesBookingsParams;
   const { data, isLoading, isError, error, refetch } = useListSalesBookings(params, {
     query: { queryKey: getListSalesBookingsQueryKey(params), refetchInterval: 30000 },
@@ -618,6 +628,12 @@ function SalesBookingsPanel({ teamId, title = "Attributed bookings", prefix = "a
           { value: "expired", label: "Expired" }, { value: "payment-review", label: "Payment review" },
         ]}
         agents={agents} prefix={prefix} />
+      <label className="mb-3 grid max-w-xl gap-1 text-xs font-medium text-muted-foreground">Tree or scheme
+        <Input value={search} onChange={(event) => {
+          setSearch(event.target.value.slice(0, 120));
+          setFilters((current) => ({ ...current, page: 1 }));
+        }} placeholder="Search tree or scheme name" maxLength={120} data-testid={`${prefix}-search`} />
+      </label>
       {(data?.items ?? []).map((booking) => <article key={booking.orderId} className="rounded-xl border border-border p-4" data-testid={`row-sales-booking-${booking.orderId}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><p className="font-semibold text-emerald">{booking.treeName} · {booking.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.teamName} · {booking.agentName} · {formatDate(booking.createdAt)}</p></div>
@@ -631,7 +647,7 @@ function SalesBookingsPanel({ teamId, title = "Attributed bookings", prefix = "a
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">Payment environment: {booking.paymentMode === "live" ? "Live" : "Test"}</p>
       </article>)}
-      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No customer bookings have used this team’s links yet.</p>}
+      {data?.items.length === 0 && <p className="text-sm text-muted-foreground">{search.trim() ? "No bookings match this tree or scheme." : "No customer bookings have used this team’s links yet."}</p>}
       {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix={prefix}
         onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}

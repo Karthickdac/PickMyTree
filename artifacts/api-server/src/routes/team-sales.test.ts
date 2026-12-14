@@ -6,6 +6,10 @@ import {
   resolveRequestedSalesAgent,
   salesHistoryPagination,
 } from "./sales-history-access";
+import {
+  ListSalesBookingIntentsQueryParams,
+  ListSalesBookingsQueryParams,
+} from "@workspace/api-zod";
 
 test("Agents cannot use an agentId filter to access another Agent's history", () => {
   const ownAgentId = "agent-own";
@@ -41,4 +45,11 @@ test("Only Finance and Super Admin roles can review global withdrawals", () => {
 test("Sales exports use no pagination while history pages retain their requested bounds", () => {
   assert.equal(salesHistoryPagination(), undefined);
   assert.deepEqual(salesHistoryPagination({ page: 4, pageSize: 1 }), { limit: 1, offset: 3 });
+});
+
+test("Booking history search is bounded to 120 characters on both lists", () => {
+  for (const schema of [ListSalesBookingIntentsQueryParams, ListSalesBookingsQueryParams]) {
+    assert.equal(schema.safeParse({ search: "x".repeat(120) }).success, true);
+    assert.equal(schema.safeParse({ search: "x".repeat(121) }).success, false);
+  }
 });

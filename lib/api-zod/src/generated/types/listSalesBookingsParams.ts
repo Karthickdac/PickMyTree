@@ -28,4 +28,8 @@ to?: string;
 status?: ListSalesBookingsStatus;
 agentId?: string;
 teamId?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
 };

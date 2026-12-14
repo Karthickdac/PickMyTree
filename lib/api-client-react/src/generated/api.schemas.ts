@@ -4038,6 +4038,10 @@ to?: string;
 status?: ListSalesBookingIntentsStatus;
 agentId?: string;
 teamId?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
 };
 
 export type ListSalesBookingIntentsStatus = typeof ListSalesBookingIntentsStatus[keyof typeof ListSalesBookingIntentsStatus];
@@ -4071,6 +4075,10 @@ to?: string;
 status?: ListSalesBookingsStatus;
 agentId?: string;
 teamId?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
 };
 
 export type ListSalesBookingsStatus = typeof ListSalesBookingsStatus[keyof typeof ListSalesBookingsStatus];

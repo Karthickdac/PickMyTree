@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { and, count, desc, eq, gt, gte, inArray, lt, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, ilike, inArray, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import {
   db, platformUsers, roleGrants, auditEvents, workflowRecords, adoptionApprovals,
   adoptionOrders, salesTeams, salesAgents, salesAgentInvites, salesCommissionSettings, salesBookingIntents,
@@ -69,6 +69,13 @@ function salesDateBounds(from?: string, to?: string) {
 
 function pageOffset(page: number, pageSize: number) {
   return (page - 1) * pageSize;
+}
+
+function salesNameSearch(search: string | undefined, fields: (SQL | typeof workflowRecords.title)[]) {
+  const term = search?.trim();
+  if (!term) return undefined;
+  const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(...fields.map((field) => ilike(field, pattern)));
 }
 
 async function getTeamDTO(team: typeof salesTeams.$inferSelect, user: ReturnType<typeof actor>) {
@@ -588,6 +595,11 @@ router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void
     inArray(salesBookingIntents.teamId, teamIds),
     bounds.start ? gte(salesBookingIntents.createdAt, bounds.start) : undefined,
     bounds.end ? lt(salesBookingIntents.createdAt, bounds.end) : undefined,
+    salesNameSearch(query.search, [
+      sql`${workflowRecords.data}->>'name'`,
+      sql`${workflowRecords.data}->>'treeName'`,
+      sql`${adoptionApprovals.snapshot}->>'name'`,
+    ]),
   ];
   const canReviewTeam = isSuperAdmin(user) || teams.some((team) => can(user, ["team-head"], team.id));
   if (!canReviewTeam) {
@@ -622,7 +634,10 @@ router.get("/v1/sales/booking-intents", identify, async (req, res): Promise<void
     .innerJoin(adoptionApprovals, eq(adoptionApprovals.id, salesBookingIntents.approvalId))
     .where(where).orderBy(desc(salesBookingIntents.createdAt), desc(salesBookingIntents.id))
     .limit(query.pageSize).offset(pageOffset(query.page, query.pageSize)),
-  db.select({ n: count() }).from(salesBookingIntents).where(where)]);
+  db.select({ n: count() }).from(salesBookingIntents)
+    .innerJoin(workflowRecords, eq(workflowRecords.id, salesBookingIntents.treeId))
+    .innerJoin(adoptionApprovals, eq(adoptionApprovals.id, salesBookingIntents.approvalId))
+    .where(where)]);
   res.setHeader("Cache-Control", "no-store");
   res.json(ListSalesBookingIntentsResponse.parse({ items: rows.map(({ intent, tree, approval }) => ({
     id: intent.id, treeId: intent.treeId,
@@ -670,6 +685,10 @@ async function salesBookingsFor(
     if (bounds.start) clauses.push(gte(adoptionOrders.createdAt, bounds.start));
     if (bounds.end) clauses.push(lt(adoptionOrders.createdAt, bounds.end));
     if (query.status) clauses.push(eq(adoptionOrders.state, query.status));
+    clauses.push(salesNameSearch(query.search, [
+      workflowRecords.title,
+      sql`${adoptionApprovals.snapshot}->>'name'`,
+    ]));
   }
   const where = and(...clauses);
   const selectRows = () => db.select({
@@ -718,6 +737,8 @@ async function salesBookingsFor(
   if (!query) return items;
   const [total] = await db.select({ n: count() }).from(salesOrderAttributions)
     .innerJoin(adoptionOrders, eq(adoptionOrders.id, salesOrderAttributions.orderId))
+    .innerJoin(workflowRecords, eq(workflowRecords.id, adoptionOrders.treeId))
+    .innerJoin(adoptionApprovals, eq(adoptionApprovals.id, adoptionOrders.approvalId))
     .where(where);
   return { items, total: Number(total?.n ?? 0), page: query.page, pageSize: query.pageSize };
 }

@@ -2357,6 +2357,7 @@ paths:
         - { in: query, name: status, schema: { type: string, enum: [open, claimed, expired, cancelled] } }
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
+        - { in: query, name: search, schema: { type: string, maxLength: 120 } }
       responses:
         "200":
           description: Paged booking links scoped to the current Agent or authorized Team Head/Super Admin teams; agentId filters cannot broaden that scope
@@ -2387,6 +2388,7 @@ paths:
         - { in: query, name: status, schema: { type: string, enum: [reserved, creating-payment, payment-pending, active, expired, payment-review] } }
         - { in: query, name: agentId, schema: { type: string, format: uuid } }
         - { in: query, name: teamId, schema: { type: string, format: uuid } }
+        - { in: query, name: search, schema: { type: string, maxLength: 120 } }
       responses:
         "200":
           description: Paged attributed bookings scoped to the current Agent or authorized Team Head/Super Admin teams; agentId filters cannot broaden that scope
