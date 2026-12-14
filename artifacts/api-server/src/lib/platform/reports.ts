@@ -1,4 +1,4 @@
-import { and, eq, count, sql, gte, lt, inArray, isNotNull, type SQL } from "drizzle-orm";
+import { and, eq, count, sql, gte, lt, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import {
   db, workflowRecords, adoptionOrders, supportCases, harvestLots, harvestLotRevisions,
   harvestAllocations, giftHarvestAllocations, harvestAllocationRuns, harvestFulfilments, harvestFulfilmentEvents,
@@ -7,7 +7,7 @@ import {
 } from "@workspace/db";
 import { type Actor, can, PlatformError, visibleScope } from "./access";
 import { moduleByKey } from "./modules";
-import { calendarDate } from "./adoption-eligibility";
+import { businessDay, calendarDate } from "./adoption-eligibility";
 
 type Metric = { key: string; group: string; label: string; value: number | null; unit: "count" | "paise" | "percent" | "hours" | "grams"; definition: string };
 export async function operationsReport(a: Actor, input: { mode?: "test" | "live"; from?: string; to?: string }) {
@@ -33,8 +33,12 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     documentMetric("published-schemes", "schemes", "Inventory", "Published schemes", "Currently published or approved scheme records created in the selected period.", inArray(workflowRecords.status, ["published", "approved"])),
     documentMetric("tasks", "tasks", "Field work", "Created tasks", "Authorized field-task records created in the selected period."),
     documentMetric("tasks-completed", "tasks", "Field work", "Completed tasks", "Task records created in the period whose current state is completed.", eq(workflowRecords.status, "completed")),
+    documentMetric("tasks-due-today", "tasks", "Field work", "Tasks due today", "Unfinished authorized tasks created in the selected period with a valid due date equal to today in India.", sql`${workflowRecords.status} NOT IN ('completed','cancelled') AND ${workflowRecords.data}->>'dueDate' = ${businessDay()}`),
     documentMetric("tasks-overdue", "tasks", "Field work", "Overdue tasks", "Unfinished task records created in the period with an ISO due date before today in India.",
       sql`${workflowRecords.status} NOT IN ('completed','cancelled') AND ${workflowRecords.data}->>'dueDate' ~ '^\\d{4}-\\d{2}-\\d{2}$' AND ${workflowRecords.data}->>'dueDate' < to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')`),
+    documentMetric("tasks-blocked", "tasks", "Field work", "Blocked tasks", "Authorized task records created in the selected period that are currently blocked.", eq(workflowRecords.status, "blocked")),
+    documentMetric("tasks-weather-delayed", "tasks", "Field work", "Weather-delayed tasks", "Authorized task records created in the selected period that are currently marked delayed by weather.", eq(workflowRecords.status, "delayed-by-weather")),
+    documentMetric("tasks-unassigned", "tasks", "Field work", "Active tasks without an assignee", "Unfinished authorized tasks created in the selected period with no assigned worker.", and(sql`${workflowRecords.status} NOT IN ('completed','cancelled')`, isNull(workflowRecords.assigneeId))),
     documentMetric("support-open", "tickets", "Support", "Unresolved support cases", "Cases created in the period not currently resolved or closed.", sql`${workflowRecords.status} NOT IN ('resolved','closed')`),
     documentMetric("support-escalated", "tickets", "Support", "Escalated cases", "Cases created in the period currently escalated, whether manually or by target expiry.", eq(workflowRecords.status, "escalated")),
     documentMetric("privacy-pending", "privacy-requests", "Support", "Pending privacy requests", "Requests created in the period not completed. Retention review is not counted as deletion.", sql`${workflowRecords.status} <> 'completed'`),

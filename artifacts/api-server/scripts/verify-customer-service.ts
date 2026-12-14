@@ -542,6 +542,13 @@ try {
   assert.equal(suspended.tree.status, "suspended"); assert.equal(suspended.verified, false);
   console.log("PASS owned Passport, immutable agreement, suspended identity access and masked private farm/GPS/inspection references");
 
+  const reportToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  await db.insert(workflowRecords).values([
+    { module: "tasks", title: "Reporting due blocked fixture", status: "blocked", farmId, treeId, createdBy: person("admin").id,
+      data: { dueDate: reportToday, category: "inspection" } },
+    { module: "tasks", title: "Reporting weather delay fixture", status: "delayed-by-weather", farmId, treeId,
+      assigneeId: person("worker").id, createdBy: person("admin").id, data: { dueDate: reportToday, category: "irrigation" } },
+  ]);
   await request("/v1/operations/report", "GET", undefined, 403);
   await request("/v1/operations/report", "GET", undefined, 403, "worker");
   const live = await request("/v1/operations/report?mode=live", "GET", undefined, 200, "owner");
@@ -552,6 +559,10 @@ try {
   assert.equal(nonlive.metrics.find((m: any) => m.key === "checkout-capture-rate").value, 100);
   assert.equal(nonlive.metrics.find((m: any) => m.key === "adoption-activation-rate").value, 100);
   assert.equal(live.metrics.find((m: any) => m.key === "checkout-capture-rate").value, null);
+  assert(Number(live.metrics.find((m: any) => m.key === "tasks-due-today").value) >= 2);
+  assert(Number(live.metrics.find((m: any) => m.key === "tasks-blocked").value) >= 1);
+  assert(Number(live.metrics.find((m: any) => m.key === "tasks-weather-delayed").value) >= 1);
+  assert(Number(live.metrics.find((m: any) => m.key === "tasks-unassigned").value) >= 1);
   const supportReport = await request("/v1/operations/report?mode=test", "GET", undefined, 200, "support");
   assert(!supportReport.metrics.some((m: any) => m.group === "Commerce"));
   await request("/v1/operations/report?from=2026-02-30", "GET", undefined, 400, "owner");

@@ -368,8 +368,9 @@ try {
     const memory = memoryLocation({ path: route === 'test-order' ? `/payment-tests/${orderId}` : `/adopt/${treeId}`, record: true });
     const host = document.createElement('div'); document.body.append(host);
     const root = createRoot(host);
-    await act(async () => { root.render(h(QueryClientProvider, { client: qc }, h(Router, { hook: memory.hook },
-      route ? h(Route, { path: route === 'test-order' ? '/payment-tests/:id' : '/adopt/:id' }, h(component as never, props)) : h(component as never, props)))); });
+    await act(async () => { root.render(h(QueryClientProvider, { client: qc },
+      h(SiteLanguageProvider, {}, h(Router, { hook: memory.hook },
+        route ? h(Route, { path: route === 'test-order' ? '/payment-tests/:id' : '/adopt/:id' }, h(component as never, props)) : h(component as never, props))))); });
     await settle();
     return { host, memory, async close() { await act(() => root.unmount()); qc.clear(); host.remove(); } };
   }
@@ -690,12 +691,17 @@ try {
   console.log('PASS inventory application form blocks missing task, use, quantity and evidence');
 
   const comparison = await mount(TreeDetailPage, {}, false, true);
-  assert.equal(comparison.host.querySelectorAll('[data-testid^="card-scheme-"]').length, 3);
-  assert.ok(comparison.host.textContent?.includes('Full coconut'));
-  assert.ok(comparison.host.querySelector(`a[href="/checkout/${plans[2].trees[0].id}?offer=${plans[2].id}"]`));
+  assert.equal(comparison.host.querySelectorAll('[data-testid^="card-scheme-"]').length, 2);
+  assert.ok(comparison.host.textContent?.includes('Full mango'));
+  assert.equal(comparison.host.textContent?.includes('Full coconut'), false);
+  assert.equal(comparison.host.querySelector(`a[href="/checkout/${plans[2].trees[0].id}?offer=${plans[2].id}"]`), null);
   await comparison.close();
-  console.log('PASS all published plans show full comparison cards and explicitly switch to the assigned tree');
+  console.log('PASS comparison shows multiple matching-species plans and excludes other tree species');
 
+  trackedEvents.length = 0;
+  Object.defineProperty(win, 'umami', { configurable: true, value: {
+    track: (name: string, data?: Record<string, string | number | boolean>) => trackedEvents.push({ name, data }),
+  } });
   const ui = await mount(GuidedCheckout, props, true);
   assert.equal((ui.host.querySelector('[data-testid="button-next"]') as HTMLButtonElement).disabled, false);
   await click(ui.host.querySelector('[data-testid="button-next"]'));
@@ -729,6 +735,10 @@ try {
   assert.ok(ui.memory.history.includes(`/adoption-orders/${orderId}`));
   assert.equal(flow.consumeAdoptionPayment(orderId), true);
   assert.equal(flow.consumeAdoptionPayment(orderId), false);
+  const checkoutEvent = trackedEvents.find(event => event.name === 'adoption_checkout_started');
+  assert.deepEqual(checkoutEvent?.data, {
+    tree_species: 'mango', allocation_type: 'fixed-quantity', fulfilment: 'pickup', payment_mode: 'test',
+  });
   await ui.close();
   console.log('PASS Next/Back, delivery validation, consent reset, exact totals, duplicate-click protection and payment handoff');
 
@@ -830,6 +840,7 @@ try {
   assert.ok(payment.host.textContent?.includes('Test payment successful'));
   assert.equal(payment.host.textContent?.includes('Adoption active'), false);
   assert.equal(requests.filter(r => r.url.endsWith('/verify')).length, 1);
+  assert(trackedEvents.some(event => event.name === 'adoption_test_payment_verified' && event.data?.payment_mode === 'test'));
   await payment.close();
   const receipt = await mount(AdoptionOrderPage, { testOnly: true }, true, 'test-order');
   assert.ok(receipt.host.textContent?.includes('Test payment successful'));

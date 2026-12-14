@@ -123,7 +123,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
             tree_species: tree.species.trim().toLocaleLowerCase(),
             allocation_type: plan?.allocationType ?? 'unspecified',
             fulfilment: method,
-            payment_mode: testMode ? 'test' : 'live',
+            payment_mode: order.paymentMode,
           });
           if (salesBookingToken && !testMode && order.paymentMode === 'live') markAgentAssistedOrder(order.id);
           clearAdoptionRequest(request.storageKey);
