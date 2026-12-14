@@ -43,7 +43,7 @@ function Hero() {
           <motion.p initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease }} className="eyebrow mb-6 flex items-center gap-2 text-leaf">
             <MapPin className="h-3.5 w-3.5 text-harvest" /> {eyebrow}
           </motion.p>
-          <h1 className="font-display text-[3.2rem] font-light leading-[1.03] tracking-[-0.055em] text-emerald sm:text-6xl md:text-7xl lg:text-[5.6rem]" data-testid="text-home-hero-title">
+          <h1 className="font-display text-[2.5rem] font-light leading-[1.08] tracking-[-0.04em] text-emerald sm:text-5xl md:text-6xl xl:text-[4.5rem]" data-testid="text-home-hero-title">
             {words.map((w, i) => (
               <motion.span key={`${w}-${i}`} className="block" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, delay: reducedMotion ? 0 : 0.08 + i * 0.12, ease }}>
                 {i === 1 ? <em className="font-light text-harvest">{w}</em> : w}
