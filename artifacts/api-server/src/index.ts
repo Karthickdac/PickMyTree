@@ -9,6 +9,7 @@ import { cleanupExpiredInventoryEvidenceUploads } from "./lib/platform/inventory
 import { cleanupExpiredObservationEvidenceUploads } from "./lib/platform/observation-evidence-cleanup";
 import { cleanupExpiredProductSafetyUploads } from "./lib/platform/product-safety-evidence-cleanup";
 import { cleanupExpiredFarmAuthorityUploads } from "./lib/platform/farm-authority-evidence-cleanup";
+import { cleanupExpiredSupportAttachmentUploads } from "./lib/platform/support-attachment-cleanup";
 
 const rawPort = process.env["PORT"];
 
@@ -44,7 +45,8 @@ app.listen(port, (err) => {
     cleanupExpiredObservationEvidenceUploads(),
     cleanupExpiredProductSafetyUploads(),
     cleanupExpiredFarmAuthorityUploads(),
-  ]).then(([tasks, harvest, fulfilment, inventory, observations, products, farmAuthority]) => {
+    cleanupExpiredSupportAttachmentUploads(),
+  ]).then(([tasks, harvest, fulfilment, inventory, observations, products, farmAuthority, support]) => {
     const result = {
       taskUploadsExpired: tasks.expired, taskSourcesCleaned: tasks.cleaned,
       harvestUploadsExpired: harvest.expired, harvestSourcesCleaned: harvest.cleaned,
@@ -53,6 +55,7 @@ app.listen(port, (err) => {
       observationUploadsExpired: observations.expired, observationSourcesCleaned: observations.cleaned,
       productUploadsExpired: products.expired, productSourcesCleaned: products.cleaned,
       farmAuthorityUploadsExpired: farmAuthority.expired, farmAuthoritySourcesCleaned: farmAuthority.cleaned,
+      supportAttachmentsExpired: support.expired, supportAttachmentsCleaned: support.cleaned,
     };
     if (Object.values(result).some(value => value > 0)) logger.info(result, "Cleaned abandoned evidence uploads");
   });

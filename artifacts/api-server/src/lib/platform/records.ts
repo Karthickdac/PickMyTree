@@ -26,7 +26,16 @@ export function validateData(m: ModuleDefinition, raw: Record<string, unknown>):
       if (field.type === "select" && !field.options?.includes(value)) throw new PlatformError(400, `${field.label} is not an allowed choice.`);
       if (["farmId", "treeId", "assigneeId", "assessmentId", "productId"].includes(field.key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value)) throw new PlatformError(400, `${field.label} needs a valid record ID.`);
     }
-    data[field.key] = value;
+    data[field.key] = field.key === "zoneCode" && typeof value === "string"
+      ? value.trim().toUpperCase()
+      : value;
+  }
+  if (m.key === "zones" && !/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(String(data.zoneCode ?? ""))) {
+    throw new PlatformError(400, "Zone codes must use 1–32 letters, numbers, dots, underscores or hyphens.");
+  }
+  if (m.key === "trees" && data.zoneCode !== undefined &&
+      !/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(String(data.zoneCode))) {
+    throw new PlatformError(400, "Choose a valid registered zone code.");
   }
   if (m.key === "schemes" && (Number(data.version) < 1 || Number(data.durationMonths) < 1)) throw new PlatformError(400, "Scheme version and duration must be positive.");
   if (m.key === "harvest" && Number(data.rejectedQuantity) + Number(data.retainedQuantity) > Number(data.grossQuantity)) throw new PlatformError(400, "Rejected and retained quantities exceed the measured gross quantity.");

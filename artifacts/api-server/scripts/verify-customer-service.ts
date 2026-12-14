@@ -4,7 +4,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { and, eq, count } from "drizzle-orm";
 import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
-import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals } from "@workspace/db";
+import { db, pool, platformUsers, roleGrants, workflowRecords, supportMessages, supportAttachments, supportCases, customerNotifications, auditEvents, adoptionOrders, adoptionApprovals } from "@workspace/db";
 import service from "../src/routes/customer-service";
 import access from "../src/routes/access-management";
 import account from "../src/routes/platform-account";
@@ -18,6 +18,7 @@ import reports from "../src/routes/operations-reports";
 import { PlatformError } from "../src/lib/platform/errors";
 import { escalateOverdueCases } from "../src/lib/platform/support";
 import { contentBlockers } from "../src/lib/platform/adoption-eligibility";
+import { ObjectStorageService } from "../src/lib/objectStorage";
 
 // Isolated private-schema API harness. No app authentication bypass, external
 // messaging, gateway calls or real customer/catalogue changes are involved.
@@ -139,18 +140,43 @@ try {
   await request(`/v1/workspace/tickets/records/${id}`, "PATCH", { version: 1, status: "resolved", reason: "Bypass attempt" }, 409);
   console.log("PASS persistent case creation, idempotency, own/queue separation, IDOR and generic-workspace bypass denial");
 
-  const message = { body: "Can you provide an update?", audience: "customer", requestId: randomUUID() };
+  const supportImage = await sharp({ create: { width: 32, height: 24, channels: 3, background: { r: 48, g: 100, b: 62 } } }).png().toBuffer();
+  await request(`/v1/support/cases/${id}/attachments/uploads`, "POST",
+    { name: "private.png", contentType: "image/png", size: supportImage.length, audience: "internal" }, 403, "customer");
+  await request(`/v1/support/cases/${id}/attachments/uploads`, "POST",
+    { name: "private.png", contentType: "image/png", size: supportImage.length, audience: "internal" }, 403, "no-mfa");
+  const uploadSupportImage = async (audience: "customer" | "internal", who: string) => {
+    const upload = await request(`/v1/support/cases/${id}/attachments/uploads`, "POST",
+      { name: `${audience}.png`, contentType: "image/png", size: supportImage.length, audience }, 201, who);
+    const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/png" }, body: supportImage });
+    assert(stored.ok, "private support image upload must complete");
+    return request(`/v1/support/cases/${id}/attachments/${upload.id}/complete`, "POST", undefined, 200, who);
+  };
+  const customerImage = await uploadSupportImage("customer", "customer");
+  assert.equal(customerImage.name, "customer.png");
+  const internalImage = await uploadSupportImage("internal", "support");
+  const message = { body: "Can you provide an update?", audience: "customer", requestId: randomUUID(), attachmentIds: [customerImage.id] };
   await request(`/v1/support/cases/${id}/messages`, "POST", message, 201);
   await request(`/v1/support/cases/${id}/messages`, "POST", message, 201);
   await request(`/v1/support/cases/${id}/messages`, "POST", { ...message, body: "Changed message" }, 409);
   await request(`/v1/support/cases/${id}/messages`, "POST", { ...message, audience: "internal", requestId: randomUUID() }, 403);
-  await request(`/v1/support/cases/${id}/messages`, "POST", { body: "Private staff note", audience: "internal", requestId: randomUUID() }, 201, "support");
+  await request(`/v1/support/cases/${id}/messages`, "POST", { body: "Private staff note", audience: "internal", requestId: randomUUID(), attachmentIds: [internalImage.id] }, 201, "support");
+  const visibleImage = await binary(`/v1/support/cases/${id}/attachments/${customerImage.id}/file`);
+  assert.equal(visibleImage.response.status, 200); assert.equal(visibleImage.response.headers.get("content-type"), "image/webp");
+  await sharp(visibleImage.bytes).metadata().then(meta => assert.equal(meta.format, "webp"));
+  await binary(`/v1/support/cases/${id}/attachments/${customerImage.id}/file`, "other").then(result => assert.equal(result.response.status, 404));
+  await binary(`/v1/support/cases/${id}/attachments/${internalImage.id}/file`).then(result => assert.equal(result.response.status, 404));
+  const privateNoteFile = await binary(`/v1/support/cases/${id}/attachments/${internalImage.id}/file`, "support");
+  assert.equal(privateNoteFile.response.status, 200); assert.equal(privateNoteFile.response.headers.get("content-type"), "image/webp");
   await request(`/v1/support/cases/${id}/messages`, "POST", { body: "Staff reply", audience: "customer", requestId: randomUUID() }, 403, "no-mfa");
   const replied = await request(`/v1/support/cases/${id}/messages`, "POST", { body: "We are checking the delivery details.", audience: "customer", requestId: randomUUID() }, 201, "support");
   assert(replied.firstResponseAt); assert.equal(replied.messages.length, 3);
   const customerView = await request(`/v1/support/cases/${id}`);
   assert.equal(customerView.messages.length, 2); assert(!JSON.stringify(customerView).includes("Private staff note"));
+  assert.equal(customerView.messages[0].attachments.length, 1);
+  assert(!JSON.stringify(customerView).includes(internalImage.id));
   assert.equal(customerView.ownerId, null);
+  console.log("PASS support images are re-encoded privately, audience-scoped, MFA-protected for staff and excluded from customer views when internal");
   assert.equal((await db.select({ n: count() }).from(supportMessages).where(eq(supportMessages.ticketId, id)))[0]!.n, 3);
   console.log("PASS append-only thread retries, customer/internal isolation, staff MFA and actual first-response timestamps");
 
@@ -428,8 +454,17 @@ try {
   console.log("PASS supplier directory draft, submission and approval are staff-only and do not claim external verification");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-  console.log("Fourteen customer-service, supplier, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+   console.log("Fifteen customer-service, supplier, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
+  const storage = new ObjectStorageService();
+  const supportFiles = await db.select({
+    sourcePath: supportAttachments.sourcePath, objectPath: supportAttachments.objectPath,
+  }).from(supportAttachments);
+  for (const { sourcePath, objectPath } of supportFiles) {
+    for (const path of [sourcePath, objectPath].filter((p): p is string => !!p)) {
+      try { await (await storage.getObjectEntityFile(path)).delete({ ignoreNotFound: true }); } catch { /* test cleanup is best effort */ }
+    }
+  }
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
   admin.release();

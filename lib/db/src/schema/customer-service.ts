@@ -29,6 +29,29 @@ export const supportMessages = pgTable("pat_support_messages", {
   check("pat_support_message_audience", sql`${t.audience} IN ('customer', 'internal')`),
 ]);
 
+export const supportAttachments = pgTable("pat_support_attachments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ticketId: uuid("ticket_id").notNull().references(() => workflowRecords.id),
+  messageId: uuid("message_id").references(() => supportMessages.id),
+  authorId: uuid("author_id").notNull().references(() => platformUsers.id),
+  audience: text("audience").notNull(),
+  name: text("name").notNull(),
+  status: text("status").notNull().default("pending"),
+  sourcePath: text("source_path").notNull(),
+  objectPath: text("object_path"),
+  originalContentType: text("original_content_type").notNull(),
+  originalByteSize: integer("original_byte_size").notNull(),
+  byteSize: integer("byte_size"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  attachedAt: timestamp("attached_at", { withTimezone: true }),
+}, t => [
+  index("pat_support_attachment_case_idx").on(t.ticketId, t.messageId, t.createdAt),
+  index("pat_support_attachment_author_idx").on(t.authorId, t.status, t.createdAt),
+  check("pat_support_attachment_audience", sql`${t.audience} IN ('customer', 'internal')`),
+  check("pat_support_attachment_status", sql`${t.status} IN ('pending', 'ready', 'attached', 'expired', 'rejected')`),
+  check("pat_support_attachment_size", sql`${t.originalByteSize} > 0 AND ${t.originalByteSize} <= 8388608`),
+]);
+
 export const customerNotifications = pgTable("pat_customer_notifications", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").notNull().references(() => platformUsers.id),

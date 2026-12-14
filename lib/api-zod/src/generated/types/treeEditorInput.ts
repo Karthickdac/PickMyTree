@@ -22,6 +22,11 @@ export interface TreeEditorInput {
   variety: string;
   /** @maxLength 120 */
   zone: string;
+  /**
+     * @maxLength 32
+     * @pattern ^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$
+     */
+  zoneCode?: string;
   /** @maxLength 100 */
   age: string;
   /**

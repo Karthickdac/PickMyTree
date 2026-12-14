@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Clock, Inbox, Loader2, Lock, MessageSquare, Plus, RotateCcw, Search, Send, ShieldAlert, Star, UserCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Clock, Inbox, Loader2, Lock, MessageSquare, Paperclip, Plus, RotateCcw, Search, Send, ShieldAlert, Star, UserCheck, X } from 'lucide-react';
 import {
   getGetCustomerDashboardQueryKey, getGetMeQueryKey, getGetSupportCaseQueryKey, getGetWorkspaceSummaryQueryKey, getListAccessUsersQueryKey, getListSupportCasesQueryKey, getListNotificationsQueryKey,
-  useAddSupportMessage, useCreateSupportCase, useGetMe, useGetSupportCase, useListAccessUsers, useListSupportCases, useUpdateSupportCase,
+  useAddSupportMessage, useCompleteSupportAttachmentUpload, useCreateSupportCase, useGetMe, useGetSupportCase, useListAccessUsers, useListSupportCases, useRequestSupportAttachmentUpload, useUpdateSupportCase,
   SupportCaseInputCategory, SupportCaseInputSeverity,
   type SupportCaseActionStatus, type SupportCaseDetail, type SupportCaseInputCategory as Category, type SupportCaseInputSeverity as Severity,
 } from '@workspace/api-client-react';
@@ -131,7 +131,7 @@ function NewCaseDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpe
                 <SelectContent>{Object.values(SupportCaseInputSeverity).map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent></Select></div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="case-desc">What happened</Label><Textarea id="case-desc" rows={6} maxLength={10000} value={v.description} onChange={(e) => draft.set({ ...v, description: e.target.value })} data-testid="input-case-description" />
-            <p className="text-xs text-muted-foreground">At least 10 characters. Do not share card numbers, OTP codes or passwords. File attachments are not available yet.</p></div>
+            <p className="text-xs text-muted-foreground">At least 10 characters. Do not share card numbers, one-time codes or passwords.</p></div>
           {v.category === 'payment' && <p className="rounded-xl bg-secondary/60 px-4 py-3 text-xs text-emerald">Opening or resolving a case does not issue refunds or move money. Our team will explain any payment next steps in writing.</p>}
           {err && <p className="flex gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px4 px-4 py-3 text-sm text-destructive" data-testid="text-create-error"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{err} Retrying sends the same request safely.</p>}
           <button type="button" disabled={!valid || create.isPending} onClick={submit} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition disabled:opacity-50" data-testid="button-submit-case">
@@ -145,14 +145,44 @@ function NewCaseDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpe
 function Composer({ c, staff }: { c: SupportCaseDetail; staff: boolean }) {
   const draft = useIdempotentDraft({ body: '', audience: 'customer' as 'customer' | 'internal' });
   const add = useAddSupportMessage();
+  const requestUpload = useRequestSupportAttachmentUpload();
+  const completeUpload = useCompleteSupportAttachmentUpload();
   const invalidate = useInvalidateSupport();
   const [err, setErr] = useState<string | null>(null);
+  const [attachment, setAttachment] = useState<{ id: string; name: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const v = draft.value;
   const internal = staff && v.audience === 'internal';
+  const uploadAttachment = async (file?: File) => {
+    if (!file) return;
+    setErr(null);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 8_388_608) {
+      setErr('Choose a JPEG, PNG or WebP image up to 8 MB.');
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
+    setUploading(true);
+    try {
+      const request = await requestUpload.mutateAsync({
+        id: c.record.id,
+        data: { name: file.name, contentType: file.type as 'image/jpeg' | 'image/png' | 'image/webp', size: file.size, audience: staff ? v.audience : 'customer' },
+      });
+      const put = await fetch(request.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      if (!put.ok) throw new Error('The image upload did not finish. Choose it again.');
+      const uploaded = await completeUpload.mutateAsync({ id: c.record.id, attachmentId: request.id });
+      setAttachment({ id: uploaded.id, name: uploaded.name });
+    } catch (e) {
+      setErr(mfaHint(e));
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
   const send = () => {
     setErr(null);
-    add.mutate({ id: c.record.id, data: { body: v.body.trim(), audience: staff ? v.audience : 'customer', requestId: draft.requestId } }, {
-      onSuccess: () => { invalidate(c.record.id); draft.reset(); },
+    add.mutate({ id: c.record.id, data: { body: v.body.trim(), audience: staff ? v.audience : 'customer', requestId: draft.requestId, ...(attachment ? { attachmentIds: [attachment.id] } : {}) } }, {
+      onSuccess: () => { invalidate(c.record.id); draft.reset(); setAttachment(null); },
       onError: (e) => setErr(mfaHint(e)),
     });
   };
@@ -161,17 +191,26 @@ function Composer({ c, staff }: { c: SupportCaseDetail; staff: boolean }) {
       {staff && (
         <div className="mb-2 inline-flex rounded-full bg-muted p-1 text-xs" role="group" aria-label="Reply audience">
           {(['customer', 'internal'] as const).map((a) => (
-            <button key={a} type="button" disabled={add.isPending} aria-pressed={v.audience === a} onClick={() => draft.set({ ...v, audience: a })} data-testid={`button-audience-${a}`}
+            <button key={a} type="button" disabled={add.isPending || uploading || !!attachment} aria-pressed={v.audience === a} onClick={() => draft.set({ ...v, audience: a })} data-testid={`button-audience-${a}`}
               className={`rounded-full px-3 py-1 font-medium transition ${v.audience === a ? (a === 'internal' ? 'bg-harvest text-ivory' : 'bg-emerald text-ivory') : 'text-muted-foreground'}`}>
               {a === 'customer' ? 'Reply to customer' : 'Internal note'}</button>
           ))}
         </div>
       )}
       <Textarea rows={3} maxLength={10000} disabled={add.isPending} value={v.body} onChange={(e) => draft.set({ ...v, body: e.target.value })} placeholder={internal ? 'Visible to staff only' : 'Write a message'} className="border-0 bg-transparent shadow-none focus-visible:ring-0" data-testid="input-message" />
+      {attachment && <div className="mt-2 flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2 text-sm" data-testid="text-staged-attachment">
+        <Paperclip className="h-4 w-4 shrink-0 text-emerald" /><span className="min-w-0 flex-1 truncate">{attachment.name}</span>
+        <button type="button" disabled={add.isPending} onClick={() => setAttachment(null)} aria-label="Remove attachment" className="rounded-full p-1 text-muted-foreground hover:bg-background hover:text-emerald"><X className="h-4 w-4" /></button>
+      </div>}
       {err && <p className="mt-2 flex gap-2 text-sm text-destructive" data-testid="text-message-error"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{err}</p>}
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{internal ? <span className="flex items-center gap-1 text-harvest"><Lock className="h-3 w-3" />Staff only</span> : 'Attachments are not available yet.'}</span>
-        <button type="button" disabled={!v.body.trim() || add.isPending} onClick={send} className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-ivory disabled:opacity-50 ${internal ? 'bg-harvest' : 'bg-emerald'}`} data-testid="button-send-message">
+        <div className="flex items-center gap-2">
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="Choose a support image" onChange={(e) => void uploadAttachment(e.target.files?.[0])} />
+          <button type="button" disabled={add.isPending || uploading || !!attachment} onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-xs font-medium text-emerald disabled:opacity-50" data-testid="button-attach-image">
+            {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}Attach image</button>
+          {internal && <span className="flex items-center gap-1 text-xs text-harvest"><Lock className="h-3 w-3" />Staff only</span>}
+        </div>
+        <button type="button" disabled={!v.body.trim() || add.isPending || uploading} onClick={send} className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-ivory disabled:opacity-50 ${internal ? 'bg-harvest' : 'bg-emerald'}`} data-testid="button-send-message">
           {add.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{err ? 'Retry' : internal ? 'Add note' : 'Send'}</button>
       </div>
     </div>
@@ -317,6 +356,8 @@ function CaseDetail({ id, staffView, onBack }: { id: string; staffView: boolean;
           <li key={m.id} data-testid={`msg-${m.id}`} className={`rounded-2xl border px-5 py-4 ${m.audience === 'internal' ? 'border-dashed border-harvest/60 bg-harvest/5' : 'border-border bg-card'}`}>
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="font-semibold text-emerald">{m.authorName}</span>{m.audience === 'internal' && <span className="flex items-center gap-1 text-harvest"><Lock className="h-3 w-3" />Internal</span>}<span className="ml-auto font-mono">{formatDate(m.createdAt)}</span></p>
             <p className="mt-2 whitespace-pre-wrap text-sm">{m.body}</p>
+            {m.attachments.map((file) => <a key={file.id} href={file.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-medium text-emerald hover:border-emerald" data-testid={`link-attachment-${file.id}`}>
+              <Paperclip className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{file.name}</span></a>)}
           </li>
         ))}
       </ol>

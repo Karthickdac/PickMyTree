@@ -15,6 +15,31 @@ const router: IRouter = Router();
 router.use("/v1/workspace", identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 type WorkspaceTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+async function assertUniqueZoneCode(tx: WorkspaceTx, farmId: string | null, data: Record<string, unknown>, excludeId?: string) {
+  if (data.zoneCode === undefined) return;
+  if (!farmId) throw new PlatformError(400, "Choose a farm before setting a zone code.");
+  const code = String(data.zoneCode).trim().toUpperCase();
+  const [duplicate] = await tx.select({ id: workflowRecords.id }).from(workflowRecords).where(and(
+    eq(workflowRecords.module, "zones"), eq(workflowRecords.farmId, farmId),
+    sql`lower(${workflowRecords.data}->>'zoneCode') = lower(${code})`,
+    excludeId ? sql`${workflowRecords.id} <> ${excludeId}::uuid` : undefined,
+  )).limit(1);
+  if (duplicate) throw new PlatformError(409, "That zone code is already used on this farm.");
+}
+
+async function normalizeTreeZone(tx: WorkspaceTx, farmId: string | null, data: Record<string, unknown>) {
+  if (data.zoneCode === undefined || data.zoneCode === "") return;
+  if (!farmId) throw new PlatformError(400, "Choose a farm before assigning a tree zone.");
+  const code = String(data.zoneCode).trim().toUpperCase();
+  const [zone] = await tx.select().from(workflowRecords).where(and(
+    eq(workflowRecords.module, "zones"), eq(workflowRecords.farmId, farmId), eq(workflowRecords.status, "approved"),
+    sql`lower(${workflowRecords.data}->>'zoneCode') = lower(${code})`,
+  )).limit(1);
+  if (!zone) throw new PlatformError(409, "Choose a currently approved zone registered to this farm.");
+  data.zoneCode = code;
+  data.zone = zone.title;
+}
+
 async function hasCurrentIndependentApproval(tx: WorkspaceTx, record: typeof workflowRecords.$inferSelect, requiredRole?: string) {
   const events = await tx.select().from(auditEvents).where(and(
     eq(auditEvents.recordId, record.id), eq(auditEvents.module, record.module), eq(auditEvents.action, "transitioned"),
@@ -173,6 +198,9 @@ router.post("/v1/workspace/:module/records", async (req, res): Promise<void> => 
   if (m.key === "tickets" && data.resolution !== undefined) throw new PlatformError(400, "Resolution is reserved for the support workflow.");
   const refs = await ensureReferences(a, m, data, body.farmId, body.treeId);
   const row = await db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(73421891)`);
+    if (m.key === "zones") await assertUniqueZoneCode(tx, refs.farmId, data);
+    if (m.key === "trees") await normalizeTreeZone(tx, refs.farmId, data);
     const [r] = await tx.insert(workflowRecords).values({ module: m.key, title: body.title, data, ...refs, status: m.initial,
       customerId: ["tickets", "privacy-requests"].includes(m.key) ? a.id : null, createdBy: a.id }).returning();
     await tx.insert(auditEvents).values({ actorId: a.id, action: "created", module: m.key, recordId: r!.id, reason: "Created a workflow draft", after: { version: 1, status: r!.status } });
@@ -215,6 +243,8 @@ router.patch("/v1/workspace/:module/records/:id", async (req, res): Promise<void
     const data = body.data ? validateData(m, { ...before.data, ...body.data }) : before.data;
     // A farm or tree cannot be reassigned through a generic edit.
     if (data.farmId !== before.data.farmId || data.treeId !== before.data.treeId || data.treeCode !== before.data.treeCode) throw new PlatformError(409, "Identity and farm assignment are permanent. A separately approved reassignment is required.");
+    if (m.key === "zones") await assertUniqueZoneCode(tx, before.farmId, data, before.id);
+    if (m.key === "trees") await normalizeTreeZone(tx, before.farmId, data);
     const taskRefs = m.key === "tasks" && body.data
       ? await ensureReferences(a, m, data, before.farmId, before.treeId) : null;
     if (m.key === "updates" && body.status === "submitted") {

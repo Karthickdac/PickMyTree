@@ -2966,6 +2966,10 @@ export const listManagedTreesResponseOneVarietyMax = 120;
 
 export const listManagedTreesResponseOneZoneMax = 120;
 
+export const listManagedTreesResponseOneZoneCodeMax = 32;
+
+
+export const listManagedTreesResponseOneZoneCodeRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$');
 export const listManagedTreesResponseOneAgeMax = 100;
 
 export const listManagedTreesResponseOneDescriptionMin = 5;
@@ -2982,6 +2986,7 @@ export const ListManagedTreesResponseItem = zod.object({
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().min(listManagedTreesResponseOneVarietyMin).max(listManagedTreesResponseOneVarietyMax),
   "zone": zod.string().max(listManagedTreesResponseOneZoneMax),
+  "zoneCode": zod.string().max(listManagedTreesResponseOneZoneCodeMax).regex(listManagedTreesResponseOneZoneCodeRegExp).optional(),
   "age": zod.string().max(listManagedTreesResponseOneAgeMax),
   "description": zod.string().min(listManagedTreesResponseOneDescriptionMin).max(listManagedTreesResponseOneDescriptionMax),
   "condition": zod.string().max(listManagedTreesResponseOneConditionMax),
@@ -3015,6 +3020,10 @@ export const createManagedTreeBodyVarietyMax = 120;
 
 export const createManagedTreeBodyZoneMax = 120;
 
+export const createManagedTreeBodyZoneCodeMax = 32;
+
+
+export const createManagedTreeBodyZoneCodeRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$');
 export const createManagedTreeBodyAgeMax = 100;
 
 export const createManagedTreeBodyDescriptionMin = 5;
@@ -3031,6 +3040,7 @@ export const CreateManagedTreeBody = zod.object({
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().min(createManagedTreeBodyVarietyMin).max(createManagedTreeBodyVarietyMax),
   "zone": zod.string().max(createManagedTreeBodyZoneMax),
+  "zoneCode": zod.string().max(createManagedTreeBodyZoneCodeMax).regex(createManagedTreeBodyZoneCodeRegExp).optional(),
   "age": zod.string().max(createManagedTreeBodyAgeMax),
   "description": zod.string().min(createManagedTreeBodyDescriptionMin).max(createManagedTreeBodyDescriptionMax),
   "condition": zod.string().max(createManagedTreeBodyConditionMax),
@@ -3046,6 +3056,10 @@ export const createManagedTreeResponseOneVarietyMax = 120;
 
 export const createManagedTreeResponseOneZoneMax = 120;
 
+export const createManagedTreeResponseOneZoneCodeMax = 32;
+
+
+export const createManagedTreeResponseOneZoneCodeRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$');
 export const createManagedTreeResponseOneAgeMax = 100;
 
 export const createManagedTreeResponseOneDescriptionMin = 5;
@@ -3062,6 +3076,7 @@ export const CreateManagedTreeResponse = zod.object({
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().min(createManagedTreeResponseOneVarietyMin).max(createManagedTreeResponseOneVarietyMax),
   "zone": zod.string().max(createManagedTreeResponseOneZoneMax),
+  "zoneCode": zod.string().max(createManagedTreeResponseOneZoneCodeMax).regex(createManagedTreeResponseOneZoneCodeRegExp).optional(),
   "age": zod.string().max(createManagedTreeResponseOneAgeMax),
   "description": zod.string().min(createManagedTreeResponseOneDescriptionMin).max(createManagedTreeResponseOneDescriptionMax),
   "condition": zod.string().max(createManagedTreeResponseOneConditionMax),
@@ -3094,6 +3109,10 @@ export const updateManagedTreeBodyOneVarietyMax = 120;
 
 export const updateManagedTreeBodyOneZoneMax = 120;
 
+export const updateManagedTreeBodyOneZoneCodeMax = 32;
+
+
+export const updateManagedTreeBodyOneZoneCodeRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$');
 export const updateManagedTreeBodyOneAgeMax = 100;
 
 export const updateManagedTreeBodyOneDescriptionMin = 5;
@@ -3111,6 +3130,7 @@ export const UpdateManagedTreeBody = zod.object({
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().min(updateManagedTreeBodyOneVarietyMin).max(updateManagedTreeBodyOneVarietyMax),
   "zone": zod.string().max(updateManagedTreeBodyOneZoneMax),
+  "zoneCode": zod.string().max(updateManagedTreeBodyOneZoneCodeMax).regex(updateManagedTreeBodyOneZoneCodeRegExp).optional(),
   "age": zod.string().max(updateManagedTreeBodyOneAgeMax),
   "description": zod.string().min(updateManagedTreeBodyOneDescriptionMin).max(updateManagedTreeBodyOneDescriptionMax),
   "condition": zod.string().max(updateManagedTreeBodyOneConditionMax),
@@ -3128,6 +3148,10 @@ export const updateManagedTreeResponseOneVarietyMax = 120;
 
 export const updateManagedTreeResponseOneZoneMax = 120;
 
+export const updateManagedTreeResponseOneZoneCodeMax = 32;
+
+
+export const updateManagedTreeResponseOneZoneCodeRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$');
 export const updateManagedTreeResponseOneAgeMax = 100;
 
 export const updateManagedTreeResponseOneDescriptionMin = 5;
@@ -3144,6 +3168,7 @@ export const UpdateManagedTreeResponse = zod.object({
   "species": zod.enum(['Mango', 'Guava', 'Coconut']),
   "variety": zod.string().min(updateManagedTreeResponseOneVarietyMin).max(updateManagedTreeResponseOneVarietyMax),
   "zone": zod.string().max(updateManagedTreeResponseOneZoneMax),
+  "zoneCode": zod.string().max(updateManagedTreeResponseOneZoneCodeMax).regex(updateManagedTreeResponseOneZoneCodeRegExp).optional(),
   "age": zod.string().max(updateManagedTreeResponseOneAgeMax),
   "description": zod.string().min(updateManagedTreeResponseOneDescriptionMin).max(updateManagedTreeResponseOneDescriptionMax),
   "condition": zod.string().max(updateManagedTreeResponseOneConditionMax),
@@ -7073,7 +7098,12 @@ export const ListSupportCasesResponse = zod.object({
   "authorName": zod.string(),
   "audience": zod.enum(['customer', 'internal']),
   "body": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
 })),
   "staff": zod.boolean(),
   "responseDueAt": zod.string(),
@@ -7127,7 +7157,12 @@ export const CreateSupportCaseResponse = zod.object({
   "authorName": zod.string(),
   "audience": zod.enum(['customer', 'internal']),
   "body": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
 })),
   "staff": zod.boolean(),
   "responseDueAt": zod.string(),
@@ -7164,7 +7199,12 @@ export const GetSupportCaseResponse = zod.object({
   "authorName": zod.string(),
   "audience": zod.enum(['customer', 'internal']),
   "body": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
 })),
   "staff": zod.boolean(),
   "responseDueAt": zod.string(),
@@ -7224,7 +7264,12 @@ export const UpdateSupportCaseResponse = zod.object({
   "authorName": zod.string(),
   "audience": zod.enum(['customer', 'internal']),
   "body": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
 })),
   "staff": zod.boolean(),
   "responseDueAt": zod.string(),
@@ -7245,12 +7290,15 @@ export const AddSupportMessageParams = zod.object({
 
 export const addSupportMessageBodyBodyMax = 10000;
 
+export const addSupportMessageBodyAttachmentIdsMax = 1;
+
 
 
 export const AddSupportMessageBody = zod.object({
   "body": zod.string().min(1).max(addSupportMessageBodyBodyMax),
   "audience": zod.enum(['customer', 'internal']),
-  "requestId": zod.string().uuid()
+  "requestId": zod.string().uuid(),
+  "attachmentIds": zod.array(zod.string().uuid()).max(addSupportMessageBodyAttachmentIdsMax).optional()
 })
 
 export const AddSupportMessageResponse = zod.object({
@@ -7271,7 +7319,12 @@ export const AddSupportMessageResponse = zod.object({
   "authorName": zod.string(),
   "audience": zod.enum(['customer', 'internal']),
   "body": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "attachments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
 })),
   "staff": zod.boolean(),
   "responseDueAt": zod.string(),
@@ -7284,6 +7337,49 @@ export const AddSupportMessageResponse = zod.object({
   "feedback": zod.string().nullable(),
   "overdue": zod.boolean()
 })
+
+
+export const RequestSupportAttachmentUploadParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const requestSupportAttachmentUploadBodyNameMax = 200;
+
+export const requestSupportAttachmentUploadBodySizeMax = 8388608;
+
+
+
+export const RequestSupportAttachmentUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestSupportAttachmentUploadBodyNameMax),
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "size": zod.number().int().min(1).max(requestSupportAttachmentUploadBodySizeMax),
+  "audience": zod.enum(['customer', 'internal'])
+})
+
+export const RequestSupportAttachmentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "uploadUrl": zod.string().url()
+})
+
+
+export const CompleteSupportAttachmentUploadParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "attachmentId": zod.coerce.string().uuid()
+})
+
+export const CompleteSupportAttachmentUploadResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "url": zod.string()
+})
+
+
+export const GetSupportAttachmentFileParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "attachmentId": zod.coerce.string().uuid()
+})
+
+export const GetSupportAttachmentFileResponse = zod.unknown()
 
 
 export const listNotificationsQueryPageDefault = 1;

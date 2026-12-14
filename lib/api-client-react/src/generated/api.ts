@@ -170,6 +170,9 @@ import type {
   SchemeEditorInput,
   SchemeEditorUpdate,
   SchemeRevision,
+  SupportAttachment,
+  SupportAttachmentUploadInput,
+  SupportAttachmentUploadResponse,
   SupportCaseAction,
   SupportCaseDetail,
   SupportCaseInput,
@@ -12754,6 +12757,262 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAddSupportMessageMutationOptions(options), queryClient);
     }
+
+export const getRequestSupportAttachmentUploadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/support/cases/${id}/attachments/uploads`
+}
+
+export const requestSupportAttachmentUpload = async (id: string,
+    supportAttachmentUploadInput: SupportAttachmentUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<SupportAttachmentUploadResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SupportAttachmentUploadResponse>(getRequestSupportAttachmentUploadUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supportAttachmentUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestSupportAttachmentUploadMutationKey = () => ['requestSupportAttachmentUpload'] as const;
+
+export const getRequestSupportAttachmentUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSupportAttachmentUpload>>, TError,RequestSupportAttachmentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestSupportAttachmentUpload>>, TError,RequestSupportAttachmentUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestSupportAttachmentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestSupportAttachmentUpload>>, RequestSupportAttachmentUploadMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestSupportAttachmentUpload(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestSupportAttachmentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestSupportAttachmentUpload>>>
+    export type RequestSupportAttachmentUploadMutationBody = BodyType<SupportAttachmentUploadInput>
+    export type RequestSupportAttachmentUploadMutationError = ErrorType<unknown>
+    export type RequestSupportAttachmentUploadMutationVariables = {id: string;data: BodyType<SupportAttachmentUploadInput>}
+
+    export const useRequestSupportAttachmentUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSupportAttachmentUpload>>, TError,RequestSupportAttachmentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestSupportAttachmentUpload>>,
+        TError,
+        RequestSupportAttachmentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestSupportAttachmentUploadMutationOptions(options), queryClient);
+    }
+
+export const getCompleteSupportAttachmentUploadUrl = (id: string,
+    attachmentId: string,) => {
+
+
+
+
+  return `/api/v1/support/cases/${id}/attachments/${attachmentId}/complete`
+}
+
+export const completeSupportAttachmentUpload = async (id: string,
+    attachmentId: string, options?: Parameters<typeof customFetch>[1]): Promise<SupportAttachment> => {
+
+  return customFetch<SupportAttachment>(getCompleteSupportAttachmentUploadUrl(id,attachmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteSupportAttachmentUploadMutationKey = () => ['completeSupportAttachmentUpload'] as const;
+
+export const getCompleteSupportAttachmentUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeSupportAttachmentUpload>>, TError,CompleteSupportAttachmentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeSupportAttachmentUpload>>, TError,CompleteSupportAttachmentUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteSupportAttachmentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeSupportAttachmentUpload>>, CompleteSupportAttachmentUploadMutationVariables> = (props) => {
+          const {id,attachmentId} = props ?? {};
+
+          return  completeSupportAttachmentUpload(id,attachmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteSupportAttachmentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeSupportAttachmentUpload>>>
+
+    export type CompleteSupportAttachmentUploadMutationError = ErrorType<unknown>
+    export type CompleteSupportAttachmentUploadMutationVariables = {id: string;attachmentId: string}
+
+    export const useCompleteSupportAttachmentUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeSupportAttachmentUpload>>, TError,CompleteSupportAttachmentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeSupportAttachmentUpload>>,
+        TError,
+        CompleteSupportAttachmentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteSupportAttachmentUploadMutationOptions(options), queryClient);
+    }
+
+export const getGetSupportAttachmentFileUrl = (id: string,
+    attachmentId: string,) => {
+
+
+
+
+  return `/api/v1/support/cases/${id}/attachments/${attachmentId}/file`
+}
+
+export const getSupportAttachmentFile = async (id: string,
+    attachmentId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetSupportAttachmentFileUrl(id,attachmentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSupportAttachmentFileQueryKey = (id: string,
+    attachmentId: string,) => {
+    return [
+    `/api/v1/support/cases/${id}/attachments/${attachmentId}/file`
+    ] as const;
+    }
+
+
+export const getGetSupportAttachmentFileQueryOptions = <TData = Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError = ErrorType<unknown>>(id: string,
+    attachmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupportAttachmentFileQueryKey(id,attachmentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupportAttachmentFile>>> = ({ signal }) => getSupportAttachmentFile(id,attachmentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && attachmentId !== null && attachmentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupportAttachmentFileQueryResult = NonNullable<Awaited<ReturnType<typeof getSupportAttachmentFile>>>
+export type GetSupportAttachmentFileQueryError = ErrorType<unknown>
+
+
+export function useGetSupportAttachmentFile<TData = Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError = ErrorType<unknown>>(
+ id: string,
+    attachmentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportAttachmentFile>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportAttachmentFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportAttachmentFile<TData = Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError = ErrorType<unknown>>(
+ id: string,
+    attachmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupportAttachmentFile>>,
+          TError,
+          Awaited<ReturnType<typeof getSupportAttachmentFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupportAttachmentFile<TData = Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError = ErrorType<unknown>>(
+ id: string,
+    attachmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetSupportAttachmentFile<TData = Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError = ErrorType<unknown>>(
+ id: string,
+    attachmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupportAttachmentFile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupportAttachmentFileQueryOptions(id,attachmentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListNotificationsUrl = (params?: ListNotificationsParams,) => {
   const normalizedParams = new URLSearchParams();

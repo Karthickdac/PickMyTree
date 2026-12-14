@@ -45,6 +45,7 @@ export async function treeDTO(t: WorkflowRecord) {
   const images = await photos(t.data.imageIds);
   return { id: t.id, farmId: t.farmId, name: t.title, version: t.version, treeCode: String(t.data.treeCode ?? ""),
     species: String(t.data.species ?? "Mango"), variety: String(t.data.variety ?? ""), zone: String(t.data.zone ?? ""),
+    zoneCode: String(t.data.zoneCode ?? ""),
     age: String(t.data.age ?? ""), description: String(t.data.description ?? ""), condition: String(t.data.condition ?? ""),
     status: t.status === "available" ? "listed" : t.status, isSample: t.data.isSample === true && !(await currentApproval(t)),
     images, imageIds: images.map(i => i.id) };

@@ -53,10 +53,11 @@ function toData(fields: Field[], v: Values) {
   return data;
 }
 
-function FieldInput({ field, value, onChange, assignees, assigneesLoading, assigneesError, taskFarm, farmOptions = [], treeOptions = [] }: {
+function FieldInput({ field, value, onChange, assignees, assigneesLoading, assigneesError, taskFarm, linkedFarm, linkedTree, linkedZone, lockedReference, farmOptions = [], treeOptions = [], zoneOptions = [] }: {
   field: Field; value: string | boolean; onChange: (v: string | boolean) => void;
   assignees?: Array<{ id: string; displayName: string }>; assigneesLoading?: boolean; assigneesError?: string;
-  taskFarm?: boolean; farmOptions?: PlatformRecord[]; treeOptions?: PlatformRecord[];
+  taskFarm?: boolean; linkedFarm?: boolean; linkedTree?: boolean; linkedZone?: boolean; lockedReference?: boolean;
+  farmOptions?: PlatformRecord[]; treeOptions?: PlatformRecord[]; zoneOptions?: PlatformRecord[];
 }) {
   const id = `field-${field.key}`;
   if (field.type === 'boolean') {
@@ -81,28 +82,44 @@ function FieldInput({ field, value, onChange, assignees, assigneesLoading, assig
       </div>
     );
   }
-  if (field.key === 'farmId' && taskFarm) {
+  if (field.key === 'farmId' && linkedFarm) {
     return (
       <div className="space-y-1.5">
         <Label htmlFor={id}>{field.label}{field.required && <span className="text-harvest"> *</span>}</Label>
-        <Select value={String(value) || undefined} onValueChange={onChange} disabled={!farmOptions.length}>
-          <SelectTrigger id={id} className="bg-background" data-testid="select-task-farm"><SelectValue placeholder="Choose a farm" /></SelectTrigger>
+        <Select value={String(value) || undefined} onValueChange={onChange} disabled={lockedReference || !farmOptions.length}>
+          <SelectTrigger id={id} className="bg-background" data-testid={taskFarm ? 'select-task-farm' : 'select-record-farm'}><SelectValue placeholder="Choose a farm" /></SelectTrigger>
           <SelectContent>{farmOptions.map(farm => <SelectItem key={farm.id} value={farm.id}>{farm.title}</SelectItem>)}</SelectContent>
         </Select>
       </div>
     );
   }
-  if (field.key === 'treeId' && taskFarm) {
+  if (field.key === 'treeId' && linkedTree) {
     return (
       <div className="space-y-1.5">
         <Label htmlFor={id}>{field.label}{field.required && <span className="text-harvest"> *</span>}</Label>
-        <Select value={String(value) || 'farm-wide'} onValueChange={v => onChange(v === 'farm-wide' ? '' : v)}>
-          <SelectTrigger id={id} className="bg-background" data-testid="select-task-tree"><SelectValue /></SelectTrigger>
+        <Select value={String(value) || (taskFarm ? 'farm-wide' : field.required ? undefined : 'no-specific-tree')} onValueChange={v => onChange(['farm-wide', 'no-specific-tree'].includes(v) ? '' : v)}>
+          <SelectTrigger id={id} className="bg-background" data-testid={taskFarm ? 'select-task-tree' : 'select-record-tree'}><SelectValue placeholder="Choose a tree" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="farm-wide">Farm-wide task</SelectItem>
+            {taskFarm && <SelectItem value="farm-wide">Farm-wide task</SelectItem>}
+            {!taskFarm && !field.required && <SelectItem value="no-specific-tree">No specific tree</SelectItem>}
             {treeOptions.map(tree => <SelectItem key={tree.id} value={tree.id}>{tree.title}</SelectItem>)}
           </SelectContent>
         </Select>
+      </div>
+    );
+  }
+  if (field.key === 'zoneCode' && linkedZone) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{field.label}{field.required && <span className="text-harvest"> *</span>}</Label>
+        <Select value={String(value) || 'unmapped-zone'} onValueChange={v => onChange(v === 'unmapped-zone' ? '' : v)}>
+          <SelectTrigger id={id} className="bg-background" data-testid="select-tree-zone"><SelectValue placeholder="Choose a verified farm zone" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="unmapped-zone">Unmapped · draft only</SelectItem>
+            {zoneOptions.map(zone => <SelectItem key={zone.id} value={String(zone.data.zoneCode)}>{zone.title} · {String(zone.data.zoneCode)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">Only independently approved zones on this farm can be selected. A tree cannot be newly listed without one.</p>
       </div>
     );
   }
@@ -140,11 +157,16 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
   const linkable = LINKS_FARM_TREE.has(module.key);
   const showsReferenceFields = linkable && !module.fields.some(field => field.key === 'farmId');
   const taskFarm = module.key === 'tasks';
+  const linkedFarm = module.fields.some(field => field.key === 'farmId');
+  const linkedTree = module.fields.some(field => field.key === 'treeId');
+  const linkedZone = module.key === 'trees';
   const assigneeFarmId = String(values.farmId || record?.farmId || '');
-  const farmsQuery = useListRecords('farms', { page: 1 }, { query: { enabled: taskFarm, retry: false } });
-  const treesQuery = useListRecords('trees', { page: 1 }, { query: { enabled: taskFarm && !!assigneeFarmId, retry: false } });
-  const farmOptions = farmsQuery.data?.items ?? [];
-  const treeOptions = (treesQuery.data?.items ?? []).filter(tree => tree.farmId === assigneeFarmId);
+  const farmsQuery = useListRecords('farms', { page: 1 }, { query: { enabled: linkedFarm, retry: false } });
+  const treesQuery = useListRecords('trees', { page: 1 }, { query: { enabled: linkedTree && !!assigneeFarmId, retry: false } });
+  const farmOptions = (farmsQuery.data?.items ?? []).filter(farm => farm.status !== 'archived');
+  const treeOptions = (treesQuery.data?.items ?? []).filter(tree => tree.farmId === assigneeFarmId && !['archived', 'retired'].includes(tree.status));
+  const zonesQuery = useListRecords('zones', { page: 1 }, { query: { enabled: module.key === 'trees' && !!assigneeFarmId, retry: false } });
+  const zoneOptions = (zonesQuery.data?.items ?? []).filter(zone => zone.farmId === assigneeFarmId && zone.status === 'approved');
   const assigneesQuery = useListTaskAssignees({ farmId: assigneeFarmId }, {
     query: { enabled: module.key === 'tasks' && !!assigneeFarmId, retry: false },
   });
@@ -184,9 +206,18 @@ export function RecordFormDialog({ module, record, open, onOpenChange, titleLabe
             <Input id="field-title" value={String(values.title)} onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))} className="bg-background" data-testid="input-title" />
           </div>
           {fieldsToEdit.map((f) => (
-            <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => f.key === 'farmId' && taskFarm
-              ? ({ ...v, farmId: val, treeId: '', assigneeId: '' }) : ({ ...v, [f.key]: val }))}
-              taskFarm={taskFarm} farmOptions={farmOptions} treeOptions={treeOptions}
+            <FieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(val) => setValues((v) => {
+              if (f.key === 'farmId') return taskFarm
+                ? ({ ...v, farmId: val, treeId: '', assigneeId: '' })
+                : ({ ...v, farmId: val, treeId: '', zoneCode: '' });
+              if (f.key === 'zoneCode') {
+                const selected = zoneOptions.find(zone => String(zone.data.zoneCode) === String(val));
+                return { ...v, zoneCode: val, ...(selected ? { zone: selected.title } : {}) };
+              }
+              return { ...v, [f.key]: val };
+            })}
+              taskFarm={taskFarm} linkedFarm={linkedFarm} linkedTree={linkedTree} linkedZone={linkedZone} lockedReference={!!record}
+              farmOptions={farmOptions} treeOptions={treeOptions} zoneOptions={zoneOptions}
               assignees={module.key === 'tasks' ? assigneesQuery.data?.items : undefined}
               assigneesLoading={module.key === 'tasks' && assigneesQuery.isLoading}
               assigneesError={module.key === 'tasks' && assigneesQuery.isError ? errorMessage(assigneesQuery.error) : undefined} />

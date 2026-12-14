@@ -1,18 +1,41 @@
 import { Router, type IRouter } from "express";
+import { randomUUID } from "node:crypto";
+import rateLimit from "express-rate-limit";
+import sharp from "sharp";
 import { and, eq, count, desc, ilike, inArray, isNull, sql } from "drizzle-orm";
-import { db, workflowRecords, supportCases, supportMessages, customerNotifications, roleGrants, auditEvents } from "@workspace/db";
+import { db, workflowRecords, supportCases, supportMessages, supportAttachments, customerNotifications, roleGrants, auditEvents } from "@workspace/db";
 import {
   ListSupportCasesQueryParams, ListSupportCasesResponse, CreateSupportCaseBody, CreateSupportCaseResponse,
   GetSupportCaseParams, GetSupportCaseResponse, UpdateSupportCaseBody, UpdateSupportCaseResponse,
   AddSupportMessageBody, AddSupportMessageResponse, ListNotificationsQueryParams, ListNotificationsResponse,
   ReadNotificationsBody, ReadNotificationsResponse,
+  RequestSupportAttachmentUploadParams, RequestSupportAttachmentUploadBody, RequestSupportAttachmentUploadResponse,
+  CompleteSupportAttachmentUploadParams, CompleteSupportAttachmentUploadResponse, GetSupportAttachmentFileParams,
 } from "@workspace/api-zod";
 import { identify, actor, requireMfa, PlatformError } from "../lib/platform/access";
 import { supportStaff, caseDTO, caseTargets, findCase, caseTransitions } from "../lib/platform/support";
 import { notify, notificationDTO } from "../lib/platform/notifications";
+import { ObjectNotFoundError, ObjectStorageService, objectStorageClient } from "../lib/objectStorage";
 
 const router: IRouter = Router();
+const storage = new ObjectStorageService();
 router.use(["/v1/support", "/v1/me/notifications"], identify, (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+router.use("/v1/support/cases/:id/attachments/uploads", rateLimit({ windowMs: 60 * 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false }));
+router.use("/v1/support/cases/:id/attachments/:attachmentId/complete", rateLimit({ windowMs: 60 * 60_000, limit: 40, standardHeaders: "draft-8", legacyHeaders: false }));
+
+function attachmentDestination(ticketId: string, attachmentId: string) {
+  const root = (process.env.PRIVATE_OBJECT_DIR || "").replace(/^\/+|\/+$/g, "");
+  const [bucketName, ...directory] = root.split("/");
+  if (!bucketName || !directory.length) throw new PlatformError(503, "Private attachment storage is not connected.");
+  const suffix = `support-attachments/${ticketId}/${attachmentId}/${randomUUID()}.webp`;
+  const objectPath = `/objects/${suffix}`;
+  const file = objectStorageClient.bucket(bucketName).file([...directory, suffix].join("/"));
+  return { objectPath, file };
+}
+
+function safeAttachmentName(value: string) {
+  return value.replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(0, 160) || "Support image";
+}
 
 router.get("/v1/support/cases", async (req, res): Promise<void> => {
   const a = actor(req), q = ListSupportCasesQueryParams.parse(req.query), page = q.page ?? 1, pageSize = 20;
@@ -54,6 +77,144 @@ router.get("/v1/support/cases/:id", async (req, res): Promise<void> => {
   const { id } = GetSupportCaseParams.parse(req.params), a = actor(req);
   res.json(GetSupportCaseResponse.parse(await caseDTO(a, await findCase(a, id))));
 });
+router.post("/v1/support/cases/:id/attachments/uploads", async (req, res): Promise<void> => {
+  const { id } = RequestSupportAttachmentUploadParams.parse(req.params);
+  const input = RequestSupportAttachmentUploadBody.parse(req.body), a = actor(req), r = await findCase(a, id);
+  const staffAction = supportStaff(a) && (r.customerId !== a.id || input.audience === "internal");
+  if (staffAction) requireMfa(a);
+  if (!staffAction && input.audience === "internal") throw new PlatformError(403, "Internal attachments are reserved for support staff.");
+  const name = safeAttachmentName(input.name);
+  let uploadUrl: string, sourcePath: string;
+  try {
+    uploadUrl = await storage.getObjectEntityUploadURL();
+    sourcePath = storage.normalizeObjectEntityPath(uploadUrl);
+  } catch {
+    throw new PlatformError(503, "Private attachment storage is temporarily unavailable.");
+  }
+  if (!/^\/objects\/uploads\/[a-f0-9-]+$/i.test(sourcePath)) {
+    throw new PlatformError(503, "Private attachment storage returned an invalid upload location.");
+  }
+  const row = await db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${id}:${a.id}:support-attachment`}, 0))`);
+    const [active] = await tx.select({ total: count() }).from(supportAttachments).where(and(
+      eq(supportAttachments.ticketId, id), eq(supportAttachments.authorId, a.id),
+      inArray(supportAttachments.status, ["pending", "ready"]),
+    ));
+    if (Number(active?.total ?? 0) >= 5) throw new PlatformError(409, "Finish or discard an existing attachment before adding another.");
+    const [created] = await tx.insert(supportAttachments).values({
+      ticketId: id, authorId: a.id, audience: input.audience, name, sourcePath,
+      originalContentType: input.contentType, originalByteSize: input.size,
+    }).returning();
+    if (!created) throw new PlatformError(503, "Could not register the private attachment.");
+    await tx.insert(auditEvents).values({
+      actorId: a.id, module: "tickets", recordId: id, action: "support-attachment-upload-requested",
+      reason: "Requested a private support image upload.", after: { attachmentId: created.id, audience: input.audience, size: input.size },
+    });
+    return created;
+  });
+  res.status(201).json(RequestSupportAttachmentUploadResponse.parse({ id: row.id, uploadUrl }));
+});
+router.post("/v1/support/cases/:id/attachments/:attachmentId/complete", async (req, res): Promise<void> => {
+  const { id, attachmentId } = CompleteSupportAttachmentUploadParams.parse(req.params), a = actor(req);
+  const r = await findCase(a, id);
+  const [row] = await db.select().from(supportAttachments).where(and(
+    eq(supportAttachments.id, attachmentId), eq(supportAttachments.ticketId, id),
+  ));
+  if (!row || row.authorId !== a.id) throw new PlatformError(404, "Support attachment upload not found.");
+  const staffAction = supportStaff(a) && (r.customerId !== a.id || row.audience === "internal");
+  if (staffAction) requireMfa(a);
+  if (!staffAction && row.audience === "internal") throw new PlatformError(403, "Internal attachments are reserved for support staff.");
+  if (row.status === "ready" || row.status === "attached") {
+    res.json(CompleteSupportAttachmentUploadResponse.parse({
+      id: row.id, name: row.name, url: `/api/v1/support/cases/${id}/attachments/${row.id}/file`,
+    }));
+    return;
+  }
+  if (row.status !== "pending") throw new PlatformError(409, "This attachment upload is no longer editable.");
+  if (Date.now() - row.createdAt.getTime() > 30 * 60_000) {
+    await db.update(supportAttachments).set({ status: "expired" }).where(and(
+      eq(supportAttachments.id, row.id), eq(supportAttachments.status, "pending"),
+    ));
+    await storage.getObjectEntityFile(row.sourcePath).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
+    throw new PlatformError(409, "This upload expired. Choose the image again.");
+  }
+  let clean: Buffer;
+  try {
+    const source = await storage.getObjectEntityFile(row.sourcePath);
+    const [metadata] = await source.getMetadata();
+    if (Number(metadata.size) !== row.originalByteSize || Number(metadata.size) > 8_388_608 ||
+      metadata.contentType !== row.originalContentType) throw new Error("Upload metadata does not match");
+    const [bytes] = await source.download();
+    const decoder = sharp(bytes, { limitInputPixels: 36_000_000, failOn: "error" });
+    const header = await decoder.metadata();
+    const expectedContentType = header.format === "jpeg" ? "image/jpeg"
+      : header.format === "png" ? "image/png" : header.format === "webp" ? "image/webp" : "";
+    if (!expectedContentType || expectedContentType !== row.originalContentType ||
+      !header.width || !header.height || header.width * header.height > 36_000_000) throw new Error("Unsupported image");
+    clean = await decoder.rotate().resize({ width: 2200, height: 2200, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 }).toBuffer();
+    if (clean.length > 8_388_608) throw new Error("Processed image exceeds size limit");
+  } catch {
+    await db.update(supportAttachments).set({ status: "rejected" }).where(and(
+      eq(supportAttachments.id, row.id), eq(supportAttachments.status, "pending"),
+    ));
+    await storage.getObjectEntityFile(row.sourcePath).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
+    throw new PlatformError(400, "Use a valid JPEG, PNG or WebP image up to 8 MB.");
+  }
+  const destination = attachmentDestination(id, attachmentId);
+  try {
+    await destination.file.save(clean, {
+      resumable: false,
+      metadata: { contentType: "image/webp", cacheControl: "private,no-store" },
+      preconditionOpts: { ifGenerationMatch: 0 },
+    });
+  } catch {
+    throw new PlatformError(503, "We could not store the sanitized image. Please retry.");
+  }
+  const [ready] = await db.update(supportAttachments).set({
+    status: "ready", objectPath: destination.objectPath, byteSize: clean.length,
+  }).where(and(eq(supportAttachments.id, attachmentId), eq(supportAttachments.status, "pending"))).returning();
+  await storage.getObjectEntityFile(row.sourcePath).then(file => file.delete({ ignoreNotFound: true })).catch(() => undefined);
+  if (!ready) {
+    await destination.file.delete({ ignoreNotFound: true }).catch(() => undefined);
+    const [current] = await db.select().from(supportAttachments).where(eq(supportAttachments.id, attachmentId));
+    if (current?.status === "ready" || current?.status === "attached") {
+      res.json(CompleteSupportAttachmentUploadResponse.parse({
+        id: current.id, name: current.name, url: `/api/v1/support/cases/${id}/attachments/${current.id}/file`,
+      }));
+      return;
+    }
+    throw new PlatformError(409, "This attachment changed while being processed.");
+  }
+  await db.insert(auditEvents).values({
+    actorId: a.id, module: "tickets", recordId: id, action: "support-attachment-upload-completed",
+    reason: "Validated and sanitized a private support image.", after: { attachmentId, size: clean.length },
+  });
+  res.json(CompleteSupportAttachmentUploadResponse.parse({
+    id: ready.id, name: ready.name, url: `/api/v1/support/cases/${id}/attachments/${ready.id}/file`,
+  }));
+});
+router.get("/v1/support/cases/:id/attachments/:attachmentId/file", async (req, res): Promise<void> => {
+  const { id, attachmentId } = GetSupportAttachmentFileParams.parse(req.params), a = actor(req);
+  await findCase(a, id);
+  const [attachment] = await db.select().from(supportAttachments).where(and(
+    eq(supportAttachments.id, attachmentId), eq(supportAttachments.ticketId, id),
+    eq(supportAttachments.status, "attached"),
+  ));
+  if (!attachment || (!supportStaff(a) && attachment.audience !== "customer")) throw new PlatformError(404, "Support attachment not found.");
+  if (!attachment.objectPath) throw new PlatformError(404, "Support attachment not found.");
+  let file;
+  try { file = await storage.getObjectEntityFile(attachment.objectPath); }
+  catch (error) {
+    if (error instanceof ObjectNotFoundError) throw new PlatformError(404, "Support attachment not found.");
+    throw new PlatformError(503, "Private attachment storage is temporarily unavailable.");
+  }
+  res.setHeader("Content-Type", "image/webp");
+  res.setHeader("Content-Length", String(attachment.byteSize ?? 0));
+  res.setHeader("Content-Disposition", 'inline; filename="support-image.webp"');
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  file.createReadStream().on("error", () => res.destroy()).pipe(res);
+});
 router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> => {
   const { id } = GetSupportCaseParams.parse(req.params), a = actor(req), input = AddSupportMessageBody.parse(req.body);
   const existingCase = await findCase(a, id);
@@ -61,17 +222,31 @@ router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> =>
   if (staff) requireMfa(a);
   if (!staff && input.audience === "internal") throw new PlatformError(403, "Internal notes are reserved for support staff.");
   if (!input.body.trim()) throw new PlatformError(400, "Message cannot be blank.");
+  const attachmentIds = input.attachmentIds ?? [];
+  if (new Set(attachmentIds).size !== attachmentIds.length) throw new PlatformError(400, "Remove duplicate attachments before sending.");
   await db.transaction(async tx => {
     const [r] = await tx.select().from(workflowRecords).where(eq(workflowRecords.id, id)).for("update");
     if (!r) throw new PlatformError(404, "Support case not found.");
     const [existing] = await tx.select().from(supportMessages).where(and(eq(supportMessages.ticketId, id), eq(supportMessages.authorId, a.id), eq(supportMessages.requestId, input.requestId)));
     if (existing) {
       if (existing.body !== input.body || existing.audience !== input.audience) throw new PlatformError(409, "This request ID belongs to another message.");
+      const linked = await tx.select({ id: supportAttachments.id }).from(supportAttachments).where(eq(supportAttachments.messageId, existing.id));
+      if (linked.map(item => item.id).sort().join(",") !== [...attachmentIds].sort().join(",")) {
+        throw new PlatformError(409, "This request ID belongs to another message attachment set.");
+      }
       return;
     }
     if (r.status === "closed") throw new PlatformError(409, "Reopen the case before adding a message.");
+    const attachments = attachmentIds.length ? await tx.select().from(supportAttachments)
+      .where(and(inArray(supportAttachments.id, attachmentIds), eq(supportAttachments.ticketId, id))).for("update") : [];
+    if (attachments.length !== attachmentIds.length || attachments.some(item =>
+      item.authorId !== a.id || item.status !== "ready" || item.messageId !== null || item.audience !== input.audience || !item.objectPath,
+    )) throw new PlatformError(409, "Attach only your completed private images with the same message visibility.");
     const [m] = await tx.insert(supportMessages).values({ ticketId: id, authorId: a.id, authorName: staff ? "Pick My Tree support" : a.displayName,
       audience: input.audience, body: input.body, requestId: input.requestId }).returning();
+    if (attachmentIds.length) await tx.update(supportAttachments).set({
+      status: "attached", messageId: m!.id, attachedAt: new Date(),
+    }).where(inArray(supportAttachments.id, attachmentIds));
     await tx.insert(supportCases).values(caseTargets(r)).onConflictDoNothing();
     if (staff && input.audience === "customer") {
       await tx.update(supportCases).set({ firstResponseAt: new Date() }).where(and(eq(supportCases.ticketId, id), isNull(supportCases.firstResponseAt)));
@@ -82,7 +257,8 @@ router.post("/v1/support/cases/:id/messages", async (req, res): Promise<void> =>
     await tx.update(workflowRecords).set({ updatedAt: new Date() }).where(eq(workflowRecords.id, id));
     // Never copy message content into the general audit feed.
     await tx.insert(auditEvents).values({ actorId: a.id, module: "tickets", recordId: id, action: "support-message-added",
-      reason: input.audience === "internal" ? "Added an internal note" : "Added a case reply", after: { messageId: m!.id, audience: input.audience } });
+      reason: input.audience === "internal" ? "Added an internal note" : "Added a case reply",
+      after: { messageId: m!.id, audience: input.audience, attachmentCount: attachments.length } });
   });
   res.status(201).json(AddSupportMessageResponse.parse(await caseDTO(a, await findCase(a, id))));
 });

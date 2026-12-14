@@ -22,11 +22,13 @@ export const modules: ModuleDefinition[] = [
     f("authorityReviewed", "I verified the executed authority document", "boolean"),
   ]),
   definition("zones", "Farm zones", "Organize authorized farms into zones, rows and blocks.", farm, [
-    f("farmId", "Farm record ID"), f("description", "Zone, boundary and access notes", "textarea"),
+    f("farmId", "Farm"), f("zoneCode", "Permanent zone code", "text", true, undefined, "Unique within this farm. Keep the code stable when the zone name changes."),
+    f("description", "Boundary and access notes", "textarea"),
     f("row", "Row / block", "text", false),
   ]),
   definition("trees", "Tree inventory", "Permanent identities, physical inspections and productive-stage verification.", [...expert, "farm-worker", "harvest-operator"], [
-    f("farmId", "Farm record ID"), f("zone", "Farm zone"), f("treeCode", "Permanent Tree ID"),
+    f("farmId", "Farm"), f("zone", "Farm zone"), f("zoneCode", "Registered zone code", "text", false),
+    f("treeCode", "Permanent Tree ID"),
     f("species", "Species", "select", true, ["Mango", "Guava", "Coconut"]),
     f("variety", "Variety"), f("description", "Public tree description", "textarea"),
     f("age", "Age and evidence/source", "text", false), f("productiveAssessment", "Productive-stage assessment", "textarea"),

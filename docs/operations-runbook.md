@@ -33,6 +33,12 @@ The full remaining-work register is `docs/implementation-status.md`.
   only from the deployed public website. Assigned workers can scan or paste the
   public label URL from an in-progress task; the server checks the assigned tree
   and task version and audits matches and mismatches.
+- Farm managers can draft stable zone codes and boundary/access notes in
+  `/workspace/zones`; codes are unique within a farm, and an administrator must
+  approve a zone before it can be assigned to a newly listed tree. The tree form
+  offers only approved zones belonging to that farm; the server checks the same
+  relationship and stores the approved zone name. These notes are not surveyed
+  boundary geometry or proof of legal farm authority.
 - In `/manage/farms`, upload the executed authority agreement as a private PDF.
   Upload requires recent MFA, accepts PDFs up to 20 MB and 300 pages, and ties
   evidence to the exact farm revision. A different MFA-verified administrator
@@ -268,6 +274,14 @@ Every minute, the running API finds overdue unresolved cases and escalates them.
 Rows are locked and notifications are deduplicated. If the process is down,
 the database keeps state and elapsed targets are handled on a later interval.
 This is not an external notification queue; no SMS/email send is implied.
+
+Support messages accept one JPEG, PNG or WebP image up to 8 MB. The API checks
+the uploaded bytes, strips source metadata by re-encoding to WebP, and serves the
+private image only to the case participant and the message's audience. Pending
+or unattached uploads expire after 30 minutes. Attached images remain with the
+case; retention and deletion periods still require an approved privacy policy.
+Do not use support attachments for payment-card data, one-time codes or other
+credentials.
 
 ## Reports
 

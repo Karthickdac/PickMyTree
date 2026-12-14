@@ -309,6 +309,51 @@ export interface SupportMessageInput {
   body: string;
   audience: SupportMessageInputAudience;
   requestId: string;
+  /** @maxItems 1 */
+  attachmentIds?: string[];
+}
+
+export type SupportAttachmentUploadInputContentType = typeof SupportAttachmentUploadInputContentType[keyof typeof SupportAttachmentUploadInputContentType];
+
+
+export const SupportAttachmentUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type SupportAttachmentUploadInputAudience = typeof SupportAttachmentUploadInputAudience[keyof typeof SupportAttachmentUploadInputAudience];
+
+
+export const SupportAttachmentUploadInputAudience = {
+  customer: 'customer',
+  internal: 'internal',
+} as const;
+
+export interface SupportAttachmentUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  contentType: SupportAttachmentUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 8388608
+     */
+  size: number;
+  audience: SupportAttachmentUploadInputAudience;
+}
+
+export interface SupportAttachmentUploadResponse {
+  id: string;
+  uploadUrl: string;
+}
+
+export interface SupportAttachment {
+  id: string;
+  name: string;
+  url: string;
 }
 
 export type SupportMessageAudience = typeof SupportMessageAudience[keyof typeof SupportMessageAudience];
@@ -325,6 +370,7 @@ export interface SupportMessage {
   audience: SupportMessageAudience;
   body: string;
   createdAt: string;
+  attachments: SupportAttachment[];
 }
 
 export type PlatformRecordData = { [key: string]: unknown };
@@ -565,6 +611,11 @@ export interface TreeEditorInput {
   variety: string;
   /** @maxLength 120 */
   zone: string;
+  /**
+     * @maxLength 32
+     * @pattern ^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$
+     */
+  zoneCode?: string;
   /** @maxLength 100 */
   age: string;
   /**

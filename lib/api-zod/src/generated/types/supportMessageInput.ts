@@ -15,4 +15,6 @@ export interface SupportMessageInput {
   body: string;
   audience: SupportMessageInputAudience;
   requestId: string;
+  /** @maxItems 1 */
+  attachmentIds?: string[];
 }

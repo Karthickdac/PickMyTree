@@ -1,5 +1,5 @@
 import { and, eq, asc, inArray, sql } from "drizzle-orm";
-import { db, workflowRecords, supportCases, supportMessages, platformUsers, auditEvents, type WorkflowRecord, type SupportCase } from "@workspace/db";
+import { db, workflowRecords, supportCases, supportMessages, supportAttachments, platformUsers, auditEvents, type WorkflowRecord, type SupportCase } from "@workspace/db";
 import { type Actor, can, PlatformError } from "./access";
 import { notify } from "./notifications";
 
@@ -29,6 +29,10 @@ export async function caseDTO(a: Actor, r: WorkflowRecord, includeMessages = tru
   const messages = includeMessages ? await db.select().from(supportMessages).where(and(
     eq(supportMessages.ticketId, r.id), staff ? undefined : eq(supportMessages.audience, "customer"),
   )).orderBy(asc(supportMessages.createdAt), asc(supportMessages.id)) : [];
+  const attachments = messages.length ? await db.select().from(supportAttachments).where(and(
+    eq(supportAttachments.ticketId, r.id), eq(supportAttachments.status, "attached"),
+    inArray(supportAttachments.messageId, messages.map(m => m.id)),
+  )) : [];
   const [owner] = r.assigneeId ? await db.select({ name: platformUsers.displayName }).from(platformUsers).where(eq(platformUsers.id, r.assigneeId)) : [];
   const finished = ["resolved", "closed"].includes(r.status);
   // Internal fields and note counts are never sent to the customer.
@@ -37,7 +41,10 @@ export async function caseDTO(a: Actor, r: WorkflowRecord, includeMessages = tru
     record: { id: r.id, title: r.title, status: r.status, version: r.version, createdAt: r.createdAt.toISOString(), data,
       allowedTransitions: staff ? caseTransitions[r.status] ?? [] : finished ? ["reopened"] : [] },
     messages: messages.map(m => ({ id: m.id, authorName: m.authorName, audience: m.audience,
-      body: m.body, createdAt: m.createdAt.toISOString() })),
+      body: m.body, createdAt: m.createdAt.toISOString(),
+      attachments: attachments.filter(a => a.messageId === m.id && a.audience === m.audience).map(a => ({
+        id: a.id, name: a.name, url: `/api/v1/support/cases/${r.id}/attachments/${a.id}/file`,
+      })) })),
     staff, ownerId: staff ? r.assigneeId : null, ownerName: owner?.name ?? null,
     responseDueAt: meta.responseDueAt.toISOString(), resolutionDueAt: meta.resolutionDueAt.toISOString(),
     firstResponseAt: meta.firstResponseAt?.toISOString() ?? null, resolvedAt: meta.resolvedAt?.toISOString() ?? null,

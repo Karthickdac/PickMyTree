@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, pool, platformUsers, roleGrants, workflowRecords, catalogueImages, auditEvents } from "@workspace/db";
 import management from "../src/routes/farm-management";
+import workspaceRoutes from "../src/routes/platform-workspace";
 import imageRoutes from "../src/routes/catalogue-images";
 import publicRoutes from "../src/routes/platform-public";
 import { PlatformError } from "../src/lib/platform/errors";
@@ -20,7 +21,7 @@ const principals = [
   { key: "customer", id: randomUUID(), subject: `sms|verification-customer-${suffix}`, phone: "+919000000002", role: "", scope: "" },
   { key: "scoped", id: randomUUID(), subject: `sms|verification-scoped-${suffix}`, phone: "+919000000003", role: "farm-manager", scope: randomUUID() },
 ];
-const farmIds: string[] = [], treeIds: string[] = [], imageIds: string[] = [], objectPaths: string[] = [];
+const farmIds: string[] = [], treeIds: string[] = [], zoneIds: string[] = [], imageIds: string[] = [], objectPaths: string[] = [];
 let passed = 0;
 const pass = (label: string) => { passed++; console.log(`PASS ${label}`); };
 const app = express();
@@ -29,12 +30,12 @@ app.use((req, _res, next) => {
   const p = principals.find(p => p.key === req.get("x-verification-persona"));
   req.log = { warn() {}, error() {} } as never;
   if (p) {
-    req.oidc = { isAuthenticated: () => true, user: { sub: p.subject }, idTokenClaims: { iss: issuer, sub: p.subject } } as never;
+    req.oidc = { isAuthenticated: () => true, user: { sub: p.subject }, idTokenClaims: { iss: issuer, sub: p.subject, amr: ["mfa"], auth_time: Math.floor(Date.now() / 1000) } } as never;
     req.patSession = { mobileIdentity: { subject: p.subject, phone: p.phone } };
   }
   next();
 });
-app.use("/api", management, imageRoutes, publicRoutes);
+app.use("/api", management, imageRoutes, workspaceRoutes, publicRoutes);
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(err instanceof PlatformError ? err.status : err?.name === "ZodError" ? 400 : 500).json({
     error: err instanceof PlatformError ? err.message : err?.name === "ZodError" ? "Invalid fields" : "Verification request failed",
@@ -82,6 +83,25 @@ try {
   const [stored] = await db.select().from(workflowRecords).where(eq(workflowRecords.id, farm.id));
   assert.equal(stored?.data.authorityReviewed, false);
   assert.equal(stored?.title, farmInput.name);
+  const zoneDraft = await json("/v1/workspace/zones/records", "POST", {
+    title: `North block ${suffix.slice(0, 6)}`,
+    data: { farmId: farm.id, zoneCode: "north-1", description: "Synthetic verification boundary notes", row: "Row 1" },
+  }, 201);
+  zoneIds.push(zoneDraft.id);
+  assert.equal(zoneDraft.data.zoneCode, "NORTH-1");
+  assert.equal(zoneDraft.farmId, farm.id);
+  await json("/v1/workspace/zones/records", "POST", {
+    title: `Duplicate block ${suffix.slice(0, 6)}`,
+    data: { farmId: farm.id, zoneCode: "North-1", description: "Synthetic duplicate code test" },
+  }, 409);
+  const approvedZoneId = randomUUID();
+  const approvedZoneTitle = `Verified block ${suffix.slice(0, 6)}`;
+  zoneIds.push(approvedZoneId);
+  await db.insert(workflowRecords).values({
+    id: approvedZoneId, module: "zones", title: approvedZoneTitle, status: "approved", farmId: farm.id, createdBy: principals[0]!.id,
+    data: { farmId: farm.id, zoneCode: "TREE-NORTH", description: "Synthetic approved zone fixture" },
+  });
+  pass("farm zones use stable per-farm codes and duplicate codes are rejected");
   await json(`/v1/management/farms/${farm.id}/trees`, "GET", undefined, 404, "scoped");
   pass("farm creation persists, validates fields and enforces farm scopes");
 
@@ -116,16 +136,21 @@ try {
   pass("farm edits, photo attachment and public listings persist; stale edits are rejected");
 
   const treeInput = { name: "Verification tree", species: "Mango", variety: "Neelum", zone: "Test block", age: "6 years",
-    description: "Temporary verification tree", condition: "Not physically inspected", status: "listed", imageIds: [upload.id] };
-  const tree = await json(`/v1/management/farms/${farm.id}/trees`, "POST", treeInput, 201);
+    zoneCode: "MISSING-ZONE", description: "Temporary verification tree", condition: "Not physically inspected", status: "listed", imageIds: [upload.id] };
+  await json(`/v1/management/farms/${farm.id}/trees`, "POST", treeInput, 409);
+  assert.equal((await db.select().from(workflowRecords).where(eq(workflowRecords.id, approvedZoneId))).length, 1);
+  const listedTreeInput = { ...treeInput, zoneCode: "TREE-NORTH", zone: "Untrusted client zone name" };
+  const tree = await json(`/v1/management/farms/${farm.id}/trees`, "POST", listedTreeInput, 201);
   treeIds.push(tree.id);
-  const updatedTree = await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...treeInput, name: "Edited verification tree", version: tree.version });
+  assert.equal(tree.zone, approvedZoneTitle);
+  assert.equal(tree.zoneCode, "TREE-NORTH");
+  const updatedTree = await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...listedTreeInput, name: "Edited verification tree", version: tree.version });
   assert.equal(updatedTree.treeCode, tree.treeCode);
   const treePublic = await json(`/v1/public/trees/${tree.id}`);
   assert.equal(treePublic.tree.name, "Edited verification tree");
   assert.equal(treePublic.tree.adoptionEligible, false);
   assert.equal(treePublic.tree.image, completed.url);
-  await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...treeInput, version: tree.version }, 409);
+  await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...listedTreeInput, version: tree.version }, 409);
   pass("tree edits and photos persist, codes stay fixed and checkout is not fabricated");
 
   const malicious = Buffer.from("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
@@ -136,7 +161,7 @@ try {
   await json(`/v1/catalogue/images/${bad.id}`, "GET", undefined, 404, "");
   pass("disguised SVG/script uploads are rejected and never served");
 
-  await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...treeInput, status: "archived", version: updatedTree.version });
+   await json(`/v1/management/trees/${tree.id}`, "PATCH", { ...listedTreeInput, status: "archived", version: updatedTree.version });
   await json(`/v1/public/trees/${tree.id}`, "GET", undefined, 404);
   await json(`/v1/management/farms/${farm.id}`, "PATCH", { ...farmInput, status: "archived", version: listed.version });
   const afterArchive = await (await call("/v1/public/farms")).json() as any[];
@@ -148,7 +173,8 @@ try {
   for (const path of new Set(objectPaths)) {
     try { const file = await catalogueStorage.getObjectEntityFile(path); await file.delete({ ignoreNotFound: true }); } catch { /* Original pending objects may already have been deleted. */ }
   }
-  if (treeIds.length) await db.delete(workflowRecords).where(inArray(workflowRecords.id, treeIds));
+   if (treeIds.length) await db.delete(workflowRecords).where(inArray(workflowRecords.id, treeIds));
+   if (zoneIds.length) await db.delete(workflowRecords).where(inArray(workflowRecords.id, zoneIds));
   if (farmIds.length) await db.delete(workflowRecords).where(inArray(workflowRecords.id, farmIds));
   if (imageIds.length) await db.delete(catalogueImages).where(inArray(catalogueImages.id, imageIds));
   await db.delete(auditEvents).where(inArray(auditEvents.actorId, principals.map(p => p.id)));

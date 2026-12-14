@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'wouter';
 import { AlertTriangle, Archive, ArrowLeft, CheckCircle2, ClipboardList, ExternalLink, ImageOff, Loader2, Lock, MapPin, Pencil, Plus, RefreshCw, Sprout, Tractor, TreeDeciduous } from 'lucide-react';
 import {
   getGetMeQueryKey, getListManagedTreesQueryKey, useCreateManagedFarm, useCreateManagedTree, useGetMe, useListManagedFarms, useListManagedTrees,
-  useUpdateManagedFarm, useUpdateManagedTree,
+  useListRecords, useUpdateManagedFarm, useUpdateManagedTree,
   type CatalogueImage, type FarmEditorInputStatus, type ManagedFarm, type ManagedTree, type TreeEditorInputSpecies, type TreeEditorInputStatus,
 } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
@@ -309,10 +309,10 @@ function FarmDetail({ farm, reloadFarm }: { farm: ManagedFarm; reloadFarm: () =>
 
 /* ---------------- Trees ---------------- */
 
-type TreeDraft = { name: string; species: TreeEditorInputSpecies; variety: string; zone: string; age: string; description: string; condition: string; status: TreeEditorInputStatus; images: CatalogueImage[] };
-const emptyTree: TreeDraft = { name: '', species: 'Mango', variety: '', zone: '', age: '', description: '', condition: '', status: 'draft', images: [] };
-const treeToDraft = (t: ManagedTree): TreeDraft => ({ name: t.name, species: t.species, variety: t.variety, zone: t.zone ?? '', age: t.age ?? '', description: t.description, condition: t.condition ?? '', status: t.status, images: t.images ?? [] });
-const treePayload = (d: TreeDraft) => ({ name: d.name.trim(), species: d.species, variety: d.variety.trim(), zone: d.zone.trim(), age: d.age.trim(), description: d.description.trim(), condition: d.condition.trim(), status: d.status, imageIds: d.images.map((i) => i.id) });
+type TreeDraft = { name: string; species: TreeEditorInputSpecies; variety: string; zone: string; zoneCode: string; age: string; description: string; condition: string; status: TreeEditorInputStatus; images: CatalogueImage[] };
+const emptyTree: TreeDraft = { name: '', species: 'Mango', variety: '', zone: '', zoneCode: '', age: '', description: '', condition: '', status: 'draft', images: [] };
+const treeToDraft = (t: ManagedTree): TreeDraft => ({ name: t.name, species: t.species, variety: t.variety, zone: t.zone ?? '', zoneCode: t.zoneCode ?? '', age: t.age ?? '', description: t.description, condition: t.condition ?? '', status: t.status, images: t.images ?? [] });
+const treePayload = (d: TreeDraft) => ({ name: d.name.trim(), species: d.species, variety: d.variety.trim(), zone: d.zone.trim(), ...(d.zoneCode ? { zoneCode: d.zoneCode } : {}), age: d.age.trim(), description: d.description.trim(), condition: d.condition.trim(), status: d.status, imageIds: d.images.map((i) => i.id) });
 function validateTree(d: TreeDraft) {
   const e: Partial<Record<keyof TreeDraft, string>> = {};
   if (d.name.trim().length < 2) e.name = 'At least 2 characters.';
@@ -411,6 +411,8 @@ function TreeEditorSheet({ farmId, tree, onClose, onConflictReload }: { farmId: 
   const [version, setVersion] = useState(1);
   const create = useCreateManagedTree();
   const update = useUpdateManagedTree();
+  const zonesQuery = useListRecords('zones', { page: 1 }, { query: { enabled: !!farmId, retry: false } });
+  const approvedZones = (zonesQuery.data?.items ?? []).filter(zone => zone.farmId === farmId && zone.status === 'approved');
   const invalidate = useInvalidateCatalogue();
   const { toast } = useToast();
   const busy = create.isPending || update.isPending;
@@ -468,7 +470,20 @@ function TreeEditorSheet({ farmId, tree, onClose, onConflictReload }: { farmId: 
                 <SelectContent>{TREE_STATUSES.map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
-            <Field label="Zone or block" htmlFor="tree-zone"><Input id="tree-zone" value={draft.zone} maxLength={120} onChange={(e) => set('zone', e.target.value)} disabled={busy} className="bg-card" data-testid="input-tree-zone" /></Field>
+            <Field label="Registered farm zone" htmlFor="tree-zone-code" hint="A tree must be assigned to an independently approved zone before it can be listed.">
+              <Select value={draft.zoneCode || 'unmapped-zone'} onValueChange={(code) => {
+                const zone = approvedZones.find(item => String(item.data.zoneCode) === code);
+                setDraft(current => ({ ...current, zoneCode: code === 'unmapped-zone' ? '' : code, ...(zone ? { zone: zone.title } : {}) }));
+              }} disabled={busy || zonesQuery.isLoading}>
+                <SelectTrigger id="tree-zone-code" className="bg-card" data-testid="select-tree-zone-code"><SelectValue placeholder={zonesQuery.isLoading ? 'Loading approved zones…' : 'Choose an approved zone'} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unmapped-zone">Unmapped · draft only</SelectItem>
+                  {approvedZones.map(zone => <SelectItem key={zone.id} value={String(zone.data.zoneCode)}>{zone.title} · {String(zone.data.zoneCode)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {zonesQuery.isError && <p role="alert" className="mt-1 text-xs text-destructive">{errorMessage(zonesQuery.error)}</p>}
+            </Field>
+            <Field label="Zone or block note" htmlFor="tree-zone"><Input id="tree-zone" value={draft.zone} maxLength={120} onChange={(e) => set('zone', e.target.value)} disabled={busy || !!draft.zoneCode} className="bg-card" data-testid="input-tree-zone" /></Field>
             <Field label="Estimated age" htmlFor="tree-age"><Input id="tree-age" value={draft.age} maxLength={100} onChange={(e) => set('age', e.target.value)} disabled={busy} placeholder="e.g. About 12 years" className="bg-card" data-testid="input-tree-age" /></Field>
           </div>
           <Field label="Condition note" htmlFor="tree-condition" hint="What you observed. Not a guarantee of fruit."><Input id="tree-condition" value={draft.condition} maxLength={500} onChange={(e) => set('condition', e.target.value)} disabled={busy} className="bg-card" data-testid="input-tree-condition" /></Field>

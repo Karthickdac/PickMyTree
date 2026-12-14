@@ -1945,6 +1945,46 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SupportCaseDetail" }
+  /v1/support/cases/{id}/attachments/uploads:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: requestSupportAttachmentUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SupportAttachmentUploadInput" }
+      responses:
+        "201":
+          description: Short-lived private upload for an authorized case participant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAttachmentUploadResponse" }
+  /v1/support/cases/{id}/attachments/{attachmentId}/complete:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: attachmentId, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: completeSupportAttachmentUpload
+      responses:
+        "200":
+          description: Validated private WebP attachment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAttachment" }
+  /v1/support/cases/{id}/attachments/{attachmentId}/file:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: attachmentId, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getSupportAttachmentFile
+      responses:
+        "200":
+          description: Sanitized private image visible only to the message audience
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
   /v1/me/notifications:
     get:
       operationId: listNotifications
@@ -2406,15 +2446,38 @@ components:
         body: { type: string, minLength: 1, maxLength: 10000 }
         audience: { type: string, enum: [customer, internal] }
         requestId: { type: string, format: uuid }
+        attachmentIds: { type: array, maxItems: 1, uniqueItems: true, items: { type: string, format: uuid } }
+    SupportAttachmentUploadInput:
+      type: object
+      required: [name, contentType, size, audience]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        size: { type: integer, minimum: 1, maximum: 8388608 }
+        audience: { type: string, enum: [customer, internal] }
+    SupportAttachmentUploadResponse:
+      type: object
+      required: [id, uploadUrl]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+    SupportAttachment:
+      type: object
+      required: [id, name, url]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
     SupportMessage:
       type: object
-      required: [id, authorName, audience, body, createdAt]
+      required: [id, authorName, audience, body, createdAt, attachments]
       properties:
         id: { type: string }
         authorName: { type: string }
         audience: { type: string, enum: [customer, internal] }
         body: { type: string }
         createdAt: { type: string }
+        attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
     SupportCaseDetail:
       type: object
       required: [record, messages, staff, responseDueAt, resolutionDueAt, overdue, firstResponseAt, resolvedAt, ownerId, ownerName, rating, feedback]
@@ -2566,6 +2629,7 @@ components:
         species: { type: string, enum: [Mango, Guava, Coconut] }
         variety: { type: string, minLength: 2, maxLength: 120 }
         zone: { type: string, maxLength: 120 }
+        zoneCode: { type: string, maxLength: 32, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$" }
         age: { type: string, maxLength: 100 }
         description: { type: string, minLength: 5, maxLength: 5000 }
         condition: { type: string, maxLength: 500 }

@@ -5,6 +5,7 @@
  * PICK A TREE versioned platform API. Commercial activation requires approved real inventory and connected providers.
  * OpenAPI spec version: 1.0.0
  */
+import type { SupportAttachment } from './supportAttachment';
 import type { SupportMessageAudience } from './supportMessageAudience';
 
 export interface SupportMessage {
@@ -13,4 +14,5 @@ export interface SupportMessage {
   audience: SupportMessageAudience;
   body: string;
   createdAt: string;
+  attachments: SupportAttachment[];
 }
