@@ -63,7 +63,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
 
 export function TierGrid({ children, count }: { children: ReactNode; count: number }) {
   return <div className={cn('-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:grid md:overflow-visible md:px-0',
-    count >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : count === 2 ? 'md:grid-cols-2' : 'md:max-w-md md:grid-cols-1')}>{children}</div>;
+    count >= 3 ? 'md:grid-cols-2 lg:grid-cols-3' : count === 2 ? 'md:grid-cols-2' : 'md:max-w-md md:grid-cols-1')}>{children}</div>;
 }
 export function TierSlot({ children }: { children: ReactNode }) {
   return <div className="w-[84%] shrink-0 snap-start sm:w-[60%] md:w-auto">{children}</div>;

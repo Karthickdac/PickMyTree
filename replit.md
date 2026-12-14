@@ -65,6 +65,9 @@ the non-live nature of a payment.
 
 - Keep Auth0's actual regional issuer intact; an unqualified tenant can reach
   an unknown host. Do not print credentials or verified personal phone numbers.
+- Set `AUTH0_BASE_URL` separately in production to the exact published HTTPS
+  origin. Allow `<origin>/api/auth/callback` and the logout URL in Auth0; matching
+  client ID and secret values alone do not enable production OTP login.
 - Order approval events by monotonic review sequence, not transaction-start
   timestamps. Reservations and approvals share transactional serialization.
 - App Storage SDK major upgrades require a real sidecar PUT check, not only

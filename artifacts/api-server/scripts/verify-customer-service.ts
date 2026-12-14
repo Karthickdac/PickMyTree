@@ -532,7 +532,7 @@ try {
   console.log("PASS supplier directory draft, submission and approval are staff-only and do not claim external verification");
   await db.update(adoptionOrders).set({ state: "reserved" }).where(eq(adoptionOrders.id, orderId));
   await request(`/v1/me/adoptions/${orderId}/passport`, "GET", undefined, 409);
-   console.log("Fifteen customer-service, supplier, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
+  console.log("Seventeen customer-service, supplier, care-commerce, evidence and reporting verification groups passed. No live messages, payments or public data changes occurred.");
 } finally {
   const storage = new ObjectStorageService();
   const supportFiles = await db.select({
