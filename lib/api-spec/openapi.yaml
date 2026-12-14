@@ -3359,13 +3359,17 @@ components:
         schemes: { type: array, items: { $ref: "#/components/schemas/Scheme" } }
     Article:
       type: object
-      required: [id, title, category, excerpt, body]
+      required: [id, title, titleTa, category, categoryTa, excerpt, excerptTa, body, bodyTa]
       properties:
         id: { type: string }
         title: { type: string }
+        titleTa: { type: string }
         category: { type: string }
+        categoryTa: { type: string }
         excerpt: { type: string }
+        excerptTa: { type: string }
         body: { type: string }
+        bodyTa: { type: string }
         image: { type: string }
         readingMinutes: { type: integer }
     PublicFaq:

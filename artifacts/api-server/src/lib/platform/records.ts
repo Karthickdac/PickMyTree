@@ -51,6 +51,11 @@ export function allowedTransitions(a: Actor, m: ModuleDefinition, r: WorkflowRec
   if (m.key === "tasks" && r.assigneeId === a.id && !can(a, m.reviewRoles ?? [], r.farmId)) {
     return next.filter(s => ["accepted", "in-progress", "blocked", "delayed-by-weather"].includes(s));
   }
+  if (m.key === "articles" && !["titleTa", "categoryTa", "excerptTa", "bodyTa"].every(key =>
+    typeof r.data[key] === "string" && String(r.data[key]).trim().length > 0,
+  )) {
+    return next.filter(status => status !== "published");
+  }
   if (!staff) return [];
   return next.filter(s => {
     if (m.key === "tasks" && ["evidence-submitted", "reviewed", "completed"].includes(s)) return false;

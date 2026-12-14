@@ -124,7 +124,9 @@ export const modules: ModuleDefinition[] = [
   ], { open: ["in-progress", "escalated"], "in-progress": ["resolved", "escalated"], escalated: ["in-progress", "resolved"], resolved: ["reopened", "closed"], reopened: ["in-progress"], closed: [] }, [...admin, "support", "customer"], [...admin, "support"]),
   definition("articles", "Learning & content", "Publish reviewed educational articles without unsupported claims.", [...admin, "content-manager"], [
     f("category", "Category", "select", true, ["Seasons", "Soil", "Water", "Cultivation", "Responsible farming"]),
-    f("excerpt", "Short introduction", "textarea"), f("body", "Article content", "textarea"),
+    f("titleTa", "Title in Tamil"), f("categoryTa", "Category in Tamil"),
+    f("excerpt", "Short introduction in English", "textarea"), f("excerptTa", "Short introduction in Tamil", "textarea"),
+    f("body", "Article content in English", "textarea"), f("bodyTa", "Article content in Tamil", "textarea"),
     f("readingMinutes", "Reading time in minutes", "number"),
   ], { draft: ["published", "archived"], published: ["archived"], archived: [] }),
   definition("faqs", "Frequently asked questions", "Publish English and Tamil answers reviewed for accuracy.", [...admin, "content-manager"], [

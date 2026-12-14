@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
-import { db, pool, workflowRecords } from "@workspace/db";
+import { db, pool, workflowRecords, type WorkflowRecord } from "@workspace/db";
+import type { Actor } from "../src/lib/platform/access";
+import { allowedTransitions } from "../src/lib/platform/records";
+import { moduleByKey } from "../src/lib/platform/modules";
 import publicRoutes from "../src/routes/platform-public";
 
 const schema = `verification_${randomUUID().replaceAll("-", "")}`;
@@ -48,6 +51,36 @@ try {
     { module: "home-banners", title: "Incomplete", status: "published", createdAt: new Date("2026-01-04T00:00:00Z"), updatedAt: new Date("2026-01-04T00:00:00Z"), data: { ...bannerBase, descriptionTa: "" } },
     { module: "home-banners", title: "Draft", status: "draft", createdAt: new Date("2026-01-05T00:00:00Z"), updatedAt: new Date("2026-01-05T00:00:00Z"), data: { ...bannerBase, line1En: "Unpublished headline." } },
   ]);
+  await db.insert(workflowRecords).values([
+    {
+      module: "articles", title: "Caring for a tree", status: "published",
+      data: {
+        category: "Cultivation", titleTa: "மரத்தைப் பராமரித்தல்", categoryTa: "சாகுபடி",
+        excerpt: "Seasonal care for a healthy tree.", excerptTa: "ஆரோக்கியமான மரத்திற்கான பருவகாலப் பராமரிப்பு.",
+        body: "Observe the soil before watering.", bodyTa: "நீர் பாய்ச்சுவதற்கு முன் மண்ணை கவனியுங்கள்.",
+        readingMinutes: 3,
+      },
+    },
+    {
+      module: "articles", title: "Untranslated article", status: "published",
+      data: { category: "Cultivation", excerpt: "English only", body: "English only", readingMinutes: 2 },
+    },
+  ]);
+
+  const articleModule = moduleByKey("articles")!;
+  const reviewer: Actor = {
+    id: "reviewer", authId: "reviewer", displayName: "Reviewer", profile: {},
+    grants: [{ role: "administrator", scope: "*" }], recentMfa: true,
+  };
+  const draft = {
+    status: "draft", createdBy: "author", farmId: null, assigneeId: null,
+    data: { titleTa: "", categoryTa: "", excerptTa: "", bodyTa: "" },
+  } as WorkflowRecord;
+  assert.deepEqual(allowedTransitions(reviewer, articleModule, draft), ["archived"]);
+  assert.deepEqual(allowedTransitions(reviewer, articleModule, {
+    ...draft, data: { titleTa: "மரத்தைப் பராமரித்தல்", categoryTa: "சாகுபடி", excerptTa: "தமிழ் அறிமுகம்", bodyTa: "தமிழ் கட்டுரை." },
+  }), ["published", "archived"]);
+  console.log("PASS article publication is blocked until every Tamil field is present");
 
   const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/public/faqs`);
   assert.equal(response.status, 200);
@@ -59,6 +92,13 @@ try {
   assert.equal(JSON.stringify(items).includes("Unpublished?"), false);
   assert.equal(JSON.stringify(items).includes("Missing translation?"), false);
   console.log("PASS public FAQ route returns only complete published English/Tamil answers in stable order");
+  const articlesResponse = await fetch(`http://127.0.0.1:${address.port}/api/v1/public/articles`);
+  assert.equal(articlesResponse.status, 200);
+  const articles = await articlesResponse.json() as Array<Record<string, unknown>>;
+  assert.equal(articles.length, 1);
+  assert.equal(articles[0]?.titleTa, "மரத்தைப் பராமரித்தல்");
+  assert.equal(articles[0]?.bodyTa, "நீர் பாய்ச்சுவதற்கு முன் மண்ணை கவனியுங்கள்.");
+  console.log("PASS public articles include reviewed Tamil translations and omit incomplete content");
   const bannerResponse = await fetch(`http://127.0.0.1:${address.port}/api/v1/public/home-banner`);
   assert.equal(bannerResponse.status, 200);
   const banner = await bannerResponse.json() as Record<string, unknown>;

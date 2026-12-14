@@ -6,6 +6,7 @@ import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
 import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BASELINE_HOME_BANNER } from '@/lib/public-content';
 import campaignFamily from '@assets/WhatsApp_Image_2026-12-10_at_7.06.32_PM_1797058901375.jpeg';
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
@@ -19,21 +20,12 @@ function Hero() {
   const treeCount = trees.data?.length ?? 0;
   const farmCount = farms.data?.length ?? 0;
   const banner = bannerQuery.data;
-  const words = banner
-    ? locale === 'ta'
-      ? [banner.line1Ta, banner.line2Ta, banner.line3Ta]
-      : [banner.line1En, banner.line2En, banner.line3En]
-    : locale === 'ta'
-      ? ['உங்கள் மரம்.', 'அதன் மகசூல்.', 'இயற்கை நெருக்கம்.']
-      : ['Your Tree.', 'Your Harvest.', 'Your Nature.'];
-  const eyebrow = banner
-    ? locale === 'ta' ? banner.eyebrowTa : banner.eyebrowEn
-    : locale === 'ta' ? 'உங்கள் குடும்பத்திற்கான ஒரு மரம் · மதுரை–திண்டுக்கல், தமிழ்நாடு' : 'One tree for your family · Madurai – Dindigul, Tamil Nadu';
-  const description = banner
-    ? locale === 'ta' ? banner.descriptionTa : banner.descriptionEn
-    : locale === 'ta'
-      ? 'தமிழ்நாட்டில் வேரூன்றிய மா, கொய்யா அல்லது தென்னை மரத்தைத் தேர்ந்தெடுக்கவும். அதன் பண்ணையை அறிந்து, பருவ வளர்ச்சியைப் பின்தொடர்ந்து, அறுவடையை எப்படிப் பெறுவது என்பதைத் தேர்வு செய்யுங்கள்.'
-      : 'Pick a mango, guava or coconut tree rooted in Tamil Nadu. Know its farm, follow its season, and choose how to enjoy its harvest.';
+  const content = banner ?? BASELINE_HOME_BANNER.data;
+  const words = locale === 'ta'
+    ? [content.line1Ta, content.line2Ta, content.line3Ta]
+    : [content.line1En, content.line2En, content.line3En];
+  const eyebrow = locale === 'ta' ? content.eyebrowTa : content.eyebrowEn;
+  const description = locale === 'ta' ? content.descriptionTa : content.descriptionEn;
   const heroColumns = locale === 'ta' ? 'xl:grid-cols-[1fr_1.05fr]' : 'xl:grid-cols-[0.92fr_1.08fr]';
 
   return (

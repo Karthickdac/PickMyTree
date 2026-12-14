@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'wouter';
 import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, FileClock, LayoutGrid, Lock, Pencil, Plus, Search, Tractor } from 'lucide-react';
-import { getListRecordsQueryKey, useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type Module, type PlatformRecord, type RecordPage } from '@workspace/api-client-react';
+import { getListRecordsQueryKey, useCreateRecord, useGetWorkspaceSummary, useListRecords, useListWorkspaceModules, type Module, type PlatformRecord, type RecordPage } from '@workspace/api-client-react';
 import { AppHeading, AppShell, type NavItem } from '@/components/app-shell';
 import { EmptyState, ErrorState, StatusPill } from '@/components/site/bits';
 import { RecordFields, RecordFormDialog, RecordRow, TransitionDialog } from '@/components/records';
@@ -19,6 +20,7 @@ import { HarvestLedgerPage } from '@/components/harvest/harvest-ledger';
 import { InventoryLedgerPage } from '@/components/inventory/inventory-ledger';
 import { TaskEvidencePanel } from '@/components/field-tasks/task-evidence';
 import { hasFieldTaskListCache, loadFieldTaskList, rememberedFieldTaskUser, rememberFieldTaskUser, saveFieldTaskList } from '@/lib/field-task-list-cache';
+import { baselineContentForModule } from '@/lib/public-content';
 
 function useOnlineStatus() {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
@@ -86,6 +88,11 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
   const [editing, setEditing] = useState<PlatformRecord | null>(null);
   const [transition, setTransition] = useState<string | null>(null);
   const [offlineData, setOfflineData] = useState<RecordPage | null>(null);
+  const [importingBaseline, setImportingBaseline] = useState(false);
+  const [baselineMessage, setBaselineMessage] = useState<string | null>(null);
+  const [baselineError, setBaselineError] = useState<string | null>(null);
+  const createRecord = useCreateRecord();
+  const queryClient = useQueryClient();
   useEffect(() => { const t = setTimeout(() => { setSearch(text.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [text]);
   const params = { page, ...(search ? { search } : {}), ...(status !== 'all' ? { status } : {}) };
   const listQueryKey = [...getListRecordsQueryKey(mod.key, params), userId ?? 'signed-out'];
@@ -107,14 +114,48 @@ function ModuleView({ mod, userId, canGenerateTreeQr }: { mod: Module; userId?: 
     if (selected && displayData) { const fresh = displayData.items.find((r) => r.id === selected.id); if (fresh && fresh.version !== selected.version) setSelected(fresh); }
   }, [displayData, selected]);
   const pages = displayData ? Math.max(1, Math.ceil(displayData.total / displayData.pageSize)) : 1;
+  const baselineRecords = baselineContentForModule(mod.key);
+  const existingTitles = new Set(displayData?.items.map((record) => record.title) ?? []);
+  const missingBaseline = baselineRecords.filter((record) => !existingTitles.has(record.title));
+  const canImportBaseline = mod.canCreate && baselineRecords.length > 0 && !!displayData && page === 1 && !search && status === 'all';
+
+  const importBaseline = async () => {
+    if (!online || importingBaseline || !missingBaseline.length) return;
+    setImportingBaseline(true);
+    setBaselineMessage(null);
+    setBaselineError(null);
+    let created = 0;
+    try {
+      for (const record of missingBaseline) {
+        await createRecord.mutateAsync({ module: mod.key, data: record });
+        created += 1;
+      }
+      setBaselineMessage(`Created ${created} unpublished draft${created === 1 ? '' : 's'}. Review each entry before publishing.`);
+    } catch (cause) {
+      setBaselineError(`Created ${created} draft${created === 1 ? '' : 's'} before the import stopped. Retry to add the remaining copy. ${errorMessage(cause)}`);
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: getListRecordsQueryKey(mod.key).slice(0, 1) });
+      setImportingBaseline(false);
+    }
+  };
 
   return (
     <>
       <Link href="/workspace" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-emerald" data-testid="link-workspace-back"><ArrowLeft className="h-4 w-4" />Overview</Link>
       <AppHeading eyebrow="Module" title={mod.title}>
-        {mod.canCreate && <button type="button" onClick={() => setCreating(true)} disabled={mod.key === 'tasks' && !online} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-new-record"><Plus className="h-4 w-4" />New draft</button>}
+        <div className="flex flex-wrap gap-2">
+          {canImportBaseline && missingBaseline.length > 0 && <button type="button" onClick={() => void importBaseline()} disabled={!online || importingBaseline} className="inline-flex items-center gap-2 rounded-full border border-emerald px-4 py-2.5 text-sm font-semibold text-emerald disabled:opacity-50" data-testid="button-import-baseline">
+            {importingBaseline ? 'Loading drafts…' : `Load ${mod.key === 'faqs' ? 'FAQ copy' : 'homepage copy'} as drafts`}
+          </button>}
+          {mod.canCreate && <button type="button" onClick={() => setCreating(true)} disabled={mod.key === 'tasks' && !online} className="inline-flex items-center gap-2 rounded-full bg-harvest px-5 py-2.5 text-sm font-semibold text-ivory disabled:opacity-50" data-testid="button-new-record"><Plus className="h-4 w-4" />New draft</button>}
+        </div>
       </AppHeading>
       <p className="-mt-6 mb-8 max-w-2xl text-muted-foreground">{mod.description}</p>
+      {canImportBaseline && <div className="mb-5 space-y-2">
+        <p className="text-sm text-muted-foreground">Starting copy is added as unpublished English and Tamil drafts. Review it before publishing to the public site.</p>
+        {baselineMessage && <p role="status" className="text-sm text-emerald">{baselineMessage}</p>}
+        {baselineError && <p role="alert" className="text-sm text-destructive">{baselineError}</p>}
+      </div>}
       {mod.key === 'tasks' && displayData && (!online || isError) && canShowCachedTasks && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-harvest/25 bg-harvest/5 px-4 py-3 text-sm text-muted-foreground" role="status" data-testid="banner-cached-task-list">
         <span>{online ? 'The latest refresh failed. Showing tasks loaded earlier.' : 'Offline: showing the task list saved on this device. Server refresh is required before any change is submitted.'}</span>
         <button type="button" onClick={() => void refetch()} disabled={!online} className="rounded-full border border-emerald px-3 py-1.5 text-xs font-semibold text-emerald disabled:opacity-50" data-testid="button-refresh-cached-tasks">Refresh tasks</button>

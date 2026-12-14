@@ -3362,9 +3362,13 @@ export const ListPublicFarmsResponse = zod.array(ListPublicFarmsResponseItem)
 export const ListArticlesResponseItem = zod.object({
   "id": zod.string(),
   "title": zod.string(),
+  "titleTa": zod.string(),
   "category": zod.string(),
+  "categoryTa": zod.string(),
   "excerpt": zod.string(),
+  "excerptTa": zod.string(),
   "body": zod.string(),
+  "bodyTa": zod.string(),
   "image": zod.string().optional(),
   "readingMinutes": zod.number().int().optional()
 })

@@ -67,8 +67,17 @@ router.get("/v1/public/trees/:id", async (req, res): Promise<void> => {
 });
 router.get("/v1/public/articles", async (_req, res): Promise<void> => {
   const articles = await db.select().from(workflowRecords).where(and(eq(workflowRecords.module, "articles"), eq(workflowRecords.status, "published")));
-  res.json(ListArticlesResponse.parse(articles.map(a => ({ id: a.id, title: a.title, category: a.data.category,
-    excerpt: a.data.excerpt, body: a.data.body, readingMinutes: a.data.readingMinutes }))));
+  const text = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+  const complete = articles.filter(article =>
+    text(article.title) && ["category", "titleTa", "categoryTa", "excerpt", "excerptTa", "body", "bodyTa"]
+      .every(key => text(article.data[key])),
+  );
+  res.json(ListArticlesResponse.parse(complete.map(a => ({
+    id: a.id, title: a.title, titleTa: String(a.data.titleTa),
+    category: String(a.data.category), categoryTa: String(a.data.categoryTa),
+    excerpt: String(a.data.excerpt), excerptTa: String(a.data.excerptTa),
+    body: String(a.data.body), bodyTa: String(a.data.bodyTa), readingMinutes: a.data.readingMinutes,
+  }))));
 });
 router.get("/v1/public/faqs", async (_req, res): Promise<void> => {
   const records = await db.select().from(workflowRecords).where(and(

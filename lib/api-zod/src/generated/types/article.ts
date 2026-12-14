@@ -9,9 +9,13 @@
 export interface Article {
   id: string;
   title: string;
+  titleTa: string;
   category: string;
+  categoryTa: string;
   excerpt: string;
+  excerptTa: string;
   body: string;
+  bodyTa: string;
   image?: string;
   readingMinutes?: number;
 }
