@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
-import { markAgentAssistedOrder } from '@/lib/analytics';
+import { markAgentAssistedOrder, trackEvent } from '@/lib/analytics';
 import { invalidateCatalogue } from '@/lib/manage';
 import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
@@ -119,6 +119,12 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
       const request = await prepareAdoptionRequest(fingerprint);
       reserve.mutate({ data: { ...payload, idempotencyKey: request.idempotencyKey } }, {
         onSuccess: (order) => {
+          trackEvent('adoption_checkout_started', {
+            tree_species: tree.species.trim().toLocaleLowerCase(),
+            allocation_type: plan?.allocationType ?? 'unspecified',
+            fulfilment: method,
+            payment_mode: testMode ? 'test' : 'live',
+          });
           if (salesBookingToken && !testMode && order.paymentMode === 'live') markAgentAssistedOrder(order.id);
           clearAdoptionRequest(request.storageKey);
           clearDraft(tree.id);
@@ -173,7 +179,12 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
               <h2 className="text-2xl text-emerald">Which plan suits your family?</h2>
               <p className="mt-1 text-sm text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
               <div className="mt-5"><TierGrid count={Math.min(forTree.length, 2)}>
-                {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => setSelected(p.key)}
+                {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => {
+                  if (selected !== p.key) trackEvent('adoption_plan_selected', {
+                    tree_species: p.species.trim().toLocaleLowerCase(), allocation_type: p.allocationType ?? 'unspecified',
+                  });
+                  setSelected(p.key);
+                }}
                   badge={open && !p.offer ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">Enquiry only</span> : undefined} /></TierSlot>)}
               </TierGrid></div>
             </div>}

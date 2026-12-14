@@ -12,7 +12,7 @@ import {
 import { EmptyState, ErrorState, Section } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage, errorStatus, formatDate, formatPaise, useSeo } from '@/lib/brand';
-import { trackAgentAssistedAdoption } from '@/lib/analytics';
+import { trackAgentAssistedAdoption, trackEventOncePerSession } from '@/lib/analytics';
 import { invalidateCatalogue } from '@/lib/manage';
 import { consumeAdoptionPayment } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
@@ -180,6 +180,14 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       trackAgentAssistedAdoption(order.id);
     }
   }, [order.id, order.paymentMode, order.status, testOnly]);
+  useEffect(() => {
+    if (order.status !== 'active') return;
+    trackEventOncePerSession(
+      `adoption:${testOnly ? 'test' : 'live'}:${order.id}`,
+      testOnly ? 'adoption_test_payment_verified' : 'adoption_activated',
+      { payment_mode: testOnly ? 'test' : 'live', fulfilment: order.fulfilment },
+    );
+  }, [order.id, order.fulfilment, order.status, testOnly]);
 
   const settle = useMemo(() => (o: AdoptionOrder) => {
     qc.setQueryData(testOnly ? getGetRazorpayTestOrderQueryKey(o.id) : getGetAdoptionOrderQueryKey(o.id), o);

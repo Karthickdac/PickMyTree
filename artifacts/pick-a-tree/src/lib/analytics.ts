@@ -20,6 +20,17 @@ export function trackEvent(name: string, data?: AnalyticsData): boolean {
   }
 }
 
+export function trackEventOncePerSession(key: string, name: string, data?: AnalyticsData): void {
+  if (typeof window === "undefined") return;
+  try {
+    const storageKey = `analytics:event:${key}`;
+    if (window.sessionStorage.getItem(storageKey)) return;
+    if (trackEvent(name, data)) window.sessionStorage.setItem(storageKey, "sent");
+  } catch {
+    // Analytics and browser storage failures must not affect the customer flow.
+  }
+}
+
 const agentOrderKey = (orderId: string) => `analytics:agent-order:${orderId}`;
 const reversalEntryKey = (entryId: string) => `analytics:commission-reversal:${entryId}`;
 

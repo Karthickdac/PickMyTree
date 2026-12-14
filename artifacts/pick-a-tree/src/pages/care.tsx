@@ -14,6 +14,7 @@ import { formatDate, formatPaise, errorMessage, useSeo } from '@/lib/brand';
 import { loadRazorpay } from '@/pages/checkout';
 import { useToast } from '@/hooks/use-toast';
 import { PublicLanguageArea, useSiteLanguage } from '@/components/site/language';
+import { trackEvent, trackEventOncePerSession } from '@/lib/analytics';
 
 type RzResult = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
 const NAV: NavItem[] = [
@@ -67,6 +68,7 @@ function CareCard({ offer, onChanged, paymentsAvailable }: { offer: CareOffer; o
           recommendationVersion: offer.version, explicitConsent: true,
         },
       });
+      trackEvent('care_checkout_started', { payment_mode: session.order.mode });
       if (session.order.mode === 'test' && !session.keyId.startsWith('rzp_test_')) {
         throw new Error('Live payment keys cannot be used for this test checkout.');
       }
@@ -86,6 +88,13 @@ function CareCard({ offer, onChanged, paymentsAvailable }: { offer: CareOffer; o
           } }, {
             onSuccess: (order) => {
               setNotice(order.state === 'payment-review' ? 'Payment needs a support review. Do not pay again.' : 'Payment verified. The farm team will schedule the care application.');
+              if (order.state !== 'payment-review') {
+                trackEventOncePerSession(
+                  `care:${order.mode}:${order.id}`,
+                  'care_payment_verified',
+                  { payment_mode: order.mode, outcome: order.mode === 'test' ? 'test_verified' : 'verified' },
+                );
+              }
               onChanged();
             },
             onError: () => setNotice('We could not confirm the payment. Check your care order status before trying again.'),

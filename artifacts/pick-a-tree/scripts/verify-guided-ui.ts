@@ -216,6 +216,23 @@ async function setValue(host: HTMLElement, selector: string, value: string) {
 async function settle() { await act(async () => { await new Promise(resolve => setTimeout(resolve, 240)); }); }
 
 try {
+  const analytics = await vite.ssrLoadModule('/src/lib/analytics.ts');
+  const trackedEvents: Array<{ name: string; data?: Record<string, string | number | boolean> }> = [];
+  Object.defineProperty(win, 'umami', { configurable: true, value: {
+    track: (name: string, data?: Record<string, string | number | boolean>) => trackedEvents.push({ name, data }),
+  } });
+  win.sessionStorage.clear();
+  assert.equal(analytics.trackEvent('checkout_test', { payment_mode: 'live' }), true);
+  analytics.trackEventOncePerSession('fixture:order', 'order_activated', { payment_mode: 'live' });
+  analytics.trackEventOncePerSession('fixture:order', 'order_activated', { payment_mode: 'live' });
+  assert.deepEqual(trackedEvents.map(event => event.name), ['checkout_test', 'order_activated']);
+  Object.defineProperty(win, 'umami', { configurable: true, value: {
+    track: () => { throw new Error('analytics unavailable'); },
+  } });
+  assert.equal(analytics.trackEvent('checkout_test_failure'), false);
+  Object.defineProperty(win, 'umami', { configurable: true, value: undefined });
+  console.log('PASS checkout analytics is optional, deduplicated per session and isolated from tracking failures');
+
   const { GuidedCheckout } = await vite.ssrLoadModule('/src/components/adoption/guided-checkout.tsx');
   const { TreeDetailPage } = await vite.ssrLoadModule('/src/components/adoption/tree-plans-page.tsx');
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
@@ -298,6 +315,7 @@ try {
   await act(() => authorityRoot.unmount()); authorityClient.clear(); authorityHost.remove();
   console.log('PASS private farm authority PDF upload guidance and independent-review controls');
   const { default: PrivatePassportPage } = await vite.ssrLoadModule('/src/pages/private-passport.tsx');
+  const { SiteLanguageProvider } = await vite.ssrLoadModule('/src/components/site/language.tsx');
   const passportId = '00000000-0000-4000-8000-000000000501';
   const passportClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   passportClient.setQueryData(api.getGetMeQueryKey(), { id: '00000000-0000-4000-8000-000000000502', displayName: 'Passport owner', profile: { language: 'en' } });
@@ -318,7 +336,7 @@ try {
   const passportHost = document.createElement('div'); document.body.append(passportHost);
   const passportRoot = createRoot(passportHost);
   await act(async () => { passportRoot.render(h(QueryClientProvider, { client: passportClient },
-    h(Router, { hook: passportLocation.hook }, h(Route, { path: '/portal/trees/:id' }, h(PrivatePassportPage, {}))))); });
+    h(SiteLanguageProvider, {}, h(Router, { hook: passportLocation.hook }, h(Route, { path: '/portal/trees/:id' }, h(PrivatePassportPage, {})))))); });
   await settle();
   assert.ok(passportHost.textContent?.includes('Verified harvest allocations'));
   assert.ok(passportHost.textContent?.includes('5,000 g'));
@@ -440,7 +458,7 @@ try {
   const workspaceHost = document.createElement('div'); document.body.append(workspaceHost);
   const workspaceRoot = createRoot(workspaceHost);
   await act(async () => { workspaceRoot.render(h(QueryClientProvider, { client: workspaceClient },
-    h(Router, { hook: workspaceLocation.hook }, h(Route, { path: '/workspace/:module' }, h(WorkspacePage, {}))))); });
+    h(SiteLanguageProvider, {}, h(Router, { hook: workspaceLocation.hook }, h(Route, { path: '/workspace/:module' }, h(WorkspacePage, {})))))); });
   await settle(); await settle();
   assert.ok(workspaceHost.querySelector('[data-testid="banner-cached-task-list"]'));
   assert.ok(workspaceHost.textContent?.includes('Saved irrigation task'));

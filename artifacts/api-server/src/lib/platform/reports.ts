@@ -1,7 +1,8 @@
 import { and, eq, count, sql, gte, lt, inArray, isNotNull, type SQL } from "drizzle-orm";
 import {
   db, workflowRecords, adoptionOrders, supportCases, harvestLots, harvestLotRevisions,
-  harvestAllocations, giftHarvestAllocations, harvestAllocationRuns, inventoryBatches, inventoryMovements, adoptionRefundRequests,
+  harvestAllocations, giftHarvestAllocations, harvestAllocationRuns, harvestFulfilments, harvestFulfilmentEvents,
+  inventoryBatches, inventoryMovements, adoptionRefundRequests,
   giftOrders, giftCertificates,
 } from "@workspace/db";
 import { type Actor, can, PlatformError, visibleScope } from "./access";
@@ -111,6 +112,42 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
           definition: "Actual allocation records for live adoption orders and individual gift certificates on verified current harvest revisions in the selected dates." },
         { key: "harvest-allocated-grams", group: "Harvest", label: "Allocated yield", value: safeNumber(grams), unit: "grams",
           definition: "Measured grams assigned to customer entitlements under saved live scheme terms. This is not packed, delivered, received or sold produce." },
+      );
+      const fulfilmentScope = and(
+        harvestGlobal ? undefined : inArray(harvestFulfilments.farmId, harvestFarmIds),
+        start ? gte(harvestFulfilmentEvents.createdAt, start) : undefined,
+        end ? lt(harvestFulfilmentEvents.createdAt, end) : undefined,
+      );
+      const eventCounts = await db.select({
+        action: harvestFulfilmentEvents.action,
+        total: count(),
+      }).from(harvestFulfilmentEvents)
+        .innerJoin(harvestFulfilments, eq(harvestFulfilments.id, harvestFulfilmentEvents.fulfilmentId))
+        .where(fulfilmentScope)
+        .groupBy(harvestFulfilmentEvents.action);
+      const byAction = new Map(eventCounts.map(row => [row.action, Number(row.total)]));
+      const [openExceptions] = await db.select({ total: count() }).from(harvestFulfilments)
+        .where(and(
+          harvestGlobal ? undefined : inArray(harvestFulfilments.farmId, harvestFarmIds),
+          eq(harvestFulfilments.status, "exception"),
+          start ? gte(harvestFulfilments.createdAt, start) : undefined,
+          end ? lt(harvestFulfilments.createdAt, end) : undefined,
+        ));
+      metrics.push(
+        { key: "fulfilment-packed", group: "Harvest fulfilment", label: "Packages packed", value: byAction.get("packed") ?? 0, unit: "count",
+          definition: "Package records created during the selected event dates, from farms you can access. This is a staff-entered packing record, not independent weight verification." },
+        { key: "fulfilment-ready", group: "Harvest fulfilment", label: "Packages marked ready", value: byAction.get("ready") ?? 0, unit: "count",
+          definition: "Packages moved to ready during the selected India calendar event dates, from farms you can access." },
+        { key: "fulfilment-dispatched", group: "Harvest fulfilment", label: "Packages marked dispatched", value: byAction.get("dispatch") ?? 0, unit: "count",
+          definition: "Packages recorded as dispatched during the selected event dates. Carrier acceptance is not independently verified." },
+        { key: "fulfilment-delivered", group: "Harvest fulfilment", label: "Packages marked delivered", value: byAction.get("delivered") ?? 0, unit: "count",
+          definition: "Packages staff recorded as delivered during the selected event dates with a proof reference. This is not independent carrier confirmation." },
+        { key: "fulfilment-collected", group: "Harvest fulfilment", label: "Packages marked collected", value: byAction.get("collected") ?? 0, unit: "count",
+          definition: "Pickup packages staff recorded as collected during the selected event dates with a proof reference." },
+        { key: "fulfilment-customer-receipts", group: "Harvest fulfilment", label: "Customer receipt confirmations", value: byAction.get("customer-receipt") ?? 0, unit: "count",
+          definition: "Customer confirmations recorded during the selected event dates. A confirmation does not establish delivery quality or food-safety compliance." },
+        { key: "fulfilment-open-exceptions", group: "Harvest fulfilment", label: "Open package exceptions", value: Number(openExceptions?.total ?? 0), unit: "count",
+          definition: "Packages currently in exception among packages created during the selected period. This is a current-state count, not the number of exceptions raised in that period." },
       );
     }
   }
@@ -262,7 +299,7 @@ export async function operationsReport(a: Actor, input: { mode?: "test" | "live"
     limitations: [
       "Date filters use India calendar days and record creation date, not fulfilment or bank settlement date.",
       "Non-live and live adoption payments are always reported separately. Inventory and support counts are not payment-mode-specific.",
-      "Packing/delivery, realised sale proceeds, visit attendance and margin remain unavailable until their source workflows are recorded. They are not estimated from measured harvest or draft documents.",
+      "Packing and delivery metrics are operator-recorded workflow events, not independent carrier confirmation. Realised sale proceeds, visit attendance and margin remain unavailable until their source workflows are recorded; they are not estimated from measured harvest or draft documents.",
       ...(mode === "test" ? ["Refund KPIs are omitted in non-live reports because customer refund processing is disabled for test orders."] : ["Refund amounts reflect provider-confirmed refund records, not bank settlement."]),
       "Gift certificate claims measure recipient account redemption, not harvest packing, delivery or fulfilment.",
       "Current status counts can change after the selected period. Unavailable averages are shown as not recorded, not as zero.",

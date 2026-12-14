@@ -16,6 +16,7 @@ import { errorMessage, errorStatus, formatDate, formatPaise, IMAGES, useSeo } fr
 import { clearAdoptionRequest, consumeAdoptionPayment, prepareAdoptionRequest, requestAdoptionPayment } from '@/lib/adoption-flow';
 import { parseGiftRecipientCsv } from '@/lib/gift-recipient-csv';
 import { batches, giftFulfilments, loadPrinted, MODE_LINE, savePdf, savePrinted } from '@/lib/gift-flow';
+import { trackEvent, trackEventOncePerSession } from '@/lib/analytics';
 import { loadRazorpay } from '@/pages/checkout';
 import { cn } from '@/lib/utils';
 
@@ -171,6 +172,11 @@ function OrderComposer({ campaign, signedIn, testOnly, onCancel }: { campaign: G
       const fp = `gift:${campaign.id}:${campaign.version}:${agreement.version}:${qty}:${name.trim()}:${occasion.trim()}:${message}`;
       const { storageKey, idempotencyKey } = await prepareAdoptionRequest(fp);
       const order = await reserve.mutateAsync({ data: { campaignId: campaign.id, campaignVersion: campaign.version, schemeVersion: agreement.version, quantity: qty, name: name.trim(), occasion: occasion.trim(), message, acceptedTerms: true, idempotencyKey } });
+      trackEvent('gift_checkout_started', {
+        quantity: order.quantity,
+        allocation_mode: campaign.allocationMode,
+        payment_mode: testOnly ? 'test' : 'live',
+      });
       clearAdoptionRequest(storageKey);
       qc.setQueryData(getGetGiftOrderQueryKey(order.id), order);
       void qc.invalidateQueries({ queryKey: getListGiftOrdersQueryKey() });
@@ -297,6 +303,15 @@ function GiftOrderView({ order, refetch, refetching }: { order: GiftOrder; refet
   const verifyRef = useRef(verify.mutate); verifyRef.current = verify.mutate;
   const lock = useRef(false);
   const held = PENDING.includes(order.status) && ms > 0;
+
+  useEffect(() => {
+    if (order.status !== 'active') return;
+    trackEventOncePerSession(
+      `gift:${order.testOnly ? 'test' : 'live'}:${order.id}`,
+      order.testOnly ? 'gift_test_payment_verified' : 'gift_order_activated',
+      { payment_mode: order.testOnly ? 'test' : 'live', quantity: order.quantity },
+    );
+  }, [order.id, order.quantity, order.status, order.testOnly]);
 
   const settle = useMemo(() => (o: GiftOrder) => {
     qc.setQueryData(getGetGiftOrderQueryKey(o.id), o);

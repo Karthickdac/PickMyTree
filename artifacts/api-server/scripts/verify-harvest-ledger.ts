@@ -624,6 +624,24 @@ try {
   await request(`/v1/me/harvest-fulfilments/${giftPackage.item.id}/receipt`, "POST", undefined, 200, "customer");
   const pickupReceipt = await request(`/v1/me/harvest-fulfilments/${pickupPackage.item.id}/receipt`, "POST", undefined, 200, "customer");
   assert.equal(pickupReceipt.item.status, "received");
+  const fulfilmentReport = await operationsReport({
+    id: person("manager").id, authId: "verification", displayName: "Manager", profile: {},
+    grants: [{ role: "farm-manager", scope: farmId }], recentMfa: true,
+  }, { mode: "live" });
+  const fulfilmentMetric = (key: string) => fulfilmentReport.metrics.find(metric => metric.key === key)?.value;
+  assert.equal(fulfilmentMetric("fulfilment-packed"), 2);
+  assert.equal(fulfilmentMetric("fulfilment-ready"), 2);
+  assert.equal(fulfilmentMetric("fulfilment-dispatched"), 1);
+  assert.equal(fulfilmentMetric("fulfilment-delivered"), 1);
+  assert.equal(fulfilmentMetric("fulfilment-collected"), 1);
+  assert.equal(fulfilmentMetric("fulfilment-customer-receipts"), 2);
+  assert.equal(fulfilmentMetric("fulfilment-open-exceptions"), 0);
+  const unrelatedFarmReport = await operationsReport({
+    id: person("other-farm").id, authId: "verification", displayName: "Other farm manager", profile: {},
+    grants: [{ role: "farm-manager", scope: otherFarmId }], recentMfa: true,
+  }, { mode: "live" });
+  assert.equal(unrelatedFarmReport.metrics.find(metric => metric.key === "fulfilment-packed")?.value, 0);
+  assert.match(fulfilmentReport.limitations.join(" "), /not independent carrier confirmation/i);
   await request("/v1/harvest/fulfilments", "POST", {
     allocationType: "gift", allocationId: claimedGiftAllocation.id,
     quantityGrams: 1, packageReference: "GFT-PACK-02", reason: "Prevent packaging above the saved entitlement.",
