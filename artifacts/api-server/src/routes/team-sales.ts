@@ -14,7 +14,7 @@ import {
   GetSalesCommissionQueryParams, GetSalesDashboardResponse, GetSalesSettingsResponse,
   ListAdminSalesWithdrawalsQueryParams, ListAdminSalesWithdrawalsResponse,
   ListSalesBookingIntentsQueryParams, ListSalesBookingIntentsResponse,
-  ListSalesHistoryAgentsResponse,
+  ListSalesHistoryAgentsQueryParams, ListSalesHistoryAgentsResponse,
   ListSalesBookingsQueryParams,
   ListSalesTeamCommissionsResponse, ListSalesTeamsResponse, ListSalesWithdrawalsQueryParams, ListSalesWithdrawalsResponse,
   RequestSalesWithdrawalBody, RequestSalesWithdrawalResponse, UpdateSalesAgentBody,
@@ -230,7 +230,7 @@ router.get("/v1/sales/dashboard", identify, async (req, res): Promise<void> => {
 });
 
 router.get("/v1/sales/history-agents", identify, async (req, res): Promise<void> => {
-  const user = actor(req), teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+  const user = actor(req), { teamId } = ListSalesHistoryAgentsQueryParams.parse(req.query);
   let agentFilter: SQL | undefined;
   if (!isSuperAdmin(user) && !isFinance(user)) {
     const teams = teamId
@@ -273,14 +273,18 @@ router.post("/v1/sales/teams", identify, async (req, res): Promise<void> => {
     await tx.execute(salesLock);
     const [head] = await tx.select().from(platformUsers).where(eq(platformUsers.id, input.teamHeadId));
     if (!head) throw new PlatformError(404, "The Team Head must sign in with mobile OTP before receiving access.");
+    const [teamCount] = await tx.select({ total: count() }).from(salesTeams);
     const [agentMembership] = await tx.select().from(salesAgents).where(and(
       eq(salesAgents.userId, head.id), eq(salesAgents.status, "active"),
     )).for("update");
-    if (!agentMembership) throw new PlatformError(409, "Only an active Agent can be promoted to Team Head.");
-    const [agentTeam] = await tx.select().from(salesTeams).where(and(
-      eq(salesTeams.id, agentMembership.teamId), eq(salesTeams.status, "active"),
-    ));
-    if (!agentTeam) throw new PlatformError(409, "The Agent’s current team must be active before promotion.");
+    const initialBootstrap = Number(teamCount?.total ?? 0) === 0;
+    if (!initialBootstrap && !agentMembership) throw new PlatformError(409, "Only an active Agent can be promoted to Team Head.");
+    const [agentTeam] = agentMembership
+      ? await tx.select().from(salesTeams).where(and(
+        eq(salesTeams.id, agentMembership.teamId), eq(salesTeams.status, "active"),
+      ))
+      : [];
+    if (!initialBootstrap && !agentTeam) throw new PlatformError(409, "The Agent’s current team must be active before promotion.");
     const [existing] = await tx.select().from(salesTeams).where(eq(salesTeams.teamHeadId, input.teamHeadId));
     if (existing) throw new PlatformError(409, "This user already owns a sales team.");
     const [created] = await tx.insert(salesTeams).values({
@@ -295,7 +299,10 @@ router.post("/v1/sales/teams", identify, async (req, res): Promise<void> => {
       reason: input.reason.trim(),
       after: {
         teamHeadId: head.id, commissionRateBps: created.commissionRateBps,
-        retainedAgentMembership: { teamId: agentTeam.id, agentId: agentMembership.id },
+        initialBootstrap,
+        retainedAgentMembership: agentMembership && agentTeam
+          ? { teamId: agentTeam.id, agentId: agentMembership.id }
+          : null,
       },
     });
     return created;
@@ -703,7 +710,7 @@ router.get("/v1/sales/bookings", identify, async (req, res): Promise<void> => {
 });
 
 router.get("/v1/sales/bookings.csv", identify, async (req, res): Promise<void> => {
-  const teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+  const { teamId } = ListSalesBookingsQueryParams.parse(req.query);
   const bookings = await salesBookingsFor(actor(req), undefined, teamId);
   const rows = Array.isArray(bookings) ? bookings : bookings.items;
   const headers = ["Order ID", "Team", "Agent", "Tree", "Scheme", "Status", "Payment mode", "Collected total (paise)", "Commission rate (bps)", "Agent share (bps)", "Pool (paise)", "Agent commission (paise)", "Team Head commission (paise)", "Created at"];
@@ -875,7 +882,7 @@ router.get("/v1/sales/withdrawals", identify, async (req, res): Promise<void> =>
 
 router.get("/v1/sales/withdrawals.csv", identify, async (req, res): Promise<void> => {
   const user = actor(req);
-  const teamId = typeof req.query.teamId === "string" ? req.query.teamId : undefined;
+  const { teamId } = ListSalesWithdrawalsQueryParams.parse(req.query);
   if (!teamId) throw new PlatformError(400, "A sales team is required for this export.");
   const { team } = await memberTeam(user, teamId);
   const canReviewTeam = isSuperAdmin(user) || can(user, ["team-head"], team.id);

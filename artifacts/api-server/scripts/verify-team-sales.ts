@@ -94,10 +94,10 @@ try {
     name: "No MFA", teamHeadId: person("agent").id, commissionRateBps: 500,
     reason: "This should be blocked without second factor",
   }, 403, "no-mfa");
-  const otherTeam = await json("/v1/sales/teams", "POST", {
-    name: `Separate team ${schema}`, teamHeadId: person("other").id, commissionRateBps: 300,
-    reason: "Create a separate scoped Team Head",
-  }, 201, "admin");
+  await json("/v1/sales/teams", "POST", {
+    name: "Non-Agent promotion", teamHeadId: person("finance").id, commissionRateBps: 300,
+    reason: "Only an active Agent can be promoted",
+  }, 409, "admin");
   console.log("PASS Team Head creation requires privileged MFA and assigns scoped access");
 
   const invite = await json(`/v1/sales/teams/${team.id}/agent-invites`, "POST", {
@@ -112,8 +112,36 @@ try {
   await json("/v1/sales/agent-invites/claim", "POST", { token: inviteToken }, 410, "other");
   const dashboard = await json("/v1/sales/dashboard", "GET", undefined, 200, "agent");
   assert.equal(dashboard.role, "sales-agent");
+  assert.deepEqual(dashboard.roles, ["sales-agent"]);
   assert.equal(dashboard.teams.length, 1);
   assert.equal(dashboard.teams[0].agents.length, 1);
+  assert.equal(dashboard.agentTeam.id, team.id);
+  await json(`/v1/sales/teams/${team.id}/agents`, "POST", {
+    userId: person("other").id, shareBps: 1000, reason: "A Team Head cannot promote existing accounts",
+  }, 403, "head");
+  await json(`/v1/sales/teams/${team.id}/agents`, "POST", {
+    userId: person("other").id, shareBps: 1000, reason: "Super Admin assigns an existing Agent account",
+  }, 201, "admin");
+  const promotionTeam = await json("/v1/sales/teams", "POST", {
+    name: `Promoted Agent team ${schema}`, teamHeadId: person("agent").id, commissionRateBps: 350,
+    reason: "Promote the active Agent while retaining the original membership",
+  }, 201, "admin");
+  const retainedMembership = await db.select().from(salesAgents).where(eq(salesAgents.userId, person("agent").id));
+  assert.equal(retainedMembership.length, 1);
+  assert.equal(retainedMembership[0].teamId, team.id);
+  assert.equal(retainedMembership[0].status, "active");
+  const promotedDashboard = await json("/v1/sales/dashboard", "GET", undefined, 200, "agent");
+  assert.equal(promotedDashboard.role, "team-head");
+  assert.deepEqual(new Set(promotedDashboard.roles), new Set(["team-head", "sales-agent"]));
+  assert.equal(promotedDashboard.agentTeam.id, team.id);
+  assert.equal(promotedDashboard.teams.length, 1);
+  assert.equal(promotedDashboard.teams[0].id, promotionTeam.id);
+  const otherTeam = await json("/v1/sales/teams", "POST", {
+    name: `Separate team ${schema}`, teamHeadId: person("other").id, commissionRateBps: 300,
+    reason: "Promote the other active Agent to a separate Team Head",
+  }, 201, "admin");
+  assert.equal((await json(`/v1/sales/commission?teamId=${team.id}`, "GET", undefined, 200, "agent")).earnedPaise, 0);
+  assert.equal((await json(`/v1/sales/commission?teamId=${promotionTeam.id}`, "GET", undefined, 200, "agent")).earnedPaise, 0);
   await json(`/v1/sales/teams/${team.id}`, "PATCH", {
     commissionRateBps: 900, status: "active", reason: "Team Head cannot set company commission",
   }, 403, "head");
@@ -182,6 +210,10 @@ try {
   const paidCommissions = await db.select().from(salesCommissionLedger).where(eq(salesCommissionLedger.orderId, orderId));
   assert.equal(paidCommissions.length, 2);
   assert.deepEqual(paidCommissions.map((entry) => entry.amountPaise).sort((a, b) => a - b), [2000, 3000]);
+  const agentTeamCommission = await json(`/v1/sales/commission?teamId=${team.id}`, "GET", undefined, 200, "agent");
+  const promotedTeamCommission = await json(`/v1/sales/commission?teamId=${promotionTeam.id}`, "GET", undefined, 200, "agent");
+  assert.equal(agentTeamCommission.earnedPaise, 2000);
+  assert.equal(promotedTeamCommission.earnedPaise, 0);
   const testCommissions = await db.select().from(salesCommissionLedger).where(eq(salesCommissionLedger.orderId, testOrderId));
   assert.equal(testCommissions.length, 0);
   const refundId = `rfnd_${randomUUID().replaceAll("-", "")}`;
@@ -195,12 +227,12 @@ try {
   await json(`/v1/sales/teams/${team.id}`, "PATCH", {
     commissionRateBps: 900, status: "active", reason: "Future bookings use a new pool rate",
   }, 200, "admin");
-  const bookingPage = await json("/v1/sales/bookings", "GET", undefined, 200, "agent");
+  const bookingPage = await json(`/v1/sales/bookings?teamId=${team.id}`, "GET", undefined, 200, "agent");
   assert.equal(bookingPage.total, 2); assert.equal(bookingPage.page, 1); assert.equal(bookingPage.pageSize, 25);
   const bookingRows = bookingPage.items;
   assert.equal(bookingRows.length, 2);
   const today = new Date().toISOString().slice(0, 10);
-  const historyPage = await json(`/v1/sales/bookings?page=2&pageSize=1&from=${today}&to=${today}`, "GET", undefined, 200, "agent");
+  const historyPage = await json(`/v1/sales/bookings?teamId=${team.id}&page=2&pageSize=1&from=${today}&to=${today}`, "GET", undefined, 200, "agent");
   assert.equal(historyPage.total, 2); assert.equal(historyPage.page, 2); assert.equal(historyPage.items.length, 1);
   assert.equal(historyPage.items[0].orderId, bookingRows[1].orderId);
   const liveBooking = bookingRows.find((booking: any) => booking.orderId === orderId);
@@ -217,38 +249,40 @@ try {
   const otherTeamBookings = await json("/v1/sales/bookings", "GET", undefined, 200, "other");
   assert.equal(otherTeamBookings.total, 0); assert.equal(otherTeamBookings.items.length, 0);
   const headBalances = await json("/v1/sales/team-commissions", "GET", undefined, 200, "head");
-  assert.equal(headBalances.length, 2);
+  assert.equal(headBalances.length, 3);
   assert(headBalances.every((member: any) => member.teamId === team.id));
   const otherBalances = await json("/v1/sales/team-commissions", "GET", undefined, 200, "other");
   assert.equal(otherBalances.length, 1);
   assert.equal(otherBalances[0].teamId, otherTeam.id);
-  await json("/v1/sales/team-commissions", "GET", undefined, 403, "agent");
+  const promotedHeadBalances = await json("/v1/sales/team-commissions", "GET", undefined, 200, "agent");
+  assert(promotedHeadBalances.length > 0);
+  assert(promotedHeadBalances.every((member: any) => member.teamId === promotionTeam.id));
   await json("/v1/sales/team-commissions", "GET", undefined, 403, "finance");
   const teamBalancesCsv = await call("/v1/sales/team-commissions.csv", "GET", undefined, "head");
   assert.equal(teamBalancesCsv.status, 200);
   assert.match(await teamBalancesCsv.text(), /Available \(paise\)/);
-  const exported = await call("/v1/sales/bookings.csv", "GET", undefined, "agent");
+  const exported = await call(`/v1/sales/bookings.csv?teamId=${team.id}`, "GET", undefined, "agent");
   assert.equal(exported.status, 200);
   assert.match(await exported.text(), /Collected total \(paise\)/);
   await json("/v1/sales/bookings", "GET", undefined, 403, "finance");
-  const commission = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
+  const commission = await json(`/v1/sales/commission?teamId=${team.id}`, "GET", undefined, 200, "agent");
   assert.equal(commission.earnedPaise, 2000);
   assert.equal(commission.availablePaise, -1000);
   console.log("PASS Commission snapshots, partial refunds and lifetime ledger totals remain consistent");
 
   const withdrawal = await json("/v1/sales/withdrawals", "POST", {
-    amountPaise: 1000, idempotencyKey: randomUUID(), requestReason: "Below the configured minimum",
+    teamId: team.id, amountPaise: 1000, idempotencyKey: randomUUID(), requestReason: "Below the configured minimum",
   }, 409, "agent");
   assert(withdrawal.error);
   await json("/v1/sales/withdrawals", "POST", {
-    amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Try to withdraw before earnings mature",
+    teamId: team.id, amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Try to withdraw before earnings mature",
   }, 409, "agent");
   await db.insert(salesCommissionLedger).values({
     teamId: team.id, userId: membership.userId, orderId, kind: "earned", amountPaise: 15000,
     availableAt: new Date(now.valueOf() - 86400000), sourceKey: "verification:agent:addition", reason: "Verified matured commission",
   });
-  const requestBody = { amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Request the minimum payout" };
-  const competingBody = { amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Competing request for remaining funds" };
+  const requestBody = { teamId: team.id, amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Request the minimum payout" };
+  const competingBody = { teamId: team.id, amountPaise: 10000, idempotencyKey: randomUUID(), requestReason: "Competing request for remaining funds" };
   const competingRequests = await Promise.all([
     call("/v1/sales/withdrawals", "POST", requestBody, "agent"),
     call("/v1/sales/withdrawals", "POST", competingBody, "agent"),
@@ -270,19 +304,19 @@ try {
   await json(`/v1/administration/sales-withdrawals/${request.id}/decision`, "POST", {
     action: "paid", reason: "A duplicate payout confirmation must be rejected", payoutReference: `VERIFY-${schema}`,
   }, 409, "finance");
-  const finalCommission = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
+  const finalCommission = await json(`/v1/sales/commission?teamId=${team.id}`, "GET", undefined, 200, "agent");
   assert.equal(finalCommission.paidPaise, 10000);
   assert.equal(finalCommission.availablePaise, 4000);
   assert(finalCommission.entries.some((entry: any) => entry.kind === "withdrawn" && entry.amountPaise === -10000));
-  const withdrawalCsv = await call("/v1/sales/withdrawals.csv", "GET", undefined, "head");
+  const withdrawalCsv = await call(`/v1/sales/withdrawals.csv?teamId=${team.id}`, "GET", undefined, "head");
   assert.equal(withdrawalCsv.status, 200);
   assert.match(await withdrawalCsv.text(), /Payout reference/);
   await json(`/v1/sales/agents/${agent.id}`, "PATCH", {
     shareBps: 2500, status: "suspended", reason: "Deactivate Agent after the team review",
   }, 200, "head");
-  const retainedBookings = (await json("/v1/sales/bookings", "GET", undefined, 200, "agent")).items;
+  const retainedBookings = (await json(`/v1/sales/bookings?teamId=${team.id}`, "GET", undefined, 200, "agent")).items;
   assert.equal(retainedBookings.length, 2);
-  const retainedBalance = await json("/v1/sales/commission", "GET", undefined, 200, "agent");
+  const retainedBalance = await json(`/v1/sales/commission?teamId=${team.id}`, "GET", undefined, 200, "agent");
   assert.equal(retainedBalance.paidPaise, 10000);
   const suspendedMember = (await json("/v1/sales/team-commissions", "GET", undefined, 200, "head"))
     .find((member: any) => member.userId === membership.userId);

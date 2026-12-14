@@ -4,10 +4,10 @@ import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, BadgeIndianRupee, Copy, Loader2, ShieldCheck, Users } from "lucide-react";
 import {
-  getGetSalesCommissionQueryKey, getGetSalesDashboardQueryKey, getListAdminSalesWithdrawalsQueryKey, getListSalesTeamCommissionsQueryKey,
+  getGetMeQueryKey, getGetSalesCommissionQueryKey, getGetSalesDashboardQueryKey, getListAdminSalesWithdrawalsQueryKey, getListSalesTeamCommissionsQueryKey,
   getListAccessUsersQueryKey, getListSalesBookingIntentsQueryKey, getListSalesBookingsQueryKey, getListSalesWithdrawalsQueryKey, getListSalesTeamsQueryKey,
   useAddSalesAgent, useClaimSalesAgentInvite, useCreateSalesAgentInvite, useCreateSalesBookingIntent, useCreateSalesTeam, useDecideSalesWithdrawal,
-  useGetAdoptionCheckout, getGetAdoptionCheckoutQueryKey, useGetSalesCommission,
+  useGetAdoptionCheckout, getGetAdoptionCheckoutQueryKey, useGetMe, useGetSalesCommission,
   useGetSalesDashboard, useGetSalesSettings, useListAdminSalesWithdrawals, useListAccessUsers,
   useListSalesBookingIntents, useListSalesBookings, useListSalesHistoryAgents, getListSalesHistoryAgentsQueryKey,
   useListSalesTeamCommissions, useListSalesWithdrawals, useListPublicTrees,
@@ -94,15 +94,22 @@ function historyQuery(filters: HistoryFiltersState) {
   };
 }
 
-function useHistoryAgents() {
-  const { data } = useListSalesHistoryAgents({ query: { queryKey: getListSalesHistoryAgentsQueryKey() } });
+function useHistoryAgents(teamId?: string) {
+  const params = teamId ? { teamId } : undefined;
+  const { data } = useListSalesHistoryAgents(params, { query: { queryKey: getListSalesHistoryAgentsQueryKey(params) } });
   return data ?? [];
 }
 
-function SuperAdminControls({ onSaved }: { onSaved: () => void }) {
+function SuperAdminControls({ onSaved, activeAgentIds, teamHeadIds, allowBootstrapHead }: {
+  onSaved: () => void;
+  activeAgentIds: Set<string>;
+  teamHeadIds: Set<string>;
+  allowBootstrapHead: boolean;
+}) {
   const { toast } = useToast();
   const currentSettings = useGetSalesSettings();
-  const peopleParams = { page: 1 };
+  const [personSearch, setPersonSearch] = useState("");
+  const peopleParams = { page: 1, search: personSearch.trim() || undefined };
   const people = useListAccessUsers(peopleParams, { query: { enabled: true, queryKey: getListAccessUsersQueryKey(peopleParams) } });
   const createTeam = useCreateSalesTeam(), updateSettings = useUpdateSalesSettings();
   const teamForm = useForm({ defaultValues: { name: "", teamHeadId: "", ratePercent: 5, reason: "" } });
@@ -126,23 +133,32 @@ function SuperAdminControls({ onSaved }: { onSaved: () => void }) {
     onSuccess: () => { toast({ title: "Withdrawal rules saved" }); settingsForm.reset(values); onSaved(); },
     onError: (error) => toast({ title: "Could not save withdrawal rules", description: errorMessage(error), variant: "destructive" }),
   }));
+  const eligibleHeads = (people.data?.items ?? []).filter((person) =>
+    !teamHeadIds.has(person.id) && (allowBootstrapHead
+      ? !person.grants.some((grant) => grant.role === "super-administrator")
+      : activeAgentIds.has(person.id)));
+  const bootstrapCopy = allowBootstrapHead
+    ? "This is the one-time first-team setup. After setup, only an active Agent can be promoted to Team Head."
+    : "Promotion creates a new team and keeps the person’s current Agent membership and commission history.";
   return <div className="grid gap-5 xl:grid-cols-2">
-    <Card title="Create a Team Head">
+    <Card title={allowBootstrapHead ? "Set up the first Team Head" : "Promote an Agent to Team Head"}>
       <Form {...teamForm}><form onSubmit={submitTeam} className="space-y-3">
         <FormField label="Team name"><Input {...teamForm.register("name", { required: true, minLength: 2, maxLength: 120 })} data-testid="input-sales-team-name" /></FormField>
-        <FormField label="Existing mobile-sign-in account">
+        <FormField label={allowBootstrapHead ? "Find a signed-in user" : "Find an active Agent"}>
+          <Input value={personSearch} onChange={(event) => setPersonSearch(event.target.value)} placeholder="Search by name" data-testid="input-team-head-search" />
           <select className={control} {...teamForm.register("teamHeadId", { required: true })} data-testid="select-sales-team-head">
-            <option value="">Choose a person</option>
-            {(people.data?.items ?? []).map((person) => <option key={person.id} value={person.id}>{person.displayName} · {person.id.slice(0, 8)}</option>)}
+            <option value="">Choose {allowBootstrapHead ? "a user" : "an active Agent"}</option>
+            {eligibleHeads.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}
           </select>
-          <p className="text-xs text-muted-foreground">The Team Head must sign in once before access can be assigned.</p>
+          <p className="text-xs text-muted-foreground">{bootstrapCopy}</p>
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label="Commission pool (%)"><Input type="number" min="0" max="100" step="0.01" {...teamForm.register("ratePercent", { valueAsNumber: true, min: 0, max: 100 })} data-testid="input-sales-team-rate" /></FormField>
           <FormField label="Reason for access"><Input {...teamForm.register("reason", { required: true, minLength: 10, maxLength: 1000 })} data-testid="input-sales-team-reason" /></FormField>
         </div>
-        <button type="submit" disabled={createTeam.isPending || people.isLoading} className={primary} data-testid="button-create-sales-team">
-          {createTeam.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Create Team Head</button>
+        <button type="submit" disabled={createTeam.isPending || people.isLoading || eligibleHeads.length === 0} className={primary} data-testid="button-create-sales-team">
+          {createTeam.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{allowBootstrapHead ? "Create first team" : "Promote and create team"}</button>
+        {eligibleHeads.length === 0 && !people.isLoading && <p className="text-xs text-muted-foreground">{allowBootstrapHead ? "No eligible signed-in user was found." : "Search for a person who is already an active Agent."}</p>}
         {people.isError && <p className="text-sm text-destructive">{errorMessage(people.error)}</p>}
       </form></Form>
     </Card>
@@ -164,15 +180,21 @@ function FormField({ label, children }: { label: string; children: ReactNode }) 
   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
 }
 
-function TeamCard({ team, onSaved, canManageTeamSettings, canManageAgents, canAddExistingAgents }: {
+function TeamCard({ team, onSaved, canManageTeamSettings, canManageAgents, canAddExistingAgents, existingAgentIds }: {
   team: SalesTeam;
   onSaved: () => void;
   canManageTeamSettings: boolean;
   canManageAgents: boolean;
   canAddExistingAgents: boolean;
+  existingAgentIds: Set<string>;
 }) {
   const { toast } = useToast();
   const updateTeam = useUpdateSalesTeam(), addAgent = useAddSalesAgent(), updateAgent = useUpdateSalesAgent();
+  const [personSearch, setPersonSearch] = useState("");
+  const peopleParams = { page: 1, search: personSearch.trim() || undefined };
+  const people = useListAccessUsers(peopleParams, {
+    query: { enabled: canAddExistingAgents, queryKey: getListAccessUsersQueryKey(peopleParams) },
+  });
   const teamForm = useForm({ defaultValues: { ratePercent: team.commissionRateBps / 100, status: team.status, reason: "" } });
   const agentForm = useForm({ defaultValues: { userId: "", sharePercent: 30, reason: "" } });
   const submitTeam = teamForm.handleSubmit((values) => updateTeam.mutate({
@@ -189,6 +211,7 @@ function TeamCard({ team, onSaved, canManageTeamSettings, canManageAgents, canAd
     onSuccess: () => { toast({ title: "Agent added to team" }); agentForm.reset({ userId: "", sharePercent: 30, reason: "" }); onSaved(); },
     onError: (error) => toast({ title: "Could not add Agent", description: errorMessage(error), variant: "destructive" }),
   }));
+  const eligibleAgents = (people.data?.items ?? []).filter((person) => !existingAgentIds.has(person.id) && person.id !== team.teamHeadId);
   return <Card title={team.name}>
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <span>Team Head: <strong>{team.teamHeadName}</strong></span>
@@ -199,11 +222,17 @@ function TeamCard({ team, onSaved, canManageTeamSettings, canManageAgents, canAd
     </div>}
     {canManageAgents && <AgentInvitePanel teamId={team.id} onSaved={onSaved} />}
     {canAddExistingAgents && <Form {...agentForm}><form onSubmit={submitAgent} className="mt-5 grid gap-3 rounded-xl bg-secondary/40 p-4 sm:grid-cols-2">
-      <FormField label="Agent account ID"><Input {...agentForm.register("userId", { required: true, pattern: /^[0-9a-f]{8}-[0-9a-f-]{27}$/i })} className="font-mono text-xs" data-testid={`input-agent-id-${team.id}`} /></FormField>
+      <FormField label="Find an existing user"><Input value={personSearch} onChange={(event) => setPersonSearch(event.target.value)} placeholder="Search by name" data-testid={`input-agent-search-${team.id}`} /></FormField>
+      <FormField label="User to promote to Agent">
+        <select className={control} {...agentForm.register("userId", { required: true })} data-testid={`select-agent-user-${team.id}`}>
+          <option value="">Choose a person</option>
+          {eligibleAgents.map((person) => <option key={person.id} value={person.id}>{person.displayName}</option>)}
+        </select>
+      </FormField>
       <FormField label="Agent share of team pool (%)"><Input type="number" min="0" max="100" step="0.01" {...agentForm.register("sharePercent", { valueAsNumber: true, min: 0, max: 100 })} data-testid={`input-agent-share-${team.id}`} /></FormField>
       <div className="sm:col-span-2"><FormField label="Reason"><Input {...agentForm.register("reason", { required: true, minLength: 10, maxLength: 1000 })} data-testid={`input-agent-reason-${team.id}`} /></FormField></div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">Add an existing verified mobile account when you have its account ID.</p>
-      <button type="submit" disabled={addAgent.isPending || team.status !== "active"} className={`${secondary} sm:col-span-2`} data-testid={`button-add-agent-${team.id}`}>
+      <p className="text-xs text-muted-foreground sm:col-span-2">Only Super Admins can promote signed-in users. Team Heads can invite new Agents to their own team.</p>
+      <button type="submit" disabled={addAgent.isPending || people.isLoading || team.status !== "active" || eligibleAgents.length === 0} className={`${secondary} sm:col-span-2`} data-testid={`button-add-agent-${team.id}`}>
         {addAgent.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Add Agent</button>
     </form></Form>}
     {canManageTeamSettings && <Form {...teamForm}><form onSubmit={submitTeam} className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
@@ -275,7 +304,7 @@ function AgentRow({ agent, updateAgent, onSaved, canManage }: {
   </div>;
 }
 
-function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
+function AgentBookingPanel({ onSaved, active }: { onSaved: () => void; active: boolean }) {
   const [createdLink, setCreatedLink] = useState("");
   const { toast } = useToast();
   const form = useForm({ defaultValues: { treeId: "", offerId: "" } });
@@ -302,12 +331,13 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
   });
   return <Card title="Book for a customer">
     <p className="mb-4 text-sm text-muted-foreground">Choose an approved plan and share the private checkout link. The customer signs in, reviews the agreement and pays directly. The link expires after seven days.</p>
+    {!active && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil">This Agent membership or team is inactive. Booking links are disabled; your past commission history remains available.</p>}
     {checkout.data?.payment.mode === "test" && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="sales-link-test-note">Test Mode links let you verify customer consent and checkout. Test payments never create commissions.</p>}
     {!checkout.data?.payment.acceptingPayments && <p className="mb-4 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-xs text-soil" data-testid="sales-link-payment-gate">Booking links are unavailable until customer checkout is enabled.</p>}
     <Form {...form}><form onSubmit={submit} className="space-y-3">
-      <FormField label="Tree"><select className={control} {...form.register("treeId", { required: true })} onChange={(event) => { form.setValue("treeId", event.target.value); form.setValue("offerId", ""); setCreatedLink(""); }} data-testid="select-sales-tree"><option value="">Choose a listed tree</option>{trees.map((tree) => <option value={tree.id} key={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></FormField>
-      <FormField label="Approved scheme"><select className={control} {...form.register("offerId", { required: true })} disabled={!treeId || checkout.isLoading} data-testid="select-sales-offer"><option value="">Choose a current plan</option>{offers.map((offer) => <option value={offer.id} key={offer.id}>{offer.name}</option>)}</select></FormField>
-      <button type="submit" disabled={!treeId || !offerId || create.isPending || !checkout.data?.payment.acceptingPayments} className={primary} data-testid="button-create-sales-link">
+      <FormField label="Tree"><select className={control} disabled={!active} {...form.register("treeId", { required: true })} onChange={(event) => { form.setValue("treeId", event.target.value); form.setValue("offerId", ""); setCreatedLink(""); }} data-testid="select-sales-tree"><option value="">Choose a listed tree</option>{trees.map((tree) => <option value={tree.id} key={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></FormField>
+      <FormField label="Approved scheme"><select className={control} {...form.register("offerId", { required: true })} disabled={!active || !treeId || checkout.isLoading} data-testid="select-sales-offer"><option value="">Choose a current plan</option>{offers.map((offer) => <option value={offer.id} key={offer.id}>{offer.name}</option>)}</select></FormField>
+      <button type="submit" disabled={!active || !treeId || !offerId || create.isPending || !checkout.data?.payment.acceptingPayments} className={primary} data-testid="button-create-sales-link">
         {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Create customer checkout link</button>
     </form></Form>
     {createdLink && <div className="mt-4 rounded-xl border border-leaf/40 bg-leaf/5 p-4" data-testid="panel-sales-link">
@@ -318,18 +348,27 @@ function AgentBookingPanel({ onSaved }: { onSaved: () => void }) {
   </Card>;
 }
 
-function CommissionPanel() {
-  const agents = useHistoryAgents();
+function CommissionPanel({ memberships }: { memberships: { teamId: string; teamName: string }[] }) {
+  const [selectedTeamId, setSelectedTeamId] = useState(memberships[0]?.teamId ?? "");
+  useEffect(() => {
+    if (!memberships.some((membership) => membership.teamId === selectedTeamId)) {
+      setSelectedTeamId(memberships[0]?.teamId ?? "");
+    }
+  }, [memberships, selectedTeamId]);
+  const selectedTeam = memberships.find((membership) => membership.teamId === selectedTeamId);
+  const agents = useHistoryAgents(selectedTeamId || undefined);
   const [ledgerFilters, setLedgerFilters] = useState(emptyHistoryFilters);
   const [withdrawalFilters, setWithdrawalFilters] = useState(emptyHistoryFilters);
   const ledgerParams = {
     page: ledgerFilters.page, pageSize: ledgerFilters.pageSize,
     from: ledgerFilters.from || undefined, to: ledgerFilters.to || undefined,
     status: (ledgerFilters.status || undefined) as GetSalesCommissionParams["status"],
+    teamId: selectedTeamId,
   } satisfies GetSalesCommissionParams;
   const withdrawalParams = {
     ...historyQuery(withdrawalFilters),
     status: (withdrawalFilters.status || undefined) as ListSalesWithdrawalsParams["status"],
+    teamId: selectedTeamId,
   } satisfies ListSalesWithdrawalsParams;
   const { data, isLoading, isError, error, refetch } = useGetSalesCommission(ledgerParams, {
     query: { queryKey: getGetSalesCommissionQueryKey(ledgerParams), refetchInterval: 30000 },
@@ -341,7 +380,7 @@ function CommissionPanel() {
   const createWithdrawal = useRequestSalesWithdrawal(), qc = useQueryClient(), { toast } = useToast();
   const form = useForm({ defaultValues: { amountRupees: 0, requestReason: "" } });
   const submit = form.handleSubmit((values) => createWithdrawal.mutate({
-    data: { amountPaise: Math.round(values.amountRupees * 100), idempotencyKey: crypto.randomUUID(), requestReason: values.requestReason.trim() },
+    data: { teamId: selectedTeamId, amountPaise: Math.round(values.amountRupees * 100), idempotencyKey: crypto.randomUUID(), requestReason: values.requestReason.trim() },
   }, {
     onSuccess: () => {
       trackEvent("sales_withdrawal_requested", { payment_mode: "live", outcome: "requested" });
@@ -362,6 +401,12 @@ function CommissionPanel() {
   if (isError) return <Card title="Commission balance"><ErrorState message={errorMessage(error)} onRetry={() => refetch()} /></Card>;
   return <div className="grid gap-5 xl:grid-cols-2">
     <Card title="Commission balance">
+      {memberships.length > 1 && <FormField label="Commission role and team">
+        <select className={control} value={selectedTeamId} onChange={(event) => setSelectedTeamId(event.target.value)} data-testid="select-commission-team">
+          {memberships.map((membership) => <option key={membership.teamId} value={membership.teamId}>{membership.teamName}</option>)}
+        </select>
+      </FormField>}
+      {selectedTeam && <p className="mb-3 text-xs text-muted-foreground">Showing your balance and payout history for {selectedTeam.teamName} only.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Balance label="Earned" value={data?.earnedPaise ?? 0} />
         <Balance label="Waiting" value={data?.pendingPaise ?? 0} />
@@ -397,7 +442,7 @@ function CommissionPanel() {
       </div>
     </Card>
     <Card title="Withdrawal history">
-      <a className={`${secondary} mb-3`} href={`${basePath}/api/v1/sales/withdrawals.csv`} download data-testid="link-export-sales-withdrawals">Export history CSV</a>
+      <a className={`${secondary} mb-3`} href={`${basePath}/api/v1/sales/withdrawals.csv?teamId=${encodeURIComponent(selectedTeamId)}`} download data-testid="link-export-sales-withdrawals">Export history CSV</a>
       <HistoryFilters filters={withdrawalFilters} onChange={(patch) => applyHistoryFilterChange(setWithdrawalFilters, patch)}
         statuses={[{ value: "requested", label: "Requested" }, { value: "approved", label: "Approved" }, { value: "rejected", label: "Rejected" }, { value: "paid", label: "Paid" }]}
         agents={agents} prefix="withdrawal-history" />
@@ -515,44 +560,50 @@ function WithdrawalReviewRow({ item, decide, onSaved, refetch }: {
   </div>;
 }
 
-function BookingHistory() {
-  const agents = useHistoryAgents();
+function BookingHistory({ teamId, title = "Customer booking links", prefix = "booking-links" }: {
+  teamId?: string; title?: string; prefix?: string;
+}) {
+  const agents = useHistoryAgents(teamId);
   const [filters, setFilters] = useState(emptyHistoryFilters);
   const params = {
     ...historyQuery(filters),
     status: (filters.status || undefined) as ListSalesBookingIntentsParams["status"],
+    teamId,
   } satisfies ListSalesBookingIntentsParams;
   const { data, isLoading, isError, error, refetch } = useListSalesBookingIntents(params, {
     query: { queryKey: getListSalesBookingIntentsQueryKey(params), refetchInterval: 30000 },
   });
-  return <Card title="Customer booking links">
+  return <Card title={title}>
     {isLoading ? <Skeleton className="h-24 rounded-xl" /> : isError ? <ErrorState message={errorMessage(error)} onRetry={() => refetch()} /> : <div className="space-y-2">
       <HistoryFilters filters={filters} onChange={(patch) => applyHistoryFilterChange(setFilters, patch)}
         statuses={[{ value: "open", label: "Open" }, { value: "claimed", label: "Claimed" }, { value: "expired", label: "Expired" }, { value: "cancelled", label: "Cancelled" }]}
-        agents={agents} prefix="booking-links" />
+        agents={agents} prefix={prefix} />
       {(data?.items ?? []).map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3" data-testid={`row-sales-intent-${item.id}`}>
         <div><p className="text-sm font-semibold text-emerald">{item.treeName} · {item.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.createdAt)} · expires {formatDate(item.expiresAt)}</p></div>
         <StatusBadge status={item.status} />
       </div>)}
       {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No booking links created yet.</p>}
-      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="booking-links"
+      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix={prefix}
         onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}
   </Card>;
 }
 
-function SalesBookingsPanel() {
-  const agents = useHistoryAgents();
+function SalesBookingsPanel({ teamId, title = "Attributed bookings", prefix = "attributed-bookings" }: {
+  teamId?: string; title?: string; prefix?: string;
+}) {
+  const agents = useHistoryAgents(teamId);
   const [filters, setFilters] = useState(emptyHistoryFilters);
   const params = {
     ...historyQuery(filters),
     status: (filters.status || undefined) as ListSalesBookingsParams["status"],
+    teamId,
   } satisfies ListSalesBookingsParams;
   const { data, isLoading, isError, error, refetch } = useListSalesBookings(params, {
     query: { queryKey: getListSalesBookingsQueryKey(params), refetchInterval: 30000 },
   });
-  const exportHref = `${basePath}/api/v1/sales/bookings.csv`;
-  return <Card title="Attributed bookings">
+  const exportHref = `${basePath}/api/v1/sales/bookings.csv${teamId ? `?teamId=${encodeURIComponent(teamId)}` : ""}`;
+  return <Card title={title}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs text-muted-foreground">Customer names and contact details are not included. Commission shares use the booking-time snapshot.</p>
       <a className={secondary} href={exportHref} download data-testid="link-export-sales-bookings">Export CSV</a>
@@ -564,7 +615,7 @@ function SalesBookingsPanel() {
           { value: "payment-pending", label: "Payment pending" }, { value: "active", label: "Active" },
           { value: "expired", label: "Expired" }, { value: "payment-review", label: "Payment review" },
         ]}
-        agents={agents} prefix="attributed-bookings" />
+        agents={agents} prefix={prefix} />
       {(data?.items ?? []).map((booking) => <article key={booking.orderId} className="rounded-xl border border-border p-4" data-testid={`row-sales-booking-${booking.orderId}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><p className="font-semibold text-emerald">{booking.treeName} · {booking.schemeName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.teamName} · {booking.agentName} · {formatDate(booking.createdAt)}</p></div>
@@ -579,7 +630,7 @@ function SalesBookingsPanel() {
         <p className="mt-2 text-[11px] text-muted-foreground">Payment environment: {booking.paymentMode === "live" ? "Live" : "Test"}</p>
       </article>)}
       {data?.items.length === 0 && <p className="text-sm text-muted-foreground">No customer bookings have used this team’s links yet.</p>}
-      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix="attributed-bookings"
+      {data && <HistoryPagination page={data.page} pageSize={data.pageSize} total={data.total} prefix={prefix}
         onPage={(page) => setFilters((current) => ({ ...current, page }))} />}
     </div>}
   </Card>;
@@ -589,11 +640,36 @@ export default function TeamSalesPage() {
   useSeo("Sales teams and commissions", "Manage Team Heads, Agents, commission rules and manual withdrawals.");
   const [, setLocation] = useLocation();
   const qc = useQueryClient(), dashboard = useGetSalesDashboard({ query: { queryKey: getGetSalesDashboardQueryKey(), refetchOnMount: "always" } });
+  const me = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
   const claimInvite = useClaimSalesAgentInvite();
   const { toast } = useToast();
   const invitationToken = new URLSearchParams(window.location.search).get("invite");
   const isSuperAdmin = dashboard.data?.canCreateTeam ?? false;
   const canReview = dashboard.data?.canReviewWithdrawals ?? false;
+  const roles = dashboard.data?.roles ?? [];
+  const isTeamHead = roles.includes("team-head");
+  const isSalesAgent = roles.includes("sales-agent");
+  const teamHeadIds = useMemo(() => new Set((dashboard.data?.teams ?? []).map((team) => team.teamHeadId)), [dashboard.data?.teams]);
+  const activeAgentIds = useMemo(() => new Set((dashboard.data?.teams ?? []).flatMap((team) =>
+    team.agents.filter((agent) => agent.status === "active").map((agent) => agent.userId))), [dashboard.data?.teams]);
+  const existingAgentIds = useMemo(() => new Set((dashboard.data?.teams ?? []).flatMap((team) =>
+    team.agents.map((agent) => agent.userId))), [dashboard.data?.teams]);
+  const teamCards = useMemo(() => {
+    const teams = [...(dashboard.data?.teams ?? [])];
+    const agentTeam = dashboard.data?.agentTeam;
+    if (agentTeam && !teams.some((team) => team.id === agentTeam.id)) teams.push(agentTeam);
+    return teams;
+  }, [dashboard.data?.teams, dashboard.data?.agentTeam]);
+  const commissionMemberships = useMemo(() => {
+    if (!dashboard.data) return [];
+    const memberships = isTeamHead
+      ? dashboard.data.teams.filter((team) => team.teamHeadId === me.data?.id).map((team) => ({ teamId: team.id, teamName: team.name }))
+      : [];
+    if (isSalesAgent && dashboard.data.agentTeam && !memberships.some((team) => team.teamId === dashboard.data!.agentTeam!.id)) {
+      memberships.push({ teamId: dashboard.data.agentTeam.id, teamName: dashboard.data.agentTeam.name });
+    }
+    return memberships;
+  }, [dashboard.data, isTeamHead, isSalesAgent, me.data?.id]);
   const nav = useMemo(() => isSuperAdmin ? [...NAV, { href: "/manage/access", label: "Access", icon: ShieldCheck }] : NAV, [isSuperAdmin]);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: getGetSalesDashboardQueryKey() });
@@ -604,6 +680,7 @@ export default function TeamSalesPage() {
     void qc.invalidateQueries({ queryKey: getListSalesBookingsQueryKey() });
     void qc.invalidateQueries({ queryKey: getListSalesBookingIntentsQueryKey() });
     void qc.invalidateQueries({ queryKey: getListSalesTeamCommissionsQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListAccessUsersQueryKey() });
   };
   if (invitationToken) {
     return <AppShell nav={NAV} zone="Sales">
@@ -637,13 +714,31 @@ export default function TeamSalesPage() {
       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
       <p>Commission is earned only from verified live customer payments. Agents do not accept customer terms or handle payment. Withdrawals are reviewed and paid manually.</p>
     </div>
-    {dashboard.data.canCreateTeam && <SuperAdminControls onSaved={refresh} />}
-    {dashboard.data.teams.map((team) => <div key={team.id} className="mt-5"><TeamCard team={team} onSaved={refresh} canManageTeamSettings={dashboard.data.canManageSettings} canManageAgents={dashboard.data.role === "super-administrator" || dashboard.data.role === "team-head"} canAddExistingAgents={dashboard.data.role === "super-administrator"} /></div>)}
-    {(dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><TeamCommissionPanel /></div>}
-    {dashboard.data.role === "sales-agent" && <div className="mt-5"><AgentBookingPanel onSaved={refresh} /></div>}
-    {dashboard.data.canRequestWithdrawal && <div className="mt-5"><CommissionPanel /></div>}
-    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><SalesBookingsPanel /></div>}
-    {(dashboard.data.role === "sales-agent" || dashboard.data.role === "team-head" || dashboard.data.role === "super-administrator") && <div className="mt-5"><BookingHistory /></div>}
+    {dashboard.data.canCreateTeam && <SuperAdminControls
+      onSaved={refresh} activeAgentIds={activeAgentIds} teamHeadIds={teamHeadIds}
+      allowBootstrapHead={dashboard.data.teams.length === 0}
+    />}
+    {teamCards.map((team) => <div key={team.id} className="mt-5"><TeamCard
+      team={team} onSaved={refresh} canManageTeamSettings={dashboard.data.canManageSettings}
+      canManageAgents={isSuperAdmin || team.teamHeadId === me.data?.id}
+      canAddExistingAgents={isSuperAdmin} existingAgentIds={existingAgentIds}
+    /></div>)}
+    {(isTeamHead || isSuperAdmin) && <div className="mt-5"><TeamCommissionPanel /></div>}
+    {isSalesAgent && dashboard.data.agentTeam && <div className="mt-5"><AgentBookingPanel
+      onSaved={refresh}
+      active={dashboard.data.agentTeam.status === "active" && dashboard.data.agentTeam.agents.some((agent) => agent.status === "active" && agent.userId === me.data?.id)}
+    /></div>}
+    {dashboard.data.canRequestWithdrawal && commissionMemberships.length > 0 && <div className="mt-5"><CommissionPanel memberships={commissionMemberships} /></div>}
+    {(isTeamHead || isSuperAdmin) && <div className="mt-5"><SalesBookingsPanel /></div>}
+    {(isTeamHead || isSuperAdmin) && <div className="mt-5"><BookingHistory /></div>}
+    {isSalesAgent && dashboard.data.agentTeam && (isTeamHead || isSuperAdmin) && <>
+      <div className="mt-5"><SalesBookingsPanel teamId={dashboard.data.agentTeam.id} title="My Agent bookings" prefix="agent-bookings" /></div>
+      <div className="mt-5"><BookingHistory teamId={dashboard.data.agentTeam.id} title="My Agent booking links" prefix="agent-booking-links" /></div>
+    </>}
+    {isSalesAgent && dashboard.data.agentTeam && !isTeamHead && !isSuperAdmin && <>
+      <div className="mt-5"><SalesBookingsPanel teamId={dashboard.data.agentTeam.id} /></div>
+      <div className="mt-5"><BookingHistory teamId={dashboard.data.agentTeam.id} /></div>
+    </>}
     {canReview && <div className="mt-5"><WithdrawalReview onSaved={refresh} /></div>}
     {dashboard.data.role === "finance" && dashboard.data.teams.length === 0 && <p className="mt-5 text-sm text-muted-foreground">Finance users can review manual withdrawals without seeing customer or Team Head contact information.</p>}
     <Link href="/portal" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald underline" data-testid="link-sales-customer-portal">Customer portal <ArrowUpRight className="h-4 w-4" /></Link>
