@@ -53,7 +53,17 @@ function OfficeBookingWorkspace() {
   const create = useCreateOfficeBooking();
   const { toast } = useToast();
   const trees = treesQuery.data ?? [];
+  const [treeSpecies, setTreeSpecies] = useState("");
   const [treeId, setTreeId] = useState("");
+  const treeTypes = useMemo(
+    () => [...new Set(trees.map((tree) => tree.species.trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b)),
+    [trees],
+  );
+  const treesOfType = useMemo(
+    () => treeSpecies ? trees.filter((tree) => tree.species.trim().toLocaleLowerCase() === treeSpecies.toLocaleLowerCase()) : [],
+    [trees, treeSpecies],
+  );
   const checkout = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId) } });
   const [offerId, setOfferId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "online">("cash");
@@ -114,9 +124,13 @@ function OfficeBookingWorkspace() {
             <label className="grid gap-1.5 text-sm font-medium">Customer name<input required minLength={2} maxLength={120} value={customerName} onChange={(event) => setCustomerName(event.target.value)} className={control} data-testid="input-office-customer-name" /></label>
             <label className="grid gap-1.5 text-sm font-medium">Mobile number<input required type="tel" inputMode="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="+919876543210" className={control} data-testid="input-office-customer-phone" /><span className="text-[11px] text-muted-foreground">Include country code, for example +91.</span></label>
           </div>
-          <label className="grid gap-1.5 text-sm font-medium">Tree<select required value={treeId} className={control} onChange={(event) => { setTreeId(event.target.value); setOfferId(""); setCreated(null); }} data-testid="select-office-tree"><option value="">Choose a listed tree</option>{trees.map((tree) => <option key={tree.id} value={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium">Tree type<select required value={treeSpecies} className={control} disabled={treesQuery.isLoading || treesQuery.isError} onChange={(event) => { setTreeSpecies(event.target.value); setTreeId(""); setOfferId(""); setCreated(null); }} data-testid="select-office-tree-type"><option value="">Choose a type</option>{treeTypes.map((species) => <option key={species} value={species}>{species}</option>)}</select></label>
+            <label className="grid gap-1.5 text-sm font-medium">Tree<select required value={treeId} className={control} disabled={!treeSpecies || treesQuery.isLoading || treesQuery.isError} onChange={(event) => { setTreeId(event.target.value); setOfferId(""); setCreated(null); }} data-testid="select-office-tree"><option value="">{treeSpecies ? `Choose a ${treeSpecies} tree` : "Choose a tree type first"}</option>{treesOfType.map((tree) => <option key={tree.id} value={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></label>
+          </div>
           {treesQuery.isLoading && <Skeleton className="h-11 rounded-xl" />}
           {treesQuery.isError && <ErrorState message={errorMessage(treesQuery.error)} onRetry={() => treesQuery.refetch()} />}
+          {!!treeSpecies && !treesQuery.isLoading && !treesQuery.isError && treesOfType.length === 0 && <p className="rounded-xl border border-harvest/30 bg-harvest/10 p-3 text-sm text-soil">No listed {treeSpecies} trees are currently available to book.</p>}
           <label className="grid gap-1.5 text-sm font-medium">Current offer<select required value={offerId} className={control} disabled={!treeId || checkout.isLoading || checkout.isError} onChange={(event) => setOfferId(event.target.value)} data-testid="select-office-offer"><option value="">Choose an offer for this tree</option>{availableOffers.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatPaise(item.feePaise)}</option>)}</select></label>
           {checkout.isLoading && <div className="space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-11 rounded-xl" /></div>}
           {checkout.isError && <ErrorState message={errorMessage(checkout.error)} onRetry={() => checkout.refetch()} />}
