@@ -31,6 +31,10 @@ const statusMap: Record<OfficeBooking["status"], { label: string; tone: string }
   expired: { label: "Expired", tone: "bg-muted text-muted-foreground" },
   claimed: { label: "Claimed", tone: "bg-secondary text-emerald" },
 };
+export function filterTreesBySpecies<T extends { species: string }>(trees: readonly T[], species: string): T[] {
+  const selected = species.trim().toLowerCase();
+  return selected ? trees.filter((tree) => tree.species.trim().toLowerCase() === selected) : [];
+}
 function fullUrl(value: string) {
   if (/^https?:\/\//i.test(value)) return value;
   return new URL(`${basePath}${value.startsWith("/") ? value : `/${value}`}`, window.location.origin).toString();
@@ -61,7 +65,7 @@ function OfficeBookingWorkspace() {
     [trees],
   );
   const treesOfType = useMemo(
-    () => treeSpecies ? trees.filter((tree) => tree.species.trim().toLocaleLowerCase() === treeSpecies.toLocaleLowerCase()) : [],
+    () => filterTreesBySpecies(trees, treeSpecies),
     [trees, treeSpecies],
   );
   const checkout = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId) } });

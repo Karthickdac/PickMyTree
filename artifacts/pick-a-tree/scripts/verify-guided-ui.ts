@@ -124,7 +124,7 @@ const plan = {
 const plans = [plan, { ...plan, id: '00000000-0000-4000-8000-000000000022', name: 'Full mango', trees: [{ ...plan.trees[0], id: '00000000-0000-4000-8000-000000000002', name: 'Another mango' }] },
   { ...plan, id: '00000000-0000-4000-8000-000000000023', name: 'Full coconut', species: 'Coconut', trees: [{ ...plan.trees[0], id: '00000000-0000-4000-8000-000000000003', name: 'Coconut tree', species: 'Coconut' }] }];
 const checkout = { tree, offers: [offer], payment: { configured: true, acceptingPayments: true, mode: 'test' }, blockers: [] };
-const order = { id: orderId, treeId, treeName: tree.name, treeCode: tree.treeCode, schemeName: offer.name, schemeVersion: 1, status: 'reserved', feePaise: 10000, taxPaise: 1800, deliveryFeePaise: 0, totalPaise: 11800, fulfilment: 'pickup', expiresAt: new Date(Date.now() + 600000).toISOString(), createdAt: new Date().toISOString(), paymentMode: 'test', agreement: offer, message: '' };
+const order = { id: orderId, treeId, treeName: tree.name, treeCode: tree.treeCode, schemeName: offer.name, schemeVersion: 1, status: 'reserved', feePaise: 10000, taxPaise: 1800, deliveryFeePaise: 0, totalPaise: 11800, fulfilment: 'pickup', expiresAt: new Date(Date.now() + 600000).toISOString(), createdAt: new Date().toISOString(), paymentMode: 'test', paymentMethod: 'razorpay', agreement: offer, message: '' };
 let testOrder = { ...order, testOnly: true, activatedAt: null, endsAt: null, paymentId: null as string | null,
   message: 'No real money was collected and no adoption or tree reservation was created.' };
 const requests: { url: string; body: Record<string, unknown> }[] = [];
@@ -236,8 +236,18 @@ try {
   const { GuidedCheckout } = await vite.ssrLoadModule('/src/components/adoption/guided-checkout.tsx');
   const { TreeDetailPage } = await vite.ssrLoadModule('/src/components/adoption/tree-plans-page.tsx');
   const { AdoptionOrderPage } = await vite.ssrLoadModule('/src/pages/checkout.tsx');
+  const { filterTreesBySpecies } = await vite.ssrLoadModule('/src/pages/office-bookings.tsx');
   const { CertificatePanel } = await vite.ssrLoadModule('/src/components/adoption/certificate-panel.tsx');
   const flow = await vite.ssrLoadModule('/src/lib/adoption-flow.ts');
+  const typedTrees = [
+    { id: 'mango-one', species: 'Mango' },
+    { id: 'mango-two', species: 'mango ' },
+    { id: 'coconut-one', species: 'Coconut' },
+  ];
+  assert.deepEqual(filterTreesBySpecies(typedTrees, 'MANGO').map((item: { id: string }) => item.id), ['mango-one', 'mango-two']);
+  assert.deepEqual(filterTreesBySpecies(typedTrees, 'Coconut').map((item: { id: string }) => item.id), ['coconut-one']);
+  assert.deepEqual(filterTreesBySpecies(typedTrees, '').map((item: { id: string }) => item.id), []);
+  console.log('PASS office tree selector filters by selected species and blocks untyped tree lists');
   const { TaskEvidencePanel } = await vite.ssrLoadModule('/src/components/field-tasks/task-evidence.tsx');
   const { TransitionDialog } = await vite.ssrLoadModule('/src/components/records.tsx');
   const taskDrafts = await vite.ssrLoadModule('/src/lib/field-task-drafts.ts');
