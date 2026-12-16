@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
 import { LanguageToggle, useSiteLanguage } from '@/components/site/language';
-import brandLogo from '@assets/PickMyTree_Adopt_a_Tree_Logo_1797224176638.png';
+import brandLogo from '@assets/PickMyTree_Eco_Logo_1797436249700.png';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -31,8 +31,8 @@ export function Wordmark({ light = false }: { light?: boolean }) {
     <span className={cn('inline-flex shrink-0 overflow-hidden rounded-md bg-white', light && 'shadow-sm ring-1 ring-white/20')}>
       <img
         src={brandLogo}
-        alt="Pick My Tree — Adopt a tree, enjoy nature."
-        className="h-12 w-auto max-w-[138px] object-contain min-[480px]:h-16 min-[480px]:max-w-[200px]"
+        alt="Pick My Tree — Adopt a Tree • Enjoy Nature"
+        className="h-16 w-auto max-w-[210px] object-contain min-[480px]:h-24 min-[480px]:max-w-[300px]"
         data-testid="img-brand-logo"
       />
     </span>
@@ -60,7 +60,7 @@ function Header() {
 
   return (
     <header className={cn('sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'shadow-md')}>
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 md:px-8">
+      <div className="mx-auto flex h-[80px] max-w-7xl items-center justify-between px-5 min-[480px]:h-[104px] md:px-8">
         <Link href="/" className="-ml-3 md:-ml-5" data-testid="link-home"><Wordmark /></Link>
         <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
