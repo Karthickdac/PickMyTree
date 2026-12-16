@@ -185,6 +185,37 @@ Software gaps and external dependencies are deliberately distinguished.
   low findings; SAST and privacy-dataflow scans returned no findings. These
   automated checks do not replace manual review or production acceptance.
 
+## Signed-in and payment acceptance run — 2026-12-16
+
+- Production deployment metadata reports `https://pickmytree.replit.app` as the
+  active URL with a successful build. Production `AUTH0_BASE_URL` matches that
+  origin, and the public `/api/v1/auth/config` endpoint returned HTTP 200 with
+  phone authentication configured.
+- A production Auth0 authorization request used
+  `https://pickmytree.replit.app/api/auth/callback` and `connection=sms`.
+  Auth0 redirected to its `/u/login/identifier` screen, indicating that this
+  production callback was accepted for authorization. No phone number was
+  entered, no SMS was requested, and no OTP callback completed. The Auth0
+  dashboard's full allowed-origin, callback and logout lists were not inspected.
+- Isolated role tests passed: `verify-customer-service.ts` passed all 20 groups
+  and `verify-team-sales.ts` passed all 4 groups. Their MFA cases use synthetic
+  token claims; they confirm that SMS-only claims do not satisfy the privileged
+  MFA gate, but do not establish Auth0's real MFA enrollment or enforcement.
+- `verify-razorpay-test-flow.ts` passed all 4 groups and created one real unpaid
+  Razorpay Test Mode order. Capture lookup and a valid signed webhook were
+  simulated inside the isolated test. No payment was captured and no webhook
+  was delivered by Razorpay, so the paid customer journey remains unverified.
+- `verify-guided-ui.ts` passed its isolated component checks, including checkout,
+  test-payment handoff, sign-in return choices, and certificate recovery. The
+  API and web TypeScript checks passed. Mobile screenshots at 402 × 874 showed
+  the public homepage and sign-in entry. The browser remained signed out; no
+  authenticated customer or staff page was exercised.
+- Role-permission behavior has isolated API evidence, but interactive
+  accessibility acceptance (keyboard, screen reader and WCAG audit) and
+  physical-device/field acceptance were not performed.
+- No live payment was enabled or attempted. Do not represent these results as
+  paid, signed-in, accessibility, field or launch acceptance.
+
 ## External dependencies — distinct from unfinished software
 
 - Actual farm authority, current qualified inspections, real tree/farm photos
