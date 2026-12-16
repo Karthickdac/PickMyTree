@@ -36,6 +36,24 @@ The full remaining-work register is `docs/implementation-status.md`.
   can select the Agent team separately for personal commissions, withdrawals
   and booking history. Never combine balances across those teams.
 - Operational metrics and aggregate CSV: `/manage/reports`.
+- Office counter bookings: `/manage/office-bookings` (Super Admin,
+  Administrator or Office Staff; recent MFA required). Choose the listed tree,
+  its current approved offer and fulfilment, then enter the customer's
+  international-format phone number. Cash bookings can use either:
+  - **Signed paper:** record the signed-form reference and unique cash receipt
+    reference. The adoption activates immediately; the customer can claim it by
+    OTP later, and staff can print its certificate.
+  - **Customer OTP:** copy/share the consent link. The customer signs in with
+    that phone, reviews and accepts the agreement, then the booking appears as
+    **Cash due**. Staff records the receipt to activate the adoption and enable
+    certificate printing.
+  Online bookings create a customer OTP checkout link; the customer completes
+  Razorpay payment. The app does not send links through SMS or WhatsApp. Office
+  booking and cash recording are available only when owner-enabled live
+  collection is on. Cash refunds are not processed in the app.
+- Agent and Team Head booking links are under `/manage/sales` and are online-only.
+  Team Heads select the Agent credited for each booking; existing commission
+  rules apply.
 - In `/workspace/trees`, open an approved tree to generate its permanent QR label.
   Generation requires recent MFA and farm scope and writes an audit event. The
   QR opens only the public tree page; it contains no restricted coordinates.

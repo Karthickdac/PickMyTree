@@ -11,6 +11,7 @@ export type OfficeBookingStatus = typeof OfficeBookingStatus[keyof typeof Office
 
 export const OfficeBookingStatus = {
   'cash-received': 'cash-received',
+  'cash-due': 'cash-due',
   'link-open': 'link-open',
   'checkout-started': 'checkout-started',
   active: 'active',

@@ -53,7 +53,8 @@ export async function verifyCertificate(code: string) {
   const [order] = await db.select().from(table).where(eq(table.id, source.id));
   if (!order) return VerifyPurchaseCertificateResponse.parse(unavailable);
   const cashReceiptVerified = source.kind === "a" && "paymentMethod" in order && order.paymentMethod === "cash" &&
-    !!order.cashReceiptReference && !!order.cashRecordedBy && order.consentMethod === "signed-paper";
+    !!order.cashReceiptReference && !!order.cashRecordedBy &&
+    ["signed-paper", "customer-otp"].includes(order.consentMethod);
   let certificate: CertificateData;
   try { certificate = await readCertificate(order.id, order.customerId, source.kind === "t", false); }
   catch (error) { if (!(error instanceof PlatformError)) throw error; return VerifyPurchaseCertificateResponse.parse(unavailable); }

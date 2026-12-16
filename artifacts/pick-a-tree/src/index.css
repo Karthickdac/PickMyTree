@@ -328,6 +328,32 @@ body::after {
   background-image: repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, hsl(var(--ivory) / 0.06) 22px 23px);
 }
 
+/* Staff navigation: a quiet field-ledger surface with clear, compact group rhythm. */
+.app-sidebar {
+  background:
+    radial-gradient(ellipse at 10% 0%, hsl(153 37% 24% / .48), transparent 48%),
+    linear-gradient(165deg, hsl(157 43% 13%), hsl(160 50% 10%) 58%, hsl(160 55% 8%));
+  box-shadow: inset -1px 0 hsl(42 48% 96% / .08);
+}
+.app-sidebar-head {
+  background: linear-gradient(180deg, hsl(42 48% 96% / .025), transparent);
+}
+.nav-group + .nav-group {
+  border-top: 1px solid hsl(42 48% 96% / .07);
+  padding-top: .3rem;
+}
+.app-sidebar nav::-webkit-scrollbar { width: 5px; }
+.app-sidebar nav::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: hsl(42 48% 96% / .16);
+}
+.app-sidebar nav::-webkit-scrollbar-track { background: transparent; }
+.app-sidebar-footer { backdrop-filter: blur(10px); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-sidebar a,
+  .app-sidebar button { transition-duration: 140ms; }
+}
+
 @keyframes sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 .animate-sway { animation: sway 7s ease-in-out infinite; transform-origin: bottom center; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

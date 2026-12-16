@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Clipboard, ExternalLink, FileText, LockKeyhole, RefreshCw, ShieldCheck, TreeDeciduous, Users } from "lucide-react";
 import {
   getListOfficeBookingsQueryKey, getGetMeQueryKey, useClaimOfficeBooking, useCreateOfficeBooking,
+  useRecordOfficeCashPayment,
   useGetMe, useListOfficeBookings, useListPublicTrees, useGetAdoptionCheckout,
   getGetAdoptionCheckoutQueryKey, type OfficeBooking, type OfficeBookingInput,
 } from "@workspace/api-client-react";
@@ -23,6 +24,7 @@ const outline = "inline-flex items-center justify-center gap-2 rounded-full bord
 
 const statusMap: Record<OfficeBooking["status"], { label: string; tone: string }> = {
   "cash-received": { label: "Cash recorded", tone: "bg-leaf/15 text-emerald" },
+  "cash-due": { label: "Cash due", tone: "bg-harvest/15 text-soil" },
   "link-open": { label: "Link open", tone: "bg-harvest/15 text-soil" },
   "checkout-started": { label: "Checkout started", tone: "bg-harvest/15 text-soil" },
   active: { label: "Paid", tone: "bg-leaf/15 text-emerald" },
@@ -55,6 +57,7 @@ function OfficeBookingWorkspace() {
   const checkout = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId) } });
   const [offerId, setOfferId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "online">("cash");
+  const [consentMethod, setConsentMethod] = useState<OfficeBookingInput["consentMethod"]>("signed-paper");
   const [fulfilment, setFulfilment] = useState<OfficeBookingInput["fulfilment"]>("pickup");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("+91");
@@ -66,9 +69,11 @@ function OfficeBookingWorkspace() {
   const availableOffers = checkout.data?.offers ?? [];
   const liveCollectionReady = checkout.data?.payment.mode === "live" && checkout.data.payment.acceptingPayments;
   const canSubmit = !!treeId && !!offerId && customerName.trim().length >= 2 && /^\+[1-9][0-9]{7,14}$/.test(customerPhone.trim()) &&
-    (paymentMethod === "online" || receipt.trim().length >= 3) && (paymentMethod !== "online" || reference.length === 0) &&
+    (paymentMethod !== "cash" || consentMethod !== "signed-paper" || (receipt.trim().length >= 3 && reference.trim().length >= 3)) &&
     (fulfilment !== "delivery" || address.trim().length > 0);
-  const cashCount = useMemo(() => (records.data?.items ?? []).filter((item) => item.paymentMethod === "cash").length, [records.data]);
+  const cashCount = useMemo(() => (records.data?.items ?? []).filter((item) =>
+    item.paymentMethod === "cash" && ["cash-received", "active", "claimed"].includes(item.status),
+  ).length, [records.data]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,15 +81,15 @@ function OfficeBookingWorkspace() {
     setCreated(null);
     const payload: OfficeBookingInput = {
       treeId, offerId, customerName: customerName.trim(), customerPhone: customerPhone.trim(),
-      fulfilment, paymentMethod, consentMethod: paymentMethod === "cash" ? "signed-paper" : "customer-otp",
+      fulfilment, paymentMethod, consentMethod: paymentMethod === "online" ? "customer-otp" : consentMethod,
       ...(fulfilment === "delivery" ? { deliveryAddress: address.trim() } : {}),
-      ...(paymentMethod === "cash" ? { consentReference: reference.trim(), cashReceiptReference: receipt.trim() } : {}),
+      ...(paymentMethod === "cash" && consentMethod === "signed-paper" ? { consentReference: reference.trim(), cashReceiptReference: receipt.trim() } : {}),
     };
     create.mutate({ data: payload }, {
       onSuccess: (booking) => {
         setCreated(booking);
         setCustomerName(""); setCustomerPhone("+91"); setReference(""); setReceipt(""); setAddress("");
-        toast({ title: paymentMethod === "cash" ? "Cash booking recorded" : "Customer checkout link created" });
+        toast({ title: paymentMethod === "cash" && consentMethod === "signed-paper" ? "Cash booking recorded" : paymentMethod === "cash" ? "Customer consent link created" : "Customer checkout link created" });
         void queryClient.invalidateQueries({ queryKey: getListOfficeBookingsQueryKey() });
       },
       onError: (error) => toast({ title: "Booking could not be created", description: errorMessage(error), variant: "destructive" }),
@@ -96,7 +101,7 @@ function OfficeBookingWorkspace() {
     <div className="mb-7 grid gap-4 sm:grid-cols-[1fr_auto]">
       <div className="rounded-2xl border border-leaf/25 bg-leaf/5 p-4">
         <p className="flex items-center gap-2 text-sm font-semibold text-emerald"><ShieldCheck className="h-4 w-4" />A clear record, every time</p>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Cash requires signed-paper consent and a receipt reference. Online checkout links use customer OTP consent. Customers complete payment themselves; links are copied or shared in your browser only.</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">For cash, record signed-paper consent and the receipt now, or send an OTP-consent link and record cash after the customer accepts. Online links use customer OTP. Links are copied or shared in your browser only.</p>
       </div>
       <div className="flex min-w-40 flex-col justify-center rounded-2xl bg-emerald px-5 py-4 text-ivory"><span className="eyebrow text-ivory/60">Recorded cash</span><strong className="mt-1 font-display text-3xl">{cashCount}</strong></div>
     </div>
@@ -125,11 +130,16 @@ function OfficeBookingWorkspace() {
             </div></fieldset>
           </div>
           {fulfilment === "delivery" && <label className="grid gap-1.5 text-sm font-medium">Delivery address<textarea required maxLength={2000} rows={3} value={address} onChange={(event) => setAddress(event.target.value)} className={control} placeholder="House, street, town, district, PIN" data-testid="input-office-address" /></label>}
-          {paymentMethod === "cash" ? <div className="grid gap-4 rounded-xl border border-leaf/25 bg-leaf/5 p-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium">Signed-paper consent reference<input required minLength={3} maxLength={160} value={reference} onChange={(event) => setReference(event.target.value)} className={control} placeholder="Form or register reference" data-testid="input-office-consent-reference" /></label>
-            <label className="grid gap-1.5 text-sm font-medium">Cash receipt reference<input required minLength={3} maxLength={160} value={receipt} onChange={(event) => setReceipt(event.target.value)} className={control} placeholder="Receipt number" data-testid="input-office-receipt-reference" /></label>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">Cash is recorded only with a signed-paper consent reference and receipt reference. The customer can later claim this booking after signing in.</p>
-          </div> : <p className="rounded-xl border border-harvest/25 bg-harvest/10 p-3 text-sm text-soil">Customer OTP consent is required. This creates a checkout link; payment is completed by the customer after signing in with this phone number.</p>}
+           {paymentMethod === "cash" ? <div className="space-y-3 rounded-xl border border-leaf/25 bg-leaf/5 p-4">
+             <fieldset className="grid gap-2 text-sm"><legend className="font-medium">Consent method</legend><div className="grid gap-2 sm:grid-cols-2">
+               {(["signed-paper", "customer-otp"] as const).map((method) => <button key={method} type="button" role="radio" aria-checked={consentMethod === method} onClick={() => { setConsentMethod(method); setReference(""); setReceipt(""); }} className={`rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${consentMethod === method ? "border-emerald bg-secondary text-emerald" : "border-border text-muted-foreground hover:border-leaf"}`} data-testid={`option-office-consent-${method}`}>{method === "signed-paper" ? "Signed-paper consent" : "Customer OTP consent"}</button>)}
+             </div></fieldset>
+             {consentMethod === "signed-paper" ? <div className="grid gap-4 sm:grid-cols-2">
+               <label className="grid gap-1.5 text-sm font-medium">Signed-paper consent reference<input required minLength={3} maxLength={160} value={reference} onChange={(event) => setReference(event.target.value)} className={control} placeholder="Form or register reference" data-testid="input-office-consent-reference" /></label>
+               <label className="grid gap-1.5 text-sm font-medium">Cash receipt reference<input required minLength={3} maxLength={160} value={receipt} onChange={(event) => setReceipt(event.target.value)} className={control} placeholder="Receipt number" data-testid="input-office-receipt-reference" /></label>
+               <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">Record the signed-consent reference and cash receipt now. The customer can claim this booking later by OTP.</p>
+             </div> : <p className="text-xs leading-relaxed text-muted-foreground">Create a private link for the customer to sign in and accept the agreement. The booking stays pending until office staff records the cash receipt.</p>}
+           </div> : <p className="rounded-xl border border-harvest/25 bg-harvest/10 p-3 text-sm text-soil">Customer OTP consent is required. The customer signs in with this phone number and completes payment online.</p>}
           <button type="submit" disabled={!canSubmit || create.isPending || treesQuery.isLoading || !liveCollectionReady} className={`${primary} w-full`} data-testid="button-create-office-booking">{create.isPending ? "Saving booking…" : paymentMethod === "cash" ? "Record cash booking" : "Create customer checkout link"}<ArrowRight className="h-4 w-4" /></button>
           {create.isError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{errorMessage(create.error)} Check the customer, selection and references, then try again.</p>}
         </form>
@@ -148,27 +158,54 @@ function OfficeBookingWorkspace() {
 
 function CreatedResult({ booking }: { booking: OfficeBooking }) {
   const [copied, setCopied] = useState(false);
-  const resource = booking.paymentMethod === "cash" ? booking.claimUrl : booking.checkoutUrl;
+  const resource = booking.claimUrl ?? booking.checkoutUrl;
   const href = resource ? fullUrl(resource) : "";
   async function copy() { if (!href) return; await navigator.clipboard.writeText(href); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
+  const title = booking.paymentMethod === "cash" && booking.consentMethod === "signed-paper"
+    ? "Cash booking recorded"
+    : booking.paymentMethod === "cash" ? "Customer consent link ready" : "Customer checkout link ready";
   return <div className="mt-5 rounded-xl border border-leaf/35 bg-leaf/5 p-4" role="status" data-testid="panel-office-created">
-    <p className="flex items-center gap-2 font-semibold text-emerald"><Check className="h-4 w-4" />{booking.paymentMethod === "cash" ? "Cash booking recorded" : "Customer checkout link ready"}</p>
+    <p className="flex items-center gap-2 font-semibold text-emerald"><Check className="h-4 w-4" />{title}</p>
     <p className="mt-1 text-sm text-muted-foreground">{booking.treeName} · {booking.schemeName} · {formatPaise(booking.totalPaise)}</p>
     {href && <><a className="mt-3 block break-all font-mono text-xs text-emerald underline" href={href} target="_blank" rel="noreferrer" data-testid="link-office-created">{href}</a><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={copy} className={outline} data-testid="button-copy-office-link"><Clipboard className="h-4 w-4" />{copied ? "Copied" : "Copy link"}</button><a className={outline} href={href} target="_blank" rel="noreferrer" data-testid="button-open-office-link"><ExternalLink className="h-4 w-4" />Open link</a></div></>}
-    {booking.paymentMethod === "online" && <p className="mt-3 text-xs text-muted-foreground">No SMS or WhatsApp has been sent. Share this link yourself using your browser’s copy or share controls.</p>}
+    {booking.consentMethod === "customer-otp" && <p className="mt-3 text-xs text-muted-foreground">{booking.paymentMethod === "cash" ? "The customer must sign in and accept the agreement before you record the cash receipt. " : ""}No SMS or WhatsApp has been sent. Share this link yourself.</p>}
   </div>;
 }
 
 function BookingRow({ booking }: { booking: OfficeBooking }) {
   const [copied, setCopied] = useState(false);
+  const [receipt, setReceipt] = useState("");
+  const [error, setError] = useState("");
+  const collectCash = useRecordOfficeCashPayment();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const status = statusMap[booking.status];
-  const shareable = booking.paymentMethod === "cash" ? booking.claimUrl : booking.checkoutUrl;
+  const shareable = booking.claimUrl ?? booking.checkoutUrl;
   const url = shareable ? fullUrl(shareable) : "";
   async function copy() { if (!url) return; await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
+  function recordCash(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reference = receipt.trim();
+    if (reference.length < 3 || collectCash.isPending) return;
+    setError("");
+    collectCash.mutate({ bookingId: booking.id, data: { cashReceiptReference: reference } }, {
+      onSuccess: () => {
+        setReceipt("");
+        toast({ title: "Cash receipt recorded", description: "The adoption is active and its certificate is ready." });
+        void queryClient.invalidateQueries({ queryKey: getListOfficeBookingsQueryKey() });
+      },
+      onError: (reason) => setError(errorMessage(reason)),
+    });
+  }
   return <article className="rounded-xl border border-border bg-background/60 p-4 transition-colors hover:border-leaf/40" data-testid={`row-office-booking-${booking.id}`}>
     <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-emerald">{booking.customerName}</p><p className="mt-0.5 text-xs text-muted-foreground">{booking.customerPhoneMasked} · {booking.treeName} · {booking.schemeName}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${status.tone}`} data-testid={`status-office-${booking.id}`}>{status.label}</span></div>
-    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs sm:grid-cols-4"><div><span className="eyebrow text-[9px] text-muted-foreground">Amount</span><p className="mt-1 font-mono font-semibold text-emerald">{formatPaise(booking.totalPaise)}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Method</span><p className="mt-1">{booking.paymentMethod === "cash" ? "Cash · signed paper" : "Online · customer OTP"}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Reference</span><p className="mt-1 font-mono">{booking.orderId ?? booking.cashReceiptReference ?? "—"}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Recorded</span><p className="mt-1">{formatDate(booking.createdAt)}</p></div></div>
-    {(url || booking.certificateUrl) && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">{url && <button type="button" onClick={copy} className={outline} data-testid={`button-copy-office-${booking.id}`}><Clipboard className="h-3.5 w-3.5" />{copied ? "Copied" : booking.paymentMethod === "cash" ? "Copy claim link" : "Copy checkout link"}</button>}{booking.certificateUrl && booking.paymentMethod === "cash" && <a href={`${basePath}${booking.certificateUrl}`} className={outline} target="_blank" rel="noreferrer" data-testid={`link-certificate-office-${booking.id}`}><FileText className="h-3.5 w-3.5" />Print certificate</a>}</div>}
+    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs sm:grid-cols-4"><div><span className="eyebrow text-[9px] text-muted-foreground">Amount</span><p className="mt-1 font-mono font-semibold text-emerald">{formatPaise(booking.totalPaise)}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Method</span><p className="mt-1">{booking.paymentMethod === "cash" ? `Cash · ${booking.consentMethod === "signed-paper" ? "signed paper" : "customer OTP"}` : "Online · customer OTP"}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Reference</span><p className="mt-1 font-mono">{booking.cashReceiptReference ?? booking.orderId ?? "—"}</p></div><div><span className="eyebrow text-[9px] text-muted-foreground">Recorded</span><p className="mt-1">{formatDate(booking.createdAt)}</p></div></div>
+    {(url || booking.certificateUrl) && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">{url && <button type="button" onClick={copy} className={outline} data-testid={`button-copy-office-${booking.id}`}><Clipboard className="h-3.5 w-3.5" />{copied ? "Copied" : booking.claimUrl ? "Copy claim link" : "Copy checkout link"}</button>}{booking.certificateUrl && booking.paymentMethod === "cash" && <a href={`${basePath}${booking.certificateUrl}`} className={outline} target="_blank" rel="noreferrer" data-testid={`link-certificate-office-${booking.id}`}><FileText className="h-3.5 w-3.5" />Print certificate</a>}</div>}
+    {booking.status === "cash-due" && <form onSubmit={recordCash} className="mt-3 grid gap-2 rounded-xl border border-harvest/30 bg-harvest/10 p-3 sm:grid-cols-[1fr_auto] sm:items-end" data-testid={`form-collect-cash-${booking.id}`}>
+      <label className="grid gap-1.5 text-xs font-medium">Cash receipt reference<input required minLength={3} maxLength={160} value={receipt} onChange={(event) => setReceipt(event.target.value)} className={control} placeholder="Receipt number" data-testid={`input-collect-cash-${booking.id}`} /></label>
+      <button type="submit" disabled={receipt.trim().length < 3 || collectCash.isPending} className={primary} data-testid={`button-collect-cash-${booking.id}`}>{collectCash.isPending ? "Recording…" : "Confirm cash received"}</button>
+      {error && <p role="alert" className="text-xs text-destructive sm:col-span-2">{error}</p>}
+    </form>}
     {booking.paymentMethod === "cash" && !booking.identityClaimed && booking.status !== "claimed" && <p className="mt-2 text-[11px] text-muted-foreground">Awaiting customer identity claim after sign-in.</p>}
   </article>;
 }

@@ -146,6 +146,7 @@ import type {
   OfficeBookingClaimInput,
   OfficeBookingInput,
   OfficeBookingPage,
+  OfficeCashCollectionInput,
   OperationsExport,
   OperationsExportInput,
   OperationsReport,
@@ -2361,6 +2362,89 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getClaimOfficeBookingMutationOptions(options), queryClient);
+    }
+
+export const getRecordOfficeCashPaymentUrl = (bookingId: string,) => {
+
+
+
+
+  return `/api/v1/office/bookings/${bookingId}/cash`
+}
+
+export const recordOfficeCashPayment = async (bookingId: string,
+    officeCashCollectionInput: OfficeCashCollectionInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficeBooking> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficeBooking>(getRecordOfficeCashPaymentUrl(bookingId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officeCashCollectionInput)
+  }
+);}
+
+
+
+
+
+export const getRecordOfficeCashPaymentMutationKey = () => ['recordOfficeCashPayment'] as const;
+
+export const getRecordOfficeCashPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOfficeCashPayment>>, TError,RecordOfficeCashPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordOfficeCashPayment>>, TError,RecordOfficeCashPaymentMutationVariables, TContext> => {
+
+const mutationKey = getRecordOfficeCashPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordOfficeCashPayment>>, RecordOfficeCashPaymentMutationVariables> = (props) => {
+          const {bookingId,data} = props ?? {};
+
+          return  recordOfficeCashPayment(bookingId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordOfficeCashPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof recordOfficeCashPayment>>>
+    export type RecordOfficeCashPaymentMutationBody = BodyType<OfficeCashCollectionInput>
+    export type RecordOfficeCashPaymentMutationError = ErrorType<unknown>
+    export type RecordOfficeCashPaymentMutationVariables = {bookingId: string;data: BodyType<OfficeCashCollectionInput>}
+
+    export const useRecordOfficeCashPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOfficeCashPayment>>, TError,RecordOfficeCashPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordOfficeCashPayment>>,
+        TError,
+        RecordOfficeCashPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordOfficeCashPaymentMutationOptions(options), queryClient);
     }
 
 export const getDownloadOfficeBookingCertificateUrl = (bookingId: string,) => {

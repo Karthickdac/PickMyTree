@@ -9,6 +9,7 @@ import {
 import {
   CreateManagedSchemeBody, CreateOfficeBookingBody, CreateOfficeBookingResponse,
   ListOfficeBookingsResponse, ClaimOfficeBookingBody, ClaimOfficeBookingResponse,
+  RecordOfficeCashPaymentBody, RecordOfficeCashPaymentResponse,
 } from "@workspace/api-zod";
 import { actor, can, identify, isAdmin, PlatformError, requireMfa } from "../lib/platform/access";
 import { paymentAvailability } from "../lib/platform/razorpay";
@@ -39,9 +40,13 @@ function bookingDTO(
   order?: typeof adoptionOrders.$inferSelect | null,
   urls: { checkoutUrl?: string | null; claimUrl?: string | null } = {},
 ) {
-  const expired = intent.status === "open" && !!intent.expiresAt && intent.expiresAt.valueOf() <= Date.now();
+  const expiredLink = intent.status === "open" && !!intent.expiresAt && intent.expiresAt.valueOf() <= Date.now();
+  const expiredOrder = !!order && ["reserved", "creating-payment", "payment-pending"].includes(order.state) &&
+    order.expiresAt.valueOf() <= Date.now();
+  const expired = expiredLink || expiredOrder;
   const status = expired ? "expired" as const
-    : intent.paymentMethod === "cash" ? intent.status === "claimed" ? "claimed" as const : "cash-received" as const
+    : order?.paymentMethod === "cash-pending" ? "cash-due" as const
+    : order?.state === "active" && order.paymentMethod === "cash" && !intent.claimedBy ? "cash-received" as const
     : order?.state === "active" ? "active" as const
     : order ? "checkout-started" as const : "link-open" as const;
   return CreateOfficeBookingResponse.parse({
@@ -65,7 +70,9 @@ router.post("/v1/office/bookings/claim", identify, async (req, res): Promise<voi
   const order = await db.transaction(async (tx) => {
     await tx.execute(commerceLock);
     const [intent] = await tx.select().from(officeBookingIntents).where(eq(officeBookingIntents.tokenHash, tokenHash)).for("update");
-    if (!intent || intent.paymentMethod !== "cash" || !intent.orderId) throw new PlatformError(404, "This office booking claim link is invalid.");
+    if (!intent || intent.paymentMethod !== "cash" || intent.consentMethod !== "signed-paper" || !intent.orderId) {
+      throw new PlatformError(404, "This office booking claim link is invalid.");
+    }
     if (intent.status === "claimed") {
       if (intent.claimedBy !== user.id) throw new PlatformError(409, "This booking has already been claimed by another account.");
       const [alreadyClaimed] = await tx.select().from(adoptionOrders).where(and(
@@ -127,13 +134,65 @@ router.get("/v1/office/bookings", identify, async (req, res): Promise<void> => {
   }));
 });
 
+router.post("/v1/office/bookings/:bookingId/cash", identify, async (req, res): Promise<void> => {
+  const user = actor(req);
+  assertOfficeUser(user);
+  const bookingId = z.string().uuid().parse(req.params.bookingId);
+  const input = RecordOfficeCashPaymentBody.parse(req.body);
+  const payment = paymentAvailability();
+  if (payment.mode !== "live" || !payment.acceptingPayments) {
+    throw new PlatformError(409, "Cash collection requires owner-enabled live adoption collection.");
+  }
+  const order = await db.transaction(async (tx) => {
+    await tx.execute(commerceLock);
+    const [intent] = await tx.select().from(officeBookingIntents).where(eq(officeBookingIntents.id, bookingId)).for("update");
+    if (!intent || (!isAdmin(user) && intent.createdBy !== user.id) || !intent.orderId) {
+      throw new PlatformError(404, "Office booking not found.");
+    }
+    if (intent.paymentMethod !== "cash" || intent.consentMethod !== "customer-otp" || !intent.claimedBy) {
+      throw new PlatformError(409, "Only an OTP-consented cash booking can be collected here.");
+    }
+    const [current] = await tx.select().from(adoptionOrders).where(eq(adoptionOrders.id, intent.orderId)).for("update");
+    if (!current) throw new PlatformError(404, "Office booking order not found.");
+    if (current.state === "active" && current.paymentMethod === "cash" &&
+      current.cashReceiptReference === input.cashReceiptReference.trim()) return { intent, order: current };
+    if (current.state !== "reserved" || current.paymentMethod !== "cash-pending" || current.expiresAt.valueOf() <= Date.now()) {
+      throw new PlatformError(409, "This office cash reservation has expired or already changed. Check its status before collecting cash.");
+    }
+    const [receiptInUse] = await tx.select({ id: adoptionOrders.id }).from(adoptionOrders)
+      .where(eq(adoptionOrders.cashReceiptReference, input.cashReceiptReference.trim()));
+    if (receiptInUse) throw new PlatformError(409, "This cash receipt reference was already recorded.");
+    const now = new Date();
+    const [updated] = await tx.update(adoptionOrders).set({
+      state: "active", paymentMethod: "cash", cashReceiptReference: input.cashReceiptReference.trim(),
+      cashRecordedBy: user.id, activatedAt: now, endsAt: endOfTerm(now, Number(current.agreement.durationMonths)),
+      updatedAt: now,
+    }).where(eq(adoptionOrders.id, current.id)).returning();
+    const [updatedIntent] = await tx.update(officeBookingIntents).set({
+      cashReceiptReference: input.cashReceiptReference.trim(), status: "cash-received", updatedAt: now,
+    }).where(eq(officeBookingIntents.id, intent.id)).returning();
+    await tx.insert(auditEvents).values({
+      actorId: user.id, module: "adoptions", recordId: current.id, action: "office-cash-payment-recorded",
+      reason: "Office staff confirmed cash after the customer signed in with OTP and accepted the agreement.",
+      after: { officeBookingId: intent.id, receiptReference: input.cashReceiptReference.trim(), totalPaise: current.totalPaise },
+    });
+    return { intent: updatedIntent!, order: updated! };
+  });
+  const response = bookingDTO(order.intent, String(order.order.treeSnapshot.name ?? "Tree"),
+    String(order.order.agreement.name ?? "Adoption"), order.order.totalPaise, order.order);
+  res.json(RecordOfficeCashPaymentResponse.parse(response));
+});
+
 router.post("/v1/office/bookings", identify, async (req, res): Promise<void> => {
   const user = actor(req), input = CreateOfficeBookingBody.parse(req.body);
   assertOfficeUser(user);
   if (!phonePattern.test(input.customerPhone)) throw new PlatformError(400, "Enter the customer's mobile number in international format.");
   if (input.paymentMethod === "cash") {
-    if (input.consentMethod !== "signed-paper" || !input.consentReference?.trim() || !input.cashReceiptReference?.trim()) {
-      throw new PlatformError(400, "Cash bookings require a recorded signed-consent reference and a unique cash receipt reference.");
+    if (input.consentMethod === "signed-paper" && (!input.consentReference?.trim() || !input.cashReceiptReference?.trim())) {
+      throw new PlatformError(400, "Cash bookings with signed-paper consent require a consent reference and cash receipt reference.");
+    }
+    if (input.consentMethod === "customer-otp" && (input.consentReference || input.cashReceiptReference)) {
+      throw new PlatformError(400, "Cash bookings with customer OTP consent collect the receipt after the customer accepts online.");
     }
     const payment = paymentAvailability();
     if (payment.mode !== "live" || !payment.acceptingPayments) {
@@ -154,7 +213,7 @@ router.post("/v1/office/bookings", identify, async (req, res): Promise<void> => 
   const consentReference = input.consentReference?.trim() ?? null;
   const cashReceiptReference = input.cashReceiptReference?.trim() ?? null;
 
-  if (input.paymentMethod === "online") {
+  if (input.paymentMethod === "online" || input.consentMethod === "customer-otp") {
     const [tree] = await db.select().from(workflowRecords).where(and(
       eq(workflowRecords.id, input.treeId), eq(workflowRecords.module, "trees"),
     ));
@@ -169,17 +228,20 @@ router.post("/v1/office/bookings", identify, async (req, res): Promise<void> => 
       tokenHash: hashToken(token), createdBy: user.id, treeId: tree.id, approvalId: approval.id,
       customerName: input.customerName.trim(), customerPhone: input.customerPhone,
       fulfilment: input.fulfilment, deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
-      paymentMethod: "online", consentMethod: "customer-otp", status: "open", expiresAt,
+      paymentMethod: input.paymentMethod, consentMethod: "customer-otp", status: "open", expiresAt,
     }).returning();
     await db.insert(auditEvents).values({
       actorId: user.id, module: "adoptions", recordId: intent!.id, action: "office-payment-link-created",
-      reason: "Office staff created a customer-specific online checkout link; payment remains customer-controlled.",
-      after: { treeId: tree.id, approvalId: approval.id, paymentMethod: "online" },
+      reason: input.paymentMethod === "cash"
+        ? "Office staff created a customer OTP-consent link; cash remains due at the office."
+        : "Office staff created a customer-specific online checkout link; payment remains customer-controlled.",
+      after: { treeId: tree.id, approvalId: approval.id, paymentMethod: input.paymentMethod, consentMethod: "customer-otp" },
     });
     const c = CreateManagedSchemeBody.parse({ name: approval.snapshot.name, configuration: approval.snapshot.configuration }).configuration;
     const total = c.feePaise + Math.round(c.feePaise * c.taxBps / 10000) +
       (input.fulfilment === "delivery" ? c.deliveryFeePaise : 0);
-    const checkoutUrl = `/checkout/${encodeURIComponent(tree.id)}?offer=${encodeURIComponent(approval.id)}&office=${encodeURIComponent(token)}`;
+    const checkoutUrl = `/checkout/${encodeURIComponent(tree.id)}?offer=${encodeURIComponent(approval.id)}&office=${encodeURIComponent(token)}` +
+      (input.paymentMethod === "cash" ? "&officePayment=cash" : "");
     res.status(201).json(CreateOfficeBookingResponse.parse(bookingDTO(
       intent!, tree.title, offer.name, total, null, { checkoutUrl },
     )));

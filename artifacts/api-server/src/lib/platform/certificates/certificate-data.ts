@@ -15,7 +15,7 @@ export async function readCertificate(orderId: string, customerId: string, testT
   const testOnly = testTable || ("mode" in row && row.mode === "test");
   const issuedAt = "completedAt" in row ? row.completedAt : row.activatedAt;
   const cashRecorded = !testTable && "paymentMethod" in row && row.paymentMethod === "cash" &&
-    !!row.cashReceiptReference && !!row.cashRecordedBy && row.consentMethod === "signed-paper";
+    !!row.cashReceiptReference && !!row.cashRecordedBy && ["signed-paper", "customer-otp"].includes(row.consentMethod);
   const gatewayPaymentVerified = !!row.paymentId && /^pay_[A-Za-z0-9]+$/.test(row.paymentId) &&
     !!row.providerOrderId && /^order_[A-Za-z0-9]+$/.test(row.providerOrderId);
   if (row.state !== "active" || (!cashRecorded && !gatewayPaymentVerified) || !issuedAt) {

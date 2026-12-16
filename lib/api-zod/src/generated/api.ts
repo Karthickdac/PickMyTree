@@ -1303,7 +1303,7 @@ export const ReserveAdoptionResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1354,7 +1354,7 @@ export const GetAdoptionOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1393,7 +1393,7 @@ export const ListOfficeBookingsResponse = zod.object({
   "totalPaise": zod.int(),
   "paymentMethod": zod.enum(['cash', 'online']),
   "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
-  "status": zod.enum(['cash-received', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
+  "status": zod.enum(['cash-received', 'cash-due', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
   "checkoutUrl": zod.string().nullable(),
   "claimUrl": zod.string().nullable(),
   "certificateUrl": zod.string().nullable(),
@@ -1442,7 +1442,7 @@ export const CreateOfficeBookingResponse = zod.object({
   "totalPaise": zod.int(),
   "paymentMethod": zod.enum(['cash', 'online']),
   "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
-  "status": zod.enum(['cash-received', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
+  "status": zod.enum(['cash-received', 'cash-due', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
   "checkoutUrl": zod.string().nullable(),
   "claimUrl": zod.string().nullable(),
   "certificateUrl": zod.string().nullable(),
@@ -1481,7 +1481,7 @@ export const ClaimOfficeBookingResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1506,6 +1506,40 @@ export const ClaimOfficeBookingResponse = zod.object({
   "exclusions": zod.string()
 }),
   "message": zod.string()
+})
+
+
+export const RecordOfficeCashPaymentParams = zod.object({
+  "bookingId": zod.uuid()
+})
+
+export const recordOfficeCashPaymentBodyCashReceiptReferenceMin = 3;
+export const recordOfficeCashPaymentBodyCashReceiptReferenceMax = 160;
+
+
+
+export const RecordOfficeCashPaymentBody = zod.object({
+  "cashReceiptReference": zod.string().min(recordOfficeCashPaymentBodyCashReceiptReferenceMin).max(recordOfficeCashPaymentBodyCashReceiptReferenceMax)
+})
+
+export const RecordOfficeCashPaymentResponse = zod.object({
+  "id": zod.uuid(),
+  "orderId": zod.uuid().nullable(),
+  "customerName": zod.string(),
+  "customerPhoneMasked": zod.string(),
+  "treeName": zod.string(),
+  "schemeName": zod.string(),
+  "totalPaise": zod.int(),
+  "paymentMethod": zod.enum(['cash', 'online']),
+  "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
+  "status": zod.enum(['cash-received', 'cash-due', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
+  "checkoutUrl": zod.string().nullable(),
+  "claimUrl": zod.string().nullable(),
+  "certificateUrl": zod.string().nullable(),
+  "cashReceiptReference": zod.string().nullable(),
+  "identityClaimed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable()
 })
 
 
@@ -1721,7 +1755,7 @@ export const StartAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1796,7 +1830,7 @@ export const VerifyAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1870,7 +1904,7 @@ export const CreateRazorpayTestOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1921,7 +1955,7 @@ export const GetRazorpayTestOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -1979,7 +2013,7 @@ export const StartRazorpayTestPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -2054,7 +2088,7 @@ export const VerifyRazorpayTestPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
@@ -4061,7 +4095,7 @@ export const GetPrivatePassportResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
-  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "paymentMethod": zod.enum(['razorpay', 'cash', 'cash-pending']),
   "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({

@@ -21,6 +21,7 @@ export function orderDTO(row: AdoptionOrderRecord) {
   const message = status === "active" ? (row.paymentMethod === "cash" ? "The office recorded your cash payment and your adoption is active." : row.mode === "test" ? "The payment simulation was verified. No live adoption or real charge was created." : "Payment was verified and your adoption is active.") :
     status === "payment-review" ? (row.paymentId ? "Payment was received, but this adoption needs staff review. Do not pay again. Contact support with this order reference." : "Payment setup needs review. No adoption has been confirmed. Check with support before creating another payment.") :
     status === "expired" ? "This reservation has expired. If a payment was completed, check its status before starting another order." :
+    row.paymentMethod === "cash-pending" ? "Your agreement is recorded. Show this order reference to office staff and pay by cash to activate the adoption. Do not pay online." :
      "Your tree allocation is held until the displayed expiry. Adoption is confirmed only after server verification of captured payment.";
   return GetAdoptionOrderResponse.parse({
     id: row.id, treeId: row.treeId, treeName: row.treeSnapshot.name, treeCode: row.treeSnapshot.treeCode,
@@ -93,7 +94,7 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       if (input.officeBookingToken.length < 40 || input.officeBookingToken.length > 120) throw new PlatformError(400, "This office booking link is invalid.");
       const tokenHash = createHash("sha256").update(input.officeBookingToken).digest("hex");
       [officeIntent] = await tx.select().from(officeBookingIntents).where(eq(officeBookingIntents.tokenHash, tokenHash)).for("update");
-      if (!officeIntent || officeIntent.status !== "open" || officeIntent.paymentMethod !== "online" ||
+      if (!officeIntent || officeIntent.status !== "open" ||
         !officeIntent.expiresAt || officeIntent.expiresAt.valueOf() <= Date.now() || officeIntent.treeId !== input.treeId ||
         officeIntent.approvalId !== input.offerId || officeIntent.fulfilment !== input.fulfilment ||
         officeIntent.customerPhone !== verifiedPhone) {
@@ -118,6 +119,7 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       totalPaise: c.feePaise + taxPaise + deliveryFeePaise, fulfilment: input.fulfilment,
        customerName: input.name.trim(), verifiedPhone, deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
        consentMethod: "customer-otp",
+       paymentMethod: officeIntent?.paymentMethod === "cash" ? "cash-pending" : "razorpay",
       treeSnapshot: { name: tree.title, treeCode: tree.data.treeCode, farmId: tree.farmId, sourceVersion: tree.version,
         farmName: farm?.title, species: tree.data.species, variety: tree.data.variety },
       agreement: { ...offer }, expiresAt: new Date(Date.now() + 10 * 60_000),
@@ -164,7 +166,7 @@ export async function startPayment(id: string, customerId: string) {
     await tx.execute(commerceLock);
     const [row] = await tx.select().from(adoptionOrders).where(and(eq(adoptionOrders.id, id), eq(adoptionOrders.customerId, customerId))).for("update");
     if (!row) throw new PlatformError(404, "Adoption order not found.");
-    if (row.paymentMethod !== "razorpay") throw new PlatformError(409, "This order is paid at the office and cannot start an online payment.");
+    if (row.paymentMethod !== "razorpay") throw new PlatformError(409, "This order uses office cash collection and cannot start online payment.");
     const payment = paymentAvailability();
     if (!payment.acceptingPayments || row.mode !== payment.mode) throw new PlatformError(503, "This payment environment is not enabled for the reserved order.");
     if (row.state === "active" || row.state === "payment-review" || row.state === "expired" || row.expiresAt.valueOf() <= Date.now()) throw new PlatformError(409, "This order cannot start another payment. Check its current status.");

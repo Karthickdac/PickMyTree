@@ -27,10 +27,11 @@ const STEPS = ['Choose plan', 'Harvest & details', 'Review & pay'];
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-emerald hover:border-emerald';
 
-export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, officeBookingToken, plansFailed, retryPlans }: {
-  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; salesBookingToken?: string | null; officeBookingToken?: string | null; plansFailed: boolean; retryPlans: () => void;
+export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, officeBookingToken, officeCashPayment = false, plansFailed, retryPlans }: {
+  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; salesBookingToken?: string | null; officeBookingToken?: string | null; officeCashPayment?: boolean; plansFailed: boolean; retryPlans: () => void;
 }) {
   const { tree, payment, blockers } = data;
+  const steps = officeCashPayment ? ['Choose plan', 'Harvest & details', 'Review & confirm'] : STEPS;
   const testMode = payment.mode === 'test' && (data.testOffers?.length ?? 0) > 0;
   const agentLinkBlocked = !!salesBookingToken && testMode;
   const allOffers = testMode ? data.testOffers! : data.offers;
@@ -134,7 +135,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
           void qc.invalidateQueries({ queryKey: getGetAdoptionCheckoutQueryKey(tree.id) });
           void qc.invalidateQueries({ queryKey: getGetCustomerDashboardQueryKey() });
           void invalidateCatalogue(qc);
-          requestAdoptionPayment(order.id);
+          if (order.paymentMethod !== 'cash-pending') requestAdoptionPayment(order.id);
           navigate(`/${testMode ? 'payment-tests' : 'adoption-orders'}/${order.id}`);
         },
         onError: () => { submissionLock.current = false; setSubmitted(false); },
@@ -144,7 +145,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
     }
   }
 
-  const returnTo = `/checkout/${tree.id}?offer=${encodeURIComponent(offer?.id ?? selected)}${salesBookingToken ? `&sales=${encodeURIComponent(salesBookingToken)}` : ''}${officeBookingToken ? `&officeBooking=${encodeURIComponent(officeBookingToken)}` : ''}`;
+  const returnTo = `/checkout/${tree.id}?offer=${encodeURIComponent(offer?.id ?? selected)}${salesBookingToken ? `&sales=${encodeURIComponent(salesBookingToken)}` : ''}${officeBookingToken ? `&officeBooking=${encodeURIComponent(officeBookingToken)}` : ''}${officeCashPayment ? '&officePayment=cash' : ''}`;
   const unavailable = !open
     ? agentLinkBlocked ? 'This Agent booking link cannot be used in Razorpay Test Mode. Test payments never create commission.' : 'Online adoption is not open for this tree right now. You can explore every plan and its options, then send us an enquiry.'
     : officeBookingToken && (!pinnedOfficeOffer || !selected || !offer || offer.id !== pinnedOfficeOffer.id)
@@ -158,7 +159,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
       <div className="min-w-0"><p className="font-mono text-xs text-harvest">{tree.treeCode} · {tree.farmName}</p><h1 className="text-2xl font-light text-emerald md:text-3xl">Adopt {tree.name}</h1></div>
     </div>
     {officeBookingToken && <div className="mt-4 flex items-start gap-3 rounded-xl border border-harvest/30 bg-harvest/10 p-4 text-sm text-soil" data-testid="notice-office-booking"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Office booking.</strong> Continue with the same tree and offer selected by staff. Sign in using the mobile number you gave the office; the booking is verified against that number.</p></div>}
-    <div className="mt-6"><StepRail steps={STEPS} current={step} onJump={go} /></div>
+    <div className="mt-6"><StepRail steps={steps} current={step} onJump={go} /></div>
   </div>;
 
   if (forTree.length === 0) return <>{header}<div className="mt-8">
@@ -263,7 +264,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
           <div className="flex flex-col items-end gap-1.5">
             {step < 2 ? <button type="button" disabled={!!stepError} onClick={() => go(step + 1)} className={primary} data-testid="button-next">Next<ArrowRight className="h-4 w-4" /></button>
               : purchasable ? <button type="button" disabled={!canPay || reserve.isPending || submitted} onClick={pay} className={cn(primary, 'bg-harvest px-7')} data-testid="button-reserve">
-                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}{testMode ? 'Test pay' : 'Pay'} {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
+                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}{officeCashPayment ? 'Confirm agreement · pay at office' : testMode ? 'Test pay' : 'Pay'} {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
               : <Link href="/contact" className={cn(primary, 'bg-harvest')} data-testid="link-enquire-plan"><MessageCircle className="h-4 w-4" />Send an enquiry</Link>}
             {step < 2 && stepError && <p className="text-xs text-muted-foreground" data-testid="text-step-hint">{stepError}</p>}
             {step === 2 && purchasable && !accepted && <p className="text-xs text-muted-foreground">{testMode ? 'Confirm the Test Mode notice to continue.' : 'Accept the agreement to pay.'}</p>}
@@ -283,7 +284,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
             {estimate && isDelivery && <Row k="Delivery, tax inclusive" v={formatPaise(estimate.deliveryFeePaise)} />}
             <div className="flex justify-between border-t border-ivory/20 pt-3 text-xl font-semibold"><dt>{estimate ? 'Estimated total' : 'From'}</dt><dd data-testid="text-estimate-total">{formatPaise(estimate && plan.taxKnown ? estimate.totalPaise : plan.feePaise)}</dd></div>
           </dl>
-          <p className="text-xs text-ivory/65">{testMode ? 'Our server confirms the total, then opens Razorpay Test Mode. No tree allocation is held.' : purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
+          <p className="text-xs text-ivory/65">{officeCashPayment ? 'Your OTP and agreement are confirmed first. Office staff will record the cash receipt; no online payment opens.' : testMode ? 'Our server confirms the total, then opens Razorpay Test Mode. No tree allocation is held.' : purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
         </> : <p className="text-sm text-ivory/70">Select a plan to see its total.</p>}
         {payment.mode === 'test' && <p className="rounded-xl bg-ivory/10 p-3 text-xs" data-testid="text-nonlive">Non-live payment environment. No real money is collected.</p>}
         {plansFailed && <button type="button" onClick={retryPlans} className="text-xs underline">Some plan details did not load. Retry</button>}

@@ -69,7 +69,7 @@ export const adoptionOrders = pgTable("pat_adoption_orders", {
   check("pat_adoption_amount", sql`${t.totalPaise} > 0 AND ${t.totalPaise} = ${t.feePaise} + ${t.taxPaise} + ${t.deliveryFeePaise}`),
   check("pat_adoption_state", sql`${t.state} IN ('reserved','creating-payment','payment-pending','active','expired','payment-review')`),
   check("pat_adoption_mode", sql`${t.mode} IN ('test','live')`),
-  check("pat_adoption_payment_method", sql`(${t.paymentMethod} = 'razorpay' AND ${t.cashReceiptReference} IS NULL AND ${t.cashRecordedBy} IS NULL) OR (${t.paymentMethod} = 'cash' AND ${t.cashReceiptReference} IS NOT NULL AND ${t.cashRecordedBy} IS NOT NULL)`),
+  check("pat_adoption_payment_method", sql`(${t.paymentMethod} IN ('razorpay','cash-pending') AND ${t.cashReceiptReference} IS NULL AND ${t.cashRecordedBy} IS NULL) OR (${t.paymentMethod} = 'cash' AND ${t.cashReceiptReference} IS NOT NULL AND ${t.cashRecordedBy} IS NOT NULL)`),
   check("pat_adoption_consent_method", sql`${t.consentMethod} IN ('customer-otp','signed-paper')`),
   check("pat_adoption_signed_consent_reference", sql`${t.consentMethod} <> 'signed-paper' OR ${t.consentReference} IS NOT NULL`),
 ]);

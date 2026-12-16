@@ -12,4 +12,5 @@ export type AdoptionOrderPaymentMethod = typeof AdoptionOrderPaymentMethod[keyof
 export const AdoptionOrderPaymentMethod = {
   razorpay: 'razorpay',
   cash: 'cash',
+  'cash-pending': 'cash-pending',
 } as const;

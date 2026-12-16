@@ -110,6 +110,7 @@ export function CheckoutPage() {
   const preferred = search.get('offer');
   const salesBookingToken = search.get('sales');
   const officeBookingToken = search.get('officeBooking') ?? search.get('officeBookingToken') ?? search.get('office');
+  const officeCashPayment = officeBookingToken ? search.get('officePayment') === 'cash' : false;
   const q = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId), ...live } });
   const pub = useGetPublicTree(treeId, { query: { enabled: !!treeId, queryKey: getGetPublicTreeQueryKey(treeId), ...live } });
   const plans = useListPublicPlans({ query: { queryKey: getListPublicPlansQueryKey(), ...live } });
@@ -119,7 +120,7 @@ export function CheckoutPage() {
     ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently available." body="Explore another tree in the catalogue, or contact us with its tree code."><Link href="/adopt" className={btn}>Back to catalogue</Link><Link href="/contact" className={btn2}>Contact us</Link></EmptyState>
     : <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}</Section>;
   return <Section className="pb-14 pt-6 md:pt-6">
-     <GuidedCheckout key={treeId} data={q.data} plans={plans.data ?? []} schemes={pub.data?.schemes ?? []} preferred={preferred} salesBookingToken={salesBookingToken} officeBookingToken={officeBookingToken} plansFailed={plans.isError} retryPlans={() => { void plans.refetch(); void pub.refetch(); }} />
+      <GuidedCheckout key={treeId} data={q.data} plans={plans.data ?? []} schemes={pub.data?.schemes ?? []} preferred={preferred} salesBookingToken={salesBookingToken} officeBookingToken={officeBookingToken} officeCashPayment={officeCashPayment} plansFailed={plans.isError} retryPlans={() => { void plans.refetch(); void pub.refetch(); }} />
   </Section>;
 }
 
@@ -175,6 +176,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
   const verifyRef = useRef(verify.mutate); verifyRef.current = verify.mutate;
   const paymentWindowLock = useRef(false);
   const held = PENDING.includes(order.status) && ms > 0;
+  const cashDueAtOffice = !testOnly && order.paymentMethod === 'cash-pending';
 
   useEffect(() => {
     if (!testOnly && order.paymentMode === 'live' && order.status === 'active') {
@@ -200,7 +202,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
   }, [qc, testOnly]);
 
   async function pay() {
-    if (paymentWindowLock.current || !held || order.status === 'creating-payment' || verify.isPending || verifyFailed) return;
+    if (paymentWindowLock.current || !held || order.paymentMethod !== 'razorpay' || order.status === 'creating-payment' || verify.isPending || verifyFailed) return;
     paymentWindowLock.current = true;
     setNotice(''); setVerifyFailed(false); setLoading(true);
     try {
@@ -233,11 +235,11 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
   const payRef = useRef(pay); payRef.current = pay;
   const autoOpened = useRef(false);
   useEffect(() => {
-    if (autoOpened.current || !held || order.status === 'creating-payment') return;
+    if (autoOpened.current || !held || order.paymentMethod !== 'razorpay' || order.status === 'creating-payment') return;
     if (!consumeAdoptionPayment(order.id)) return;
     autoOpened.current = true;
     void payRef.current();
-  }, [order.id, order.status, held]);
+  }, [order.id, order.paymentMethod, order.status, held]);
 
   const header = <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
     <Link href={`/adopt/${order.treeId}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald"><ArrowLeft className="h-4 w-4" />{order.treeName}</Link>
@@ -248,7 +250,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
     <div className="flex justify-between border-t border-current/20 pt-3 text-lg font-semibold"><dt>Total</dt><dd data-testid="text-order-total">{formatPaise(order.totalPaise)}</dd></div>
   </dl>;
   const facts = <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-    {[['Tree', `${order.treeName} (${order.treeCode})`], ['Scheme', `${order.schemeName} · v${order.schemeVersion}`], ['Harvest', FULFIL[order.fulfilment] ?? order.fulfilment], ['Reference', order.id], [testOnly ? 'Created' : 'Reserved', formatDate(order.createdAt)], ...(order.paymentId ? [['Payment ID', order.paymentId]] : [])].map(([k, v]) =>
+    {[['Tree', `${order.treeName} (${order.treeCode})`], ['Scheme', `${order.schemeName} · v${order.schemeVersion}`], ['Harvest', FULFIL[order.fulfilment] ?? order.fulfilment], ['Reference', order.id], [testOnly ? 'Created' : 'Reserved', formatDate(order.createdAt)], ...(order.paymentId ? [['Payment ID', order.paymentId]] : []), ...(order.cashReceiptReference ? [['Cash receipt', order.cashReceiptReference]] : [])].map(([k, v]) =>
       <div key={k} className="min-w-0"><dt className="eyebrow text-[10px] text-muted-foreground">{k}</dt><dd className="mt-1 break-all font-medium">{v}</dd></div>)}
   </dl>;
 
@@ -261,7 +263,7 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       <div className="mt-6 max-w-sm">{totals}</div>
       {order.paymentMode === 'test' && <div className="mt-4"><PaymentModeNote mode="test" /></div>}
       <CertificatePanel orderId={order.id} testOnly={testOnly} />
-      {!testOnly && <RefundRequestPanel order={order} />}
+      {!testOnly && order.paymentMethod !== 'cash' && <RefundRequestPanel order={order} />}
       <h2 className="mt-8 text-xl text-emerald">{testOnly ? 'Test checkout details' : `Accepted agreement ${order.agreement.agreementVersion}`}</h2>
       <div className="mt-3"><AgreementText offer={order.agreement} /></div>
       <div className="mt-6 flex flex-wrap gap-2 print:hidden">
@@ -282,13 +284,18 @@ export function OrderView({ order, refetch, refetching, testOnly = false }: { or
       </div>
       <aside className="space-y-4 rounded-2xl bg-emerald p-6 text-ivory">
         {totals}
-        <PaymentModeNote mode={order.paymentMode} />
+        {!cashDueAtOffice && <PaymentModeNote mode={order.paymentMode} />}
         {order.status === 'payment-review' ? <div className="rounded-xl bg-ivory p-4 text-sm text-emerald" data-testid="panel-payment-review">
           <p className="font-semibold">Payment under review</p><p className="mt-1">{testOnly ? 'This test payment needs a status check. No real money was collected and no adoption was created. ' : 'Money may have reached us, but this adoption needs a manual check before it activates. It is not marked failed or unpaid. '}Quote reference <span className="font-mono">{order.id}</span>{order.paymentId ? ` and payment ${order.paymentId}` : ''} when contacting support.</p>
           <Link href="/portal/support" className="mt-3 inline-block font-semibold underline">Contact support</Link>
         </div> : order.status === 'expired' || !held ? <div className="space-y-3" data-testid="panel-expired">
-          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />{testOnly ? 'Test checkout expired' : 'Reservation expired'}</p><p className="text-sm text-ivory/75">{testOnly ? 'Start a new test checkout from the tree. No tree allocation was held.' : 'This hold has ended and can no longer be paid. Start again from the tree if it is still available.'}</p>
-          <Link href={`/adopt/${order.treeId}`} className="flex w-full items-center justify-center rounded-full bg-harvest px-5 py-3 font-semibold text-ivory">Back to {order.treeName}</Link>
+          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />{testOnly ? 'Test checkout expired' : 'Reservation expired'}</p><p className="text-sm text-ivory/75">{testOnly ? 'Start a new test checkout from the tree. No tree allocation was held.' : cashDueAtOffice ? 'The hold ended before the office recorded cash. Contact staff to create a fresh booking.' : 'This hold has ended and can no longer be paid. Start again from the tree if it is still available.'}</p>
+          <Link href={`/adopt/${order.treeId}`} className="flex w-full items-center justify-center rounded-full bg-harvest px-5 py-3 font-semibold text-ivory">{cashDueAtOffice ? 'View tree details' : `Back to ${order.treeName}`}</Link>
+        </div> : cashDueAtOffice ? <div className="space-y-3" data-testid="panel-cash-due">
+          <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />Cash due at office</p>
+          <p className="text-sm text-ivory/75">Your mobile OTP and agreement are recorded. Show office staff this order reference and pay the displayed total in cash. Do not pay online.</p>
+          <p className="rounded-xl bg-ivory/10 p-3 font-mono text-xs break-all">{order.id}</p>
+          <p className="text-xs text-ivory/65">The tree hold expires in {label}. The certificate becomes available after staff records the receipt.</p>
         </div> : <>
           <p className="flex items-center gap-2 text-sm"><Clock className="h-4 w-4" />{testOnly ? 'Checkout expires in' : 'Held for'} <span className="font-mono text-lg" data-testid="text-countdown">{label}</span></p>
           {verifyFailed ? <button type="button" onClick={() => { setVerifyFailed(false); setNotice(''); refetch(); }} className="flex w-full items-center justify-center gap-2 rounded-full bg-harvest px-5 py-3 font-semibold text-ivory" data-testid="button-check-status"><RefreshCw className="h-4 w-4" />Check payment status</button>

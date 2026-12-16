@@ -299,6 +299,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/office/bookings/{bookingId}/cash:
+    parameters:
+      - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: recordOfficeCashPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficeCashCollectionInput" }
+      responses:
+        "200":
+          description: Office staff records the cash receipt after customer OTP consent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficeBooking" }
   /v1/office/bookings/{bookingId}/certificate.pdf:
     parameters:
       - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3486,7 +3502,7 @@ components:
         endsAt: { type: ["string", "null"] }
         paymentId: { type: ["string", "null"] }
         paymentMode: { type: string, enum: [test, live] }
-        paymentMethod: { type: string, enum: [razorpay, cash] }
+        paymentMethod: { type: string, enum: [razorpay, cash, cash-pending] }
         cashReceiptReference: { type: ["string", "null"] }
         testOnly: { type: boolean }
         agreement: { $ref: "#/components/schemas/AdoptionOffer" }
@@ -3518,7 +3534,7 @@ components:
         totalPaise: { type: integer }
         paymentMethod: { type: string, enum: [cash, online] }
         consentMethod: { type: string, enum: [signed-paper, customer-otp] }
-        status: { type: string, enum: [cash-received, link-open, checkout-started, active, expired, claimed] }
+        status: { type: string, enum: [cash-received, cash-due, link-open, checkout-started, active, expired, claimed] }
         checkoutUrl: { type: ["string", "null"] }
         claimUrl: { type: ["string", "null"] }
         certificateUrl: { type: ["string", "null"] }
@@ -3536,6 +3552,11 @@ components:
       required: [token]
       properties:
         token: { type: string, minLength: 40, maxLength: 120 }
+    OfficeCashCollectionInput:
+      type: object
+      required: [cashReceiptReference]
+      properties:
+        cashReceiptReference: { type: string, minLength: 3, maxLength: 160 }
     AdoptionRefundRequestInput:
       type: object
       additionalProperties: false

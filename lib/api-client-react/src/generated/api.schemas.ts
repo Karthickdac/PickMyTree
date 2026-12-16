@@ -31,6 +31,7 @@ export type AdoptionOrderPaymentMethod = typeof AdoptionOrderPaymentMethod[keyof
 export const AdoptionOrderPaymentMethod = {
   razorpay: 'razorpay',
   cash: 'cash',
+  'cash-pending': 'cash-pending',
 } as const;
 
 export interface AdoptionOffer {
@@ -1615,6 +1616,7 @@ export type OfficeBookingStatus = typeof OfficeBookingStatus[keyof typeof Office
 
 export const OfficeBookingStatus = {
   'cash-received': 'cash-received',
+  'cash-due': 'cash-due',
   'link-open': 'link-open',
   'checkout-started': 'checkout-started',
   active: 'active',
@@ -1658,6 +1660,14 @@ export interface OfficeBookingClaimInput {
      * @maxLength 120
      */
   token: string;
+}
+
+export interface OfficeCashCollectionInput {
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  cashReceiptReference: string;
 }
 
 export interface AdoptionRefundRequestInput {

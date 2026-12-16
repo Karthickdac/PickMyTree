@@ -122,3 +122,9 @@ When an Agent is promoted to Team Head, keep both memberships and preserve the A
 **Why:** The user explicitly chose to keep both memberships during promotion.
 
 **How to apply:** Scope Team Head controls to the new team. Keep Agent bookings, commissions and withdrawal history tied to the original team.
+
+Office cash bookings may use either signed-paper consent or customer OTP consent. First-time walk-ins may book at the counter and claim their account later by OTP. Team Heads choose the Agent credited for each booking; Agents and Team Heads may create online-only bookings for customers.
+
+**Why:** The user selected both consent methods, deferred account claiming for walk-ins, and Agent selection per Team Head booking.
+
+**How to apply:** Keep cash collection and customer consent as separate, auditable steps where OTP is used. Do not enable cash collection for Agent or Team Head booking links.
