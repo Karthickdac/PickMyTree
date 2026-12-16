@@ -27,4 +27,9 @@ export interface AdoptionReservationInput {
      * @maxLength 120
      */
   salesBookingToken?: string;
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  officeBookingToken?: string;
 }

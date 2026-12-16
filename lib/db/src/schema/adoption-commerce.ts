@@ -47,6 +47,11 @@ export const adoptionOrders = pgTable("pat_adoption_orders", {
   consentedAt: timestamp("consented_at", { withTimezone: true }).defaultNow().notNull(),
   providerOrderId: text("provider_order_id"),
   paymentId: text("payment_id"),
+  paymentMethod: text("payment_method").notNull().default("razorpay"),
+  cashReceiptReference: text("cash_receipt_reference"),
+  cashRecordedBy: uuid("cash_recorded_by").references(() => platformUsers.id),
+  consentMethod: text("consent_method").notNull().default("customer-otp"),
+  consentReference: text("consent_reference"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   activatedAt: timestamp("activated_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
@@ -57,12 +62,16 @@ export const adoptionOrders = pgTable("pat_adoption_orders", {
   uniqueIndex("pat_adoption_idempotency").on(t.customerId, t.idempotencyKey),
   uniqueIndex("pat_adoption_provider_order").on(t.providerOrderId),
   uniqueIndex("pat_adoption_payment").on(t.paymentId),
+  uniqueIndex("pat_adoption_cash_receipt").on(t.cashReceiptReference),
   index("pat_adoption_tree_state").on(t.treeId, t.state, t.expiresAt),
   index("pat_adoption_customer").on(t.customerId, t.createdAt),
   check("pat_adoption_capacity", sql`${t.capacityBps} > 0 AND ${t.capacityBps} <= 10000`),
   check("pat_adoption_amount", sql`${t.totalPaise} > 0 AND ${t.totalPaise} = ${t.feePaise} + ${t.taxPaise} + ${t.deliveryFeePaise}`),
   check("pat_adoption_state", sql`${t.state} IN ('reserved','creating-payment','payment-pending','active','expired','payment-review')`),
   check("pat_adoption_mode", sql`${t.mode} IN ('test','live')`),
+  check("pat_adoption_payment_method", sql`(${t.paymentMethod} = 'razorpay' AND ${t.cashReceiptReference} IS NULL AND ${t.cashRecordedBy} IS NULL) OR (${t.paymentMethod} = 'cash' AND ${t.cashReceiptReference} IS NOT NULL AND ${t.cashRecordedBy} IS NOT NULL)`),
+  check("pat_adoption_consent_method", sql`${t.consentMethod} IN ('customer-otp','signed-paper')`),
+  check("pat_adoption_signed_consent_reference", sql`${t.consentMethod} <> 'signed-paper' OR ${t.consentReference} IS NOT NULL`),
 ]);
 
 export const adoptionRefundRequests = pgTable("pat_adoption_refund_requests", {

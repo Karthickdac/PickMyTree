@@ -16,6 +16,7 @@ export const AccessGrantActionRole = {
   'farm-worker': 'farm-worker',
   agronomist: 'agronomist',
   'harvest-operator': 'harvest-operator',
+  'office-staff': 'office-staff',
   support: 'support',
   finance: 'finance',
   'content-manager': 'content-manager',

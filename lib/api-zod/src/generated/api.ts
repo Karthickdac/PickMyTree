@@ -1266,6 +1266,9 @@ export const reserveAdoptionBodyDeliveryAddressMax = 2000;
 export const reserveAdoptionBodySalesBookingTokenMin = 40;
 export const reserveAdoptionBodySalesBookingTokenMax = 120;
 
+export const reserveAdoptionBodyOfficeBookingTokenMin = 40;
+export const reserveAdoptionBodyOfficeBookingTokenMax = 120;
+
 
 
 export const ReserveAdoptionBody = zod.object({
@@ -1277,7 +1280,8 @@ export const ReserveAdoptionBody = zod.object({
   "name": zod.string().min(reserveAdoptionBodyNameMin).max(reserveAdoptionBodyNameMax),
   "deliveryAddress": zod.string().max(reserveAdoptionBodyDeliveryAddressMax).optional(),
   "acceptedTerms": zod.boolean(),
-  "salesBookingToken": zod.string().min(reserveAdoptionBodySalesBookingTokenMin).max(reserveAdoptionBodySalesBookingTokenMax).optional()
+  "salesBookingToken": zod.string().min(reserveAdoptionBodySalesBookingTokenMin).max(reserveAdoptionBodySalesBookingTokenMax).optional(),
+  "officeBookingToken": zod.string().min(reserveAdoptionBodyOfficeBookingTokenMin).max(reserveAdoptionBodyOfficeBookingTokenMax).optional()
 })
 
 export const ReserveAdoptionResponse = zod.object({
@@ -1299,6 +1303,8 @@ export const ReserveAdoptionResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1348,6 +1354,8 @@ export const GetAdoptionOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1372,6 +1380,140 @@ export const GetAdoptionOrderResponse = zod.object({
 }),
   "message": zod.string()
 })
+
+
+export const ListOfficeBookingsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid(),
+  "orderId": zod.uuid().nullable(),
+  "customerName": zod.string(),
+  "customerPhoneMasked": zod.string(),
+  "treeName": zod.string(),
+  "schemeName": zod.string(),
+  "totalPaise": zod.int(),
+  "paymentMethod": zod.enum(['cash', 'online']),
+  "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
+  "status": zod.enum(['cash-received', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
+  "checkoutUrl": zod.string().nullable(),
+  "claimUrl": zod.string().nullable(),
+  "certificateUrl": zod.string().nullable(),
+  "cashReceiptReference": zod.string().nullable(),
+  "identityClaimed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable()
+}))
+})
+
+
+export const createOfficeBookingBodyCustomerNameMin = 2;
+export const createOfficeBookingBodyCustomerNameMax = 120;
+
+export const createOfficeBookingBodyCustomerPhoneRegExp = new RegExp('^\\+[1-9][0-9]{7,14}$');
+export const createOfficeBookingBodyDeliveryAddressMax = 2000;
+
+export const createOfficeBookingBodyConsentReferenceMin = 3;
+export const createOfficeBookingBodyConsentReferenceMax = 160;
+
+export const createOfficeBookingBodyCashReceiptReferenceMin = 3;
+export const createOfficeBookingBodyCashReceiptReferenceMax = 160;
+
+
+
+export const CreateOfficeBookingBody = zod.object({
+  "treeId": zod.uuid(),
+  "offerId": zod.uuid(),
+  "customerName": zod.string().min(createOfficeBookingBodyCustomerNameMin).max(createOfficeBookingBodyCustomerNameMax),
+  "customerPhone": zod.string().regex(createOfficeBookingBodyCustomerPhoneRegExp),
+  "fulfilment": zod.enum(['pickup', 'delivery', 'sale-settlement']),
+  "deliveryAddress": zod.string().max(createOfficeBookingBodyDeliveryAddressMax).optional(),
+  "paymentMethod": zod.enum(['cash', 'online']),
+  "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
+  "consentReference": zod.string().min(createOfficeBookingBodyConsentReferenceMin).max(createOfficeBookingBodyConsentReferenceMax).optional(),
+  "cashReceiptReference": zod.string().min(createOfficeBookingBodyCashReceiptReferenceMin).max(createOfficeBookingBodyCashReceiptReferenceMax).optional()
+})
+
+export const CreateOfficeBookingResponse = zod.object({
+  "id": zod.uuid(),
+  "orderId": zod.uuid().nullable(),
+  "customerName": zod.string(),
+  "customerPhoneMasked": zod.string(),
+  "treeName": zod.string(),
+  "schemeName": zod.string(),
+  "totalPaise": zod.int(),
+  "paymentMethod": zod.enum(['cash', 'online']),
+  "consentMethod": zod.enum(['signed-paper', 'customer-otp']),
+  "status": zod.enum(['cash-received', 'link-open', 'checkout-started', 'active', 'expired', 'claimed']),
+  "checkoutUrl": zod.string().nullable(),
+  "claimUrl": zod.string().nullable(),
+  "certificateUrl": zod.string().nullable(),
+  "cashReceiptReference": zod.string().nullable(),
+  "identityClaimed": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+export const claimOfficeBookingBodyTokenMin = 40;
+export const claimOfficeBookingBodyTokenMax = 120;
+
+
+
+export const ClaimOfficeBookingBody = zod.object({
+  "token": zod.string().min(claimOfficeBookingBodyTokenMin).max(claimOfficeBookingBodyTokenMax)
+})
+
+export const ClaimOfficeBookingResponse = zod.object({
+  "id": zod.uuid(),
+  "treeId": zod.uuid(),
+  "treeName": zod.string(),
+  "treeCode": zod.string(),
+  "schemeName": zod.string(),
+  "schemeVersion": zod.int(),
+  "status": zod.enum(['reserved', 'creating-payment', 'payment-pending', 'active', 'expired', 'payment-review']),
+  "feePaise": zod.int(),
+  "taxPaise": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "totalPaise": zod.int(),
+  "fulfilment": zod.string(),
+  "expiresAt": zod.string(),
+  "createdAt": zod.string(),
+  "activatedAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "paymentId": zod.string().nullish(),
+  "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
+  "testOnly": zod.boolean().optional(),
+  "agreement": zod.object({
+  "id": zod.uuid(),
+  "schemeId": zod.uuid(),
+  "name": zod.string(),
+  "version": zod.int(),
+  "feePaise": zod.int(),
+  "taxBps": zod.int(),
+  "deliveryFeePaise": zod.int(),
+  "durationMonths": zod.int(),
+  "benefit": zod.string(),
+  "fulfilmentMethods": zod.array(zod.string()),
+  "deliveryRegions": zod.string(),
+  "fulfilmentPolicy": zod.string(),
+  "risks": zod.string(),
+  "shortfallPolicy": zod.string(),
+  "cancellationPolicy": zod.string(),
+  "terms": zod.string(),
+  "agreementVersion": zod.string(),
+  "inclusions": zod.string(),
+  "exclusions": zod.string()
+}),
+  "message": zod.string()
+})
+
+
+export const DownloadOfficeBookingCertificateParams = zod.object({
+  "bookingId": zod.uuid()
+})
+
+export const DownloadOfficeBookingCertificateResponse = zod.unknown()
 
 
 export const DownloadAdoptionAgreementParams = zod.object({
@@ -1579,6 +1721,8 @@ export const StartAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1652,6 +1796,8 @@ export const VerifyAdoptionPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1687,6 +1833,9 @@ export const createRazorpayTestOrderBodyDeliveryAddressMax = 2000;
 export const createRazorpayTestOrderBodySalesBookingTokenMin = 40;
 export const createRazorpayTestOrderBodySalesBookingTokenMax = 120;
 
+export const createRazorpayTestOrderBodyOfficeBookingTokenMin = 40;
+export const createRazorpayTestOrderBodyOfficeBookingTokenMax = 120;
+
 
 
 export const CreateRazorpayTestOrderBody = zod.object({
@@ -1698,7 +1847,8 @@ export const CreateRazorpayTestOrderBody = zod.object({
   "name": zod.string().min(createRazorpayTestOrderBodyNameMin).max(createRazorpayTestOrderBodyNameMax),
   "deliveryAddress": zod.string().max(createRazorpayTestOrderBodyDeliveryAddressMax).optional(),
   "acceptedTerms": zod.boolean(),
-  "salesBookingToken": zod.string().min(createRazorpayTestOrderBodySalesBookingTokenMin).max(createRazorpayTestOrderBodySalesBookingTokenMax).optional()
+  "salesBookingToken": zod.string().min(createRazorpayTestOrderBodySalesBookingTokenMin).max(createRazorpayTestOrderBodySalesBookingTokenMax).optional(),
+  "officeBookingToken": zod.string().min(createRazorpayTestOrderBodyOfficeBookingTokenMin).max(createRazorpayTestOrderBodyOfficeBookingTokenMax).optional()
 })
 
 export const CreateRazorpayTestOrderResponse = zod.object({
@@ -1720,6 +1870,8 @@ export const CreateRazorpayTestOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1769,6 +1921,8 @@ export const GetRazorpayTestOrderResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1825,6 +1979,8 @@ export const StartRazorpayTestPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -1898,6 +2054,8 @@ export const VerifyRazorpayTestPaymentResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -3903,6 +4061,8 @@ export const GetPrivatePassportResponse = zod.object({
   "endsAt": zod.string().nullish(),
   "paymentId": zod.string().nullish(),
   "paymentMode": zod.enum(['test', 'live']),
+  "paymentMethod": zod.enum(['razorpay', 'cash']),
+  "cashReceiptReference": zod.string().nullable(),
   "testOnly": zod.boolean().optional(),
   "agreement": zod.object({
   "id": zod.uuid(),
@@ -8220,7 +8380,8 @@ export const ListSalesBookingIntentsResponse = zod.object({
 
 export const CreateSalesBookingIntentBody = zod.object({
   "treeId": zod.uuid(),
-  "offerId": zod.uuid()
+  "offerId": zod.uuid(),
+  "agentId": zod.uuid().optional()
 })
 
 export const CreateSalesBookingIntentResponse = zod.object({
@@ -8530,7 +8691,7 @@ export const changeAccessGrantBodyReasonMax = 2000;
 
 export const ChangeAccessGrantBody = zod.object({
   "userId": zod.uuid(),
-  "role": zod.enum(['super-administrator', 'administrator', 'farm-manager', 'farm-worker', 'agronomist', 'harvest-operator', 'support', 'finance', 'content-manager']),
+  "role": zod.enum(['super-administrator', 'administrator', 'farm-manager', 'farm-worker', 'agronomist', 'harvest-operator', 'office-staff', 'support', 'finance', 'content-manager']),
   "scope": zod.string().min(1).max(changeAccessGrantBodyScopeMax),
   "action": zod.enum(['grant', 'revoke']),
   "reason": zod.string().min(changeAccessGrantBodyReasonMin).max(changeAccessGrantBodyReasonMax)

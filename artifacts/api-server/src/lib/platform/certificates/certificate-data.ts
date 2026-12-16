@@ -14,8 +14,11 @@ export async function readCertificate(orderId: string, customerId: string, testT
   const row = testTable ? await ownTestOrder(orderId, customerId) : await ownOrder(orderId, customerId);
   const testOnly = testTable || ("mode" in row && row.mode === "test");
   const issuedAt = "completedAt" in row ? row.completedAt : row.activatedAt;
-  if (row.state !== "active" || !row.paymentId || !/^pay_[A-Za-z0-9]+$/.test(row.paymentId) ||
-      !row.providerOrderId || !/^order_[A-Za-z0-9]+$/.test(row.providerOrderId) || !issuedAt) {
+  const cashRecorded = !testTable && "paymentMethod" in row && row.paymentMethod === "cash" &&
+    !!row.cashReceiptReference && !!row.cashRecordedBy && row.consentMethod === "signed-paper";
+  const gatewayPaymentVerified = !!row.paymentId && /^pay_[A-Za-z0-9]+$/.test(row.paymentId) &&
+    !!row.providerOrderId && /^order_[A-Za-z0-9]+$/.test(row.providerOrderId);
+  if (row.state !== "active" || (!cashRecorded && !gatewayPaymentVerified) || !issuedAt) {
     throw new PlatformError(409, "Your certificate becomes available after payment has been verified successfully.");
   }
   const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Kolkata" }).format(issuedAt);

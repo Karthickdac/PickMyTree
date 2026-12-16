@@ -37,7 +37,7 @@ router.post("/v1/administration/grants", async (req, res): Promise<void> => {
     if (!authority) throw new PlatformError(403, "Your access changed. Sign in again.");
     const [person] = await tx.select({ id: platformUsers.id }).from(platformUsers).where(eq(platformUsers.id, input.userId));
     if (!person) throw new PlatformError(404, "Ask the user to sign in with mobile OTP before assigning access.");
-    const globalOnly = ["super-administrator", "support", "finance", "content-manager"].includes(input.role);
+    const globalOnly = ["super-administrator", "support", "finance", "content-manager", "office-staff"].includes(input.role);
     if (globalOnly && input.scope !== "*") throw new PlatformError(400, "This role requires global scope (*).");
     if (input.scope !== "*") {
       if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(input.scope)) throw new PlatformError(400, "Choose * or an existing farm ID.");

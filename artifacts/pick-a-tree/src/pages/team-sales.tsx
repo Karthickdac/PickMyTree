@@ -350,6 +350,42 @@ function AgentBookingPanel({ onSaved, active }: { onSaved: () => void; active: b
   </Card>;
 }
 
+function TeamHeadBookingPanel({ team, onSaved }: { team: SalesTeam; onSaved: () => void }) {
+  const { toast } = useToast();
+  const form = useForm({ defaultValues: { agentId: "", treeId: "", offerId: "" } });
+  const agentId = form.watch("agentId"), treeId = form.watch("treeId"), offerId = form.watch("offerId");
+  const treesQuery = useListPublicTrees({});
+  const checkout = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId) } });
+  const create = useCreateSalesBookingIntent();
+  const [createdLink, setCreatedLink] = useState("");
+  const [copied, setCopied] = useState(false);
+  const activeAgents = team.agents.filter((agent) => agent.status === "active");
+  const submit = form.handleSubmit((values) => {
+    setCreatedLink(""); setCopied(false);
+    create.mutate({ data: { treeId: values.treeId, offerId: values.offerId, agentId: values.agentId } }, {
+      onSuccess: (result) => {
+        setCreatedLink(new URL(`${basePath}${result.checkoutUrl}`, window.location.origin).toString());
+        toast({ title: "Agent-attributed checkout link created", description: "Share it with the intended customer." });
+        onSaved();
+      },
+      onError: (error) => toast({ title: "Could not create checkout link", description: errorMessage(error), variant: "destructive" }),
+    });
+  });
+  return <Card title={`Create a link for ${team.name}`}>
+    <p className="mb-4 text-sm text-muted-foreground">Choose one active Agent for this customer checkout. The customer signs in, accepts the agreement and pays online. No payment is collected by the team.</p>
+    {team.status !== "active" && <p className="mb-4 rounded-xl border border-harvest/35 bg-harvest/10 p-3 text-sm text-soil">This team is inactive. New customer links are unavailable.</p>}
+    <Form {...form}><form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+      <FormField label="Active Agent"><select className={control} {...form.register("agentId", { required: true })} data-testid={`select-team-head-agent-${team.id}`}><option value="">Choose one Agent</option>{activeAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.displayName}</option>)}</select></FormField>
+      <FormField label="Tree"><select className={control} {...form.register("treeId", { required: true })} onChange={(event) => { form.setValue("treeId", event.target.value); form.setValue("offerId", ""); setCreatedLink(""); }} data-testid={`select-team-head-tree-${team.id}`}><option value="">Choose a listed tree</option>{(treesQuery.data ?? []).map((tree) => <option key={tree.id} value={tree.id}>{tree.name} · {tree.farmName}</option>)}</select></FormField>
+      <FormField label="Current offer"><select className={control} {...form.register("offerId", { required: true })} disabled={!treeId || checkout.isLoading || checkout.isError} data-testid={`select-team-head-offer-${team.id}`}><option value="">Choose a current offer</option>{(checkout.data?.offers ?? []).map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}</select></FormField>
+      {checkout.isError && <p className="self-center text-sm text-destructive">{errorMessage(checkout.error)}</p>}
+      <button type="submit" disabled={team.status !== "active" || activeAgents.length === 0 || !agentId || !treeId || !offerId || create.isPending} className={`${primary} sm:col-span-2`} data-testid={`button-team-head-create-link-${team.id}`}>{create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}Create Agent checkout link</button>
+      {activeAgents.length === 0 && <p className="text-xs text-muted-foreground sm:col-span-2">There are no active Agents in this team.</p>}
+    </form></Form>
+    {createdLink && <div className="mt-4 rounded-xl border border-leaf/35 bg-leaf/5 p-4" data-testid={`panel-team-head-link-${team.id}`}><p className="text-sm font-semibold text-emerald">Customer checkout link created</p><a className="mt-2 block break-all font-mono text-xs text-emerald underline" href={createdLink} target="_blank" rel="noreferrer" data-testid={`link-team-head-checkout-${team.id}`}>{createdLink}</a><button type="button" className={`${secondary} mt-3`} onClick={async () => { await navigator.clipboard.writeText(createdLink); setCopied(true); }} data-testid={`button-copy-team-head-link-${team.id}`}><Copy className="h-4 w-4" />{copied ? "Copied" : "Copy link"}</button></div>}
+  </Card>;
+}
+
 function CommissionPanel({ memberships }: { memberships: { teamId: string; teamName: string }[] }) {
   const [selectedTeamId, setSelectedTeamId] = useState(memberships[0]?.teamId ?? "");
   useEffect(() => {
@@ -743,6 +779,7 @@ export default function TeamSalesPage() {
       canAddExistingAgents={isSuperAdmin} existingAgentIds={existingAgentIds}
     /></div>)}
     {(isTeamHead || isSuperAdmin) && <div className="mt-5"><TeamCommissionPanel /></div>}
+    {isTeamHead && dashboard.data.teams.filter((team) => team.teamHeadId === me.data?.id).map((team) => <div className="mt-5" key={`head-booking-${team.id}`}><TeamHeadBookingPanel team={team} onSaved={refresh} /></div>)}
     {isSalesAgent && dashboard.data.agentTeam && <div className="mt-5"><AgentBookingPanel
       onSaved={refresh}
       active={dashboard.data.agentTeam.status === "active" && dashboard.data.agentTeam.agents.some((agent) => agent.status === "active" && agent.userId === me.data?.id)}

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useGetMe } from '@workspace/api-client-react';
-import { BadgeIndianRupee, ChevronDown, CircleDollarSign, Menu, X, type LucideIcon } from 'lucide-react';
+import { BadgeIndianRupee, ChevronDown, CircleDollarSign, Menu, X, TreeDeciduous, type LucideIcon } from 'lucide-react';
 import { Wordmark } from '@/components/site/site-shell';
 import { useSiteLanguage } from '@/components/site/language';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,7 @@ function groupForItem(item: NavItem): string {
   if (path === '/manage/access') return 'Access & governance';
   if (path === '/workspace/notification-templates') return 'Access & governance';
   if (path === '/workspace/support-policies') return 'People & support';
-  if (path === '/manage/refunds' || path === '/manage/reports' || path === '/manage/sales') return 'Finance & sales';
+  if (path === '/manage/refunds' || path === '/manage/reports' || path === '/manage/sales' || path === '/manage/office-bookings') return 'Finance & sales';
   if (path === '/workspace/support' || path === '/workspace/tickets') return 'People & support';
   if (path === '/manage/gifts' || path === '/manage/schemes' || path === '/manage/adoption-readiness') return 'Programs & readiness';
   if (path === '/manage/farms') return 'Farm operations';
@@ -62,16 +62,20 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
   const initials = name.split(/\s|@/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('');
   const salesAccess = me?.roles?.some((role) => ['super-administrator', 'team-head', 'sales-agent', 'finance'].includes(role));
   const refundAccess = me?.roles?.some((role) => ['super-administrator', 'administrator', 'finance'].includes(role));
+  const officeAccess = me?.roles?.some((role) => ['super-administrator', 'administrator', 'office-staff'].includes(role));
   const withSales = salesAccess && !nav.some((item) => item.href === '/manage/sales')
     ? [...nav, { href: '/manage/sales', label: 'Sales & commissions', icon: BadgeIndianRupee }]
     : nav;
   const navItems = refundAccess && !withSales.some((item) => item.href === '/manage/refunds')
     ? [...withSales, { href: '/manage/refunds', label: 'Refund review', icon: CircleDollarSign }]
     : withSales;
+  const visibleNavItems = officeAccess && !navItems.some((item) => item.href === '/manage/office-bookings')
+    ? [...navItems, { href: '/manage/office-bookings', label: 'Office bookings', icon: TreeDeciduous }]
+    : navItems;
   const simpleNavigation = zone === 'Customer portal' || zone === 'Your Tree Passport';
-  const navGroups = simpleNavigation ? [] : groupNavigation(navItems);
+  const navGroups = simpleNavigation ? [] : groupNavigation(visibleNavItems);
   const activeGroup = navGroups.find((group) => group.items.some((item) => (
-    location === item.href || (item.href !== navItems[0]?.href && location.startsWith(item.href))
+    location === item.href || (item.href !== visibleNavItems[0]?.href && location.startsWith(item.href))
   )));
 
   useEffect(() => {
@@ -130,8 +134,8 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
         </div>
       </div>
       <nav id={`${instance}-staff-navigation`} className={cn('min-h-0 flex-1 overflow-y-auto px-3 py-4', simpleNavigation ? 'space-y-1' : 'space-y-2')} aria-label={simpleNavigation ? `${t(zone)} navigation` : t('Staff workspace navigation')}>
-        {simpleNavigation ? navItems.map((n) => {
-          const active = location === n.href || (n.href !== navItems[0]?.href && location.startsWith(n.href));
+        {simpleNavigation ? visibleNavItems.map((n) => {
+          const active = location === n.href || (n.href !== visibleNavItems[0]?.href && location.startsWith(n.href));
           return (
             <Link key={n.href} href={n.href} onClick={() => setOpen(false)} data-testid={`link-app-${n.label.toLowerCase().replace(/\s+/g, '-')}`}
               aria-current={active ? 'page' : undefined}
@@ -153,7 +157,7 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
               </button>
               <div id={panelId} hidden={!expanded} className="space-y-1 px-1.5 pb-1.5">
                 {group.items.map((n) => {
-                  const active = location === n.href || (n.href !== navItems[0]?.href && location.startsWith(n.href));
+                  const active = location === n.href || (n.href !== visibleNavItems[0]?.href && location.startsWith(n.href));
                   return (
                     <Link key={n.href} href={n.href} onClick={() => setOpen(false)} data-testid={`link-app-${n.label.toLowerCase().replace(/\s+/g, '-')}`}
                       aria-current={active ? 'page' : undefined}

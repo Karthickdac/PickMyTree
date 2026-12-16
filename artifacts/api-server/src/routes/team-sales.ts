@@ -842,12 +842,30 @@ router.get("/v1/sales/team-commissions.csv", identify, async (req, res): Promise
 router.post("/v1/sales/booking-intents", identify, async (req, res): Promise<void> => {
   const user = actor(req), input = CreateSalesBookingIntentBody.parse(req.body);
   requireMfa(user);
-  if (!hasGrant(user, ["sales-agent"])) throw new PlatformError(403, "Only an active Agent can create customer booking links.");
+  const teamHead = hasGrant(user, ["team-head"]);
+  if (!teamHead && !hasGrant(user, ["sales-agent"])) throw new PlatformError(403, "An active Agent or Team Head is required to create customer booking links.");
   if (!paymentAvailability().acceptingPayments) {
-    throw new PlatformError(409, "Agent booking links are available only when customer checkout is enabled.");
+    throw new PlatformError(409, "Booking links are available only when customer checkout is enabled.");
   }
-  const membership = await activeAgentMembership(user);
-  const { team, agent } = membership ?? { team: null, agent: null };
+  let team: typeof salesTeams.$inferSelect | null = null;
+  let agent: typeof salesAgents.$inferSelect | null = null;
+  if (teamHead) {
+    if (!input.agentId) throw new PlatformError(400, "Choose an active Agent to receive credit for this booking.");
+    [agent] = await db.select().from(salesAgents).where(and(
+      eq(salesAgents.id, input.agentId), eq(salesAgents.status, "active"),
+    ));
+    if (agent && can(user, ["team-head"], agent.teamId)) {
+      [team] = await db.select().from(salesTeams).where(and(
+        eq(salesTeams.id, agent.teamId), eq(salesTeams.status, "active"),
+      ));
+    }
+    if (!team || !agent) throw new PlatformError(403, "Choose an active Agent from a team you manage.");
+  } else {
+    const membership = await activeAgentMembership(user);
+    team = membership?.team ?? null;
+    agent = membership?.agent ?? null;
+    if (input.agentId && input.agentId !== agent?.id) throw new PlatformError(403, "Agents can only create links attributed to their own membership.");
+  }
   if (!team || !agent) throw new PlatformError(403, "An active Agent membership is required.");
   if (!agent || team.status !== "active" || agent.status !== "active") throw new PlatformError(403, "This Agent or team is not active.");
   const [tree] = await db.select().from(workflowRecords).where(and(

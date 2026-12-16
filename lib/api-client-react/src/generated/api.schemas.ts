@@ -25,6 +25,14 @@ export const AdoptionOrderPaymentMode = {
   live: 'live',
 } as const;
 
+export type AdoptionOrderPaymentMethod = typeof AdoptionOrderPaymentMethod[keyof typeof AdoptionOrderPaymentMethod];
+
+
+export const AdoptionOrderPaymentMethod = {
+  razorpay: 'razorpay',
+  cash: 'cash',
+} as const;
+
 export interface AdoptionOffer {
   id: string;
   schemeId: string;
@@ -69,6 +77,9 @@ export interface AdoptionOrder {
   /** @nullable */
   paymentId?: string | null;
   paymentMode: AdoptionOrderPaymentMode;
+  paymentMethod: AdoptionOrderPaymentMethod;
+  /** @nullable */
+  cashReceiptReference: string | null;
   testOnly?: boolean;
   agreement: AdoptionOffer;
   message: string;
@@ -501,6 +512,7 @@ export const AccessGrantActionRole = {
   'farm-worker': 'farm-worker',
   agronomist: 'agronomist',
   'harvest-operator': 'harvest-operator',
+  'office-staff': 'office-staff',
   support: 'support',
   finance: 'finance',
   'content-manager': 'content-manager',
@@ -1065,6 +1077,11 @@ export interface AdoptionReservationInput {
      * @maxLength 120
      */
   salesBookingToken?: string;
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  officeBookingToken?: string;
 }
 
 export type SalesTeamStatus = typeof SalesTeamStatus[keyof typeof SalesTeamStatus];
@@ -1287,6 +1304,7 @@ export interface SalesDashboard {
 export interface SalesBookingIntentInput {
   treeId: string;
   offerId: string;
+  agentId?: string;
 }
 
 export interface SalesBookingIntentCreated {
@@ -1522,6 +1540,124 @@ export interface SalesWithdrawalDecisionInput {
      * @maxLength 160
      */
   payoutReference?: string;
+}
+
+export type OfficeBookingInputFulfilment = typeof OfficeBookingInputFulfilment[keyof typeof OfficeBookingInputFulfilment];
+
+
+export const OfficeBookingInputFulfilment = {
+  pickup: 'pickup',
+  delivery: 'delivery',
+  'sale-settlement': 'sale-settlement',
+} as const;
+
+export type OfficeBookingInputPaymentMethod = typeof OfficeBookingInputPaymentMethod[keyof typeof OfficeBookingInputPaymentMethod];
+
+
+export const OfficeBookingInputPaymentMethod = {
+  cash: 'cash',
+  online: 'online',
+} as const;
+
+export type OfficeBookingInputConsentMethod = typeof OfficeBookingInputConsentMethod[keyof typeof OfficeBookingInputConsentMethod];
+
+
+export const OfficeBookingInputConsentMethod = {
+  'signed-paper': 'signed-paper',
+  'customer-otp': 'customer-otp',
+} as const;
+
+export interface OfficeBookingInput {
+  treeId: string;
+  offerId: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /** @pattern ^\+[1-9][0-9]{7,14}$ */
+  customerPhone: string;
+  fulfilment: OfficeBookingInputFulfilment;
+  /** @maxLength 2000 */
+  deliveryAddress?: string;
+  paymentMethod: OfficeBookingInputPaymentMethod;
+  consentMethod: OfficeBookingInputConsentMethod;
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  consentReference?: string;
+  /**
+     * @minLength 3
+     * @maxLength 160
+     */
+  cashReceiptReference?: string;
+}
+
+export type OfficeBookingPaymentMethod = typeof OfficeBookingPaymentMethod[keyof typeof OfficeBookingPaymentMethod];
+
+
+export const OfficeBookingPaymentMethod = {
+  cash: 'cash',
+  online: 'online',
+} as const;
+
+export type OfficeBookingConsentMethod = typeof OfficeBookingConsentMethod[keyof typeof OfficeBookingConsentMethod];
+
+
+export const OfficeBookingConsentMethod = {
+  'signed-paper': 'signed-paper',
+  'customer-otp': 'customer-otp',
+} as const;
+
+export type OfficeBookingStatus = typeof OfficeBookingStatus[keyof typeof OfficeBookingStatus];
+
+
+export const OfficeBookingStatus = {
+  'cash-received': 'cash-received',
+  'link-open': 'link-open',
+  'checkout-started': 'checkout-started',
+  active: 'active',
+  expired: 'expired',
+  claimed: 'claimed',
+} as const;
+
+export interface OfficeBooking {
+  id: string;
+  /** @nullable */
+  orderId: string | null;
+  customerName: string;
+  customerPhoneMasked: string;
+  treeName: string;
+  schemeName: string;
+  totalPaise: number;
+  paymentMethod: OfficeBookingPaymentMethod;
+  consentMethod: OfficeBookingConsentMethod;
+  status: OfficeBookingStatus;
+  /** @nullable */
+  checkoutUrl: string | null;
+  /** @nullable */
+  claimUrl: string | null;
+  /** @nullable */
+  certificateUrl: string | null;
+  /** @nullable */
+  cashReceiptReference: string | null;
+  identityClaimed: boolean;
+  createdAt: string;
+  /** @nullable */
+  expiresAt: string | null;
+}
+
+export interface OfficeBookingPage {
+  items: OfficeBooking[];
+}
+
+export interface OfficeBookingClaimInput {
+  /**
+     * @minLength 40
+     * @maxLength 120
+     */
+  token: string;
 }
 
 export interface AdoptionRefundRequestInput {

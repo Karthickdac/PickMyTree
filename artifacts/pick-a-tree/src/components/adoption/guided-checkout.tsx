@@ -27,13 +27,15 @@ const STEPS = ['Choose plan', 'Harvest & details', 'Review & pay'];
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-emerald hover:border-emerald';
 
-export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, plansFailed, retryPlans }: {
-  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; salesBookingToken?: string | null; plansFailed: boolean; retryPlans: () => void;
+export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, officeBookingToken, plansFailed, retryPlans }: {
+  data: AdoptionCheckout; plans: PublishedPlan[]; schemes: Scheme[]; preferred: string | null; salesBookingToken?: string | null; officeBookingToken?: string | null; plansFailed: boolean; retryPlans: () => void;
 }) {
   const { tree, payment, blockers } = data;
   const testMode = payment.mode === 'test' && (data.testOffers?.length ?? 0) > 0;
   const agentLinkBlocked = !!salesBookingToken && testMode;
-  const offers = testMode ? data.testOffers! : data.offers;
+  const allOffers = testMode ? data.testOffers! : data.offers;
+  const pinnedOfficeOffer = officeBookingToken && preferred ? resolveAdoptionOffer(allOffers, preferred) : null;
+  const offers = officeBookingToken ? (pinnedOfficeOffer ? allOffers.filter((item) => item.id === pinnedOfficeOffer.id) : []) : allOffers;
   const { forTree } = useMemo(() => buildTreePlans({ treeId: tree.id, species: tree.species, variety: tree.variety, plans, schemes, offers }), [tree.id, tree.species, tree.variety, plans, schemes, offers]);
   const open = !agentLinkBlocked && offers.length > 0 && payment.acceptingPayments && (testMode || (tree.adoptionEligible === true && blockers.length === 0));
 
@@ -111,7 +113,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
 
   async function pay() {
     if (step !== 2 || !signedIn || !offer || !canPay || reserve.isPending || submitted || submissionLock.current) return;
-    const payload = { treeId: tree.id, offerId: offer.id, offerVersion: offer.version, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), ...(salesBookingToken ? { salesBookingToken } : {}), acceptedTerms: true as const };
+    const payload = { treeId: tree.id, offerId: offer.id, offerVersion: offer.version, fulfilment: method as AdoptionReservationInputFulfilment, name: name.trim(), ...(isDelivery ? { deliveryAddress: address.trim() } : {}), ...(salesBookingToken ? { salesBookingToken } : {}), ...(officeBookingToken ? { officeBookingToken } : {}), acceptedTerms: true as const };
     const fingerprint = JSON.stringify([testMode ? 'test-payment' : 'adoption', payload, offer.version, offer.agreementVersion]);
     submissionLock.current = true;
     setSubmitted(true); setPreparationError('');
@@ -142,10 +144,12 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
     }
   }
 
-  const returnTo = `/checkout/${tree.id}?offer=${encodeURIComponent(offer?.id ?? selected)}${salesBookingToken ? `&sales=${encodeURIComponent(salesBookingToken)}` : ''}`;
+  const returnTo = `/checkout/${tree.id}?offer=${encodeURIComponent(offer?.id ?? selected)}${salesBookingToken ? `&sales=${encodeURIComponent(salesBookingToken)}` : ''}${officeBookingToken ? `&officeBooking=${encodeURIComponent(officeBookingToken)}` : ''}`;
   const unavailable = !open
     ? agentLinkBlocked ? 'This Agent booking link cannot be used in Razorpay Test Mode. Test payments never create commission.' : 'Online adoption is not open for this tree right now. You can explore every plan and its options, then send us an enquiry.'
-    : plan && !offer ? 'This plan cannot be adopted online for this tree right now. Explore it, then send us an enquiry.' : '';
+    : officeBookingToken && (!pinnedOfficeOffer || !selected || !offer || offer.id !== pinnedOfficeOffer.id)
+      ? 'This office booking link is limited to the tree and offer selected by staff. Ask staff for a fresh link if the selection is no longer available.'
+      : plan && !offer ? 'This plan cannot be adopted online for this tree right now. Explore it, then send us an enquiry.' : '';
 
   const header = <div ref={topRef} className="scroll-mt-24">
     <Link href={`/adopt/${tree.id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald" data-testid="link-back-tree"><ArrowLeft className="h-4 w-4" />All plans for {tree.name}</Link>
@@ -153,6 +157,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
       {(tree.images?.[0]?.url ?? tree.image) && <img src={tree.images?.[0]?.url ?? tree.image} alt={tree.name} className="h-14 w-14 rounded-xl object-cover" />}
       <div className="min-w-0"><p className="font-mono text-xs text-harvest">{tree.treeCode} · {tree.farmName}</p><h1 className="text-2xl font-light text-emerald md:text-3xl">Adopt {tree.name}</h1></div>
     </div>
+    {officeBookingToken && <div className="mt-4 flex items-start gap-3 rounded-xl border border-harvest/30 bg-harvest/10 p-4 text-sm text-soil" data-testid="notice-office-booking"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Office booking.</strong> Continue with the same tree and offer selected by staff. Sign in using the mobile number you gave the office; the booking is verified against that number.</p></div>}
     <div className="mt-6"><StepRail steps={STEPS} current={step} onJump={go} /></div>
   </div>;
 
@@ -179,7 +184,8 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
               <h2 className="text-2xl text-emerald">Which plan suits your family?</h2>
               <p className="mt-1 text-sm text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
               <div className="mt-5"><TierGrid count={Math.min(forTree.length, 2)}>
-                {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => {
+                  {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => {
+                   if (officeBookingToken && pinnedOfficeOffer && p.offer?.id !== pinnedOfficeOffer.id) return;
                   if (selected !== p.key) trackEvent('adoption_plan_selected', {
                     tree_species: p.species.trim().toLocaleLowerCase(), allocation_type: p.allocationType ?? 'unspecified',
                   });
@@ -208,6 +214,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                   <p className="font-semibold text-emerald">Sign in with your mobile number first</p>
                   <p className="mt-1 text-sm text-muted-foreground">Your plan and harvest choice are kept. You will return here to add your name{isDelivery ? ' and address' : ''}.</p>
                   <Link href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className={cn(primary, 'mt-4')} data-testid="link-signin-continue"><Smartphone className="h-4 w-4" />Sign in with mobile</Link>
+                  {officeBookingToken && <p className="mt-3 text-xs text-soil">Use the same mobile number you gave the office staff. The booking cannot be attached to a different number.</p>}
                 </div> : <div className="space-y-4">
                   <label className="block space-y-1.5 text-sm font-medium text-emerald">Adopter name<Input value={name} onChange={e => setName(e.target.value)} maxLength={120} className="bg-background" data-testid="input-adopter-name" /></label>
                   {isDelivery && <div className="space-y-3">

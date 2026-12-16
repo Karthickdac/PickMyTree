@@ -101,7 +101,8 @@ router.get("/v1/adoption-orders/:orderId", async (req, res): Promise<void> => {
 router.get("/v1/adoption-orders/:orderId/agreement.pdf", agreementPdfLimit, async (req, res): Promise<void> => {
   const { orderId } = GetAdoptionOrderParams.parse(req.params);
   const order = await ownOrder(orderId, actor(req).id);
-  if (order.state !== "active" || !order.paymentId || !order.activatedAt) {
+  const cashRecorded = order.paymentMethod === "cash" && !!order.cashReceiptReference && !!order.cashRecordedBy;
+  if (order.state !== "active" || (!order.paymentId && !cashRecorded) || !order.activatedAt) {
     throw new PlatformError(409, "The accepted agreement PDF is available after payment verification and adoption activation.");
   }
   const pdf = await adoptionAgreementPdf(order);

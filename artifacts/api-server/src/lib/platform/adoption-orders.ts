@@ -3,7 +3,7 @@ import { and, desc, eq, gt, inArray, isNull, isNotNull, sql } from "drizzle-orm"
 import {
   db, workflowRecords, adoptionApprovals, adoptionOrders, auditEvents, type AdoptionOrderRecord,
   salesAgents, salesBookingIntents, salesCommissionLedger, salesCommissionSettings,
-  salesOrderAttributions, salesTeams,
+  salesOrderAttributions, salesTeams, officeBookingIntents,
 } from "@workspace/db";
 import { CreateManagedSchemeBody, GetAdoptionOrderResponse, ReserveAdoptionBody } from "@workspace/api-zod";
 import type { z } from "zod";
@@ -18,17 +18,18 @@ export function orderDTO(row: AdoptionOrderRecord) {
   const agreement = row.agreement;
   const expired = row.expiresAt.valueOf() <= Date.now() && ["reserved", "creating-payment", "payment-pending"].includes(row.state);
   const status = expired ? "expired" : row.state;
-  const message = status === "active" ? (row.mode === "test" ? "The payment simulation was verified. No live adoption or real charge was created." : "Payment was verified and your adoption is active.") :
+  const message = status === "active" ? (row.paymentMethod === "cash" ? "The office recorded your cash payment and your adoption is active." : row.mode === "test" ? "The payment simulation was verified. No live adoption or real charge was created." : "Payment was verified and your adoption is active.") :
     status === "payment-review" ? (row.paymentId ? "Payment was received, but this adoption needs staff review. Do not pay again. Contact support with this order reference." : "Payment setup needs review. No adoption has been confirmed. Check with support before creating another payment.") :
     status === "expired" ? "This reservation has expired. If a payment was completed, check its status before starting another order." :
-    "Your tree allocation is held until the displayed expiry. Adoption is confirmed only after server verification of captured payment.";
+     "Your tree allocation is held until the displayed expiry. Adoption is confirmed only after server verification of captured payment.";
   return GetAdoptionOrderResponse.parse({
     id: row.id, treeId: row.treeId, treeName: row.treeSnapshot.name, treeCode: row.treeSnapshot.treeCode,
     schemeName: agreement.name, schemeVersion: agreement.version, status,
     feePaise: row.feePaise, taxPaise: row.taxPaise, deliveryFeePaise: row.deliveryFeePaise, totalPaise: row.totalPaise,
     fulfilment: row.fulfilment, expiresAt: row.expiresAt.toISOString(), createdAt: row.createdAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null, endsAt: row.endsAt?.toISOString() ?? null,
-    paymentId: row.paymentId, paymentMode: row.mode, agreement, message,
+     paymentId: row.paymentId, paymentMode: row.mode, paymentMethod: row.paymentMethod,
+     cashReceiptReference: row.cashReceiptReference, agreement, message,
   });
 }
 export async function ownOrder(id: string, customerId: string) {
@@ -48,6 +49,7 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       if (existing.treeId !== input.treeId || existing.approvalId !== input.offerId || existing.fulfilment !== input.fulfilment ||
         existing.customerName !== input.name.trim() || existing.deliveryAddress !== (input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "")) throw new PlatformError(409, "This request reference was already used for different checkout details.");
       const [attribution] = await tx.select().from(salesOrderAttributions).where(eq(salesOrderAttributions.orderId, existing.id));
+      if (input.salesBookingToken && input.officeBookingToken) throw new PlatformError(400, "Use only one assisted booking link.");
       if (input.salesBookingToken) {
         const tokenHash = createHash("sha256").update(input.salesBookingToken).digest("hex");
         const [intent] = await tx.select({ id: salesBookingIntents.id }).from(salesBookingIntents).where(and(
@@ -58,9 +60,19 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       } else if (attribution) {
         throw new PlatformError(409, "Continue checkout from the Agent's booking link to preserve its attribution.");
       }
+      if (input.officeBookingToken) {
+        const tokenHash = createHash("sha256").update(input.officeBookingToken).digest("hex");
+        const [intent] = await tx.select().from(officeBookingIntents).where(and(
+          eq(officeBookingIntents.tokenHash, tokenHash), eq(officeBookingIntents.orderId, existing.id),
+          eq(officeBookingIntents.claimedBy, a.id),
+        ));
+        if (!intent) throw new PlatformError(409, "Continue checkout from the office payment link to preserve its booking details.");
+      }
       return existing;
     }
     let salesIntent: typeof salesBookingIntents.$inferSelect | undefined;
+    let officeIntent: typeof officeBookingIntents.$inferSelect | undefined;
+    if (input.salesBookingToken && input.officeBookingToken) throw new PlatformError(400, "Use only one assisted booking link.");
     if (input.salesBookingToken) {
       if (input.salesBookingToken.length < 40 || input.salesBookingToken.length > 120) throw new PlatformError(400, "This booking link is invalid.");
       const tokenHash = createHash("sha256").update(input.salesBookingToken).digest("hex");
@@ -75,6 +87,17 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       ]);
       if (!team || team.status !== "active" || !agent || agent.status !== "active" || agent.teamId !== team.id) {
         throw new PlatformError(409, "This Agent booking link is no longer active.");
+      }
+    }
+    if (input.officeBookingToken) {
+      if (input.officeBookingToken.length < 40 || input.officeBookingToken.length > 120) throw new PlatformError(400, "This office booking link is invalid.");
+      const tokenHash = createHash("sha256").update(input.officeBookingToken).digest("hex");
+      [officeIntent] = await tx.select().from(officeBookingIntents).where(eq(officeBookingIntents.tokenHash, tokenHash)).for("update");
+      if (!officeIntent || officeIntent.status !== "open" || officeIntent.paymentMethod !== "online" ||
+        !officeIntent.expiresAt || officeIntent.expiresAt.valueOf() <= Date.now() || officeIntent.treeId !== input.treeId ||
+        officeIntent.approvalId !== input.offerId || officeIntent.fulfilment !== input.fulfilment ||
+        officeIntent.customerPhone !== verifiedPhone) {
+        throw new PlatformError(409, "This office payment link is expired, already used, or does not match the verified customer and selected checkout.");
       }
     }
     const [tree] = await tx.select().from(workflowRecords).where(and(eq(workflowRecords.id, input.treeId), eq(workflowRecords.module, "trees"))).for("update");
@@ -93,7 +116,8 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
       id: randomUUID(), customerId: a.id, treeId: tree.id, approvalId: approval.id, idempotencyKey: input.idempotencyKey,
       state: "reserved", mode: availability.mode, capacityBps, feePaise: c.feePaise, taxPaise, deliveryFeePaise,
       totalPaise: c.feePaise + taxPaise + deliveryFeePaise, fulfilment: input.fulfilment,
-      customerName: input.name.trim(), verifiedPhone, deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
+       customerName: input.name.trim(), verifiedPhone, deliveryAddress: input.fulfilment === "delivery" ? input.deliveryAddress!.trim() : "",
+       consentMethod: "customer-otp",
       treeSnapshot: { name: tree.title, treeCode: tree.data.treeCode, farmId: tree.farmId, sourceVersion: tree.version,
         farmName: farm?.title, species: tree.data.species, variety: tree.data.variety },
       agreement: { ...offer }, expiresAt: new Date(Date.now() + 10 * 60_000),
@@ -110,6 +134,17 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
         actorId: a.id, module: "sales", recordId: order!.id, action: "sales-booking-attributed",
         reason: "Customer used an active Agent link and completed the required customer-controlled reservation steps",
         after: { teamId: salesIntent.teamId, agentId: salesIntent.agentId },
+      });
+    }
+    if (officeIntent) {
+      await tx.update(officeBookingIntents).set({
+        status: "claimed", claimedBy: a.id, customerPhone: null,
+        orderId: order!.id, claimedAt: new Date(), updatedAt: new Date(),
+      }).where(eq(officeBookingIntents.id, officeIntent.id));
+      await tx.insert(auditEvents).values({
+        actorId: a.id, module: "adoptions", recordId: order!.id, action: "office-booking-link-claimed",
+        reason: "The verified customer completed checkout from an office-created payment link",
+        after: { officeBookingId: officeIntent.id, consentMethod: "customer-otp" },
       });
     }
     await tx.insert(auditEvents).values({ actorId: a.id, module: "adoptions", recordId: order!.id,
@@ -129,6 +164,7 @@ export async function startPayment(id: string, customerId: string) {
     await tx.execute(commerceLock);
     const [row] = await tx.select().from(adoptionOrders).where(and(eq(adoptionOrders.id, id), eq(adoptionOrders.customerId, customerId))).for("update");
     if (!row) throw new PlatformError(404, "Adoption order not found.");
+    if (row.paymentMethod !== "razorpay") throw new PlatformError(409, "This order is paid at the office and cannot start an online payment.");
     const payment = paymentAvailability();
     if (!payment.acceptingPayments || row.mode !== payment.mode) throw new PlatformError(503, "This payment environment is not enabled for the reserved order.");
     if (row.state === "active" || row.state === "payment-review" || row.state === "expired" || row.expiresAt.valueOf() <= Date.now()) throw new PlatformError(409, "This order cannot start another payment. Check its current status.");
@@ -152,7 +188,7 @@ export async function startPayment(id: string, customerId: string) {
     currency: "INR", name: order.customerName, contact: order.verifiedPhone, order: orderDTO(order) };
 }
 
-function endOfTerm(start: Date, months: number) {
+export function endOfTerm(start: Date, months: number) {
   const result = new Date(start), day = result.getUTCDate();
   result.setUTCDate(1); result.setUTCMonth(result.getUTCMonth() + months);
   const end = new Date(result); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);

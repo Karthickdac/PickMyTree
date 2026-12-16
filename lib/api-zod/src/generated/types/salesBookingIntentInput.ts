@@ -9,4 +9,5 @@
 export interface SalesBookingIntentInput {
   treeId: string;
   offerId: string;
+  agentId?: string;
 }

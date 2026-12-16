@@ -109,6 +109,7 @@ export function CheckoutPage() {
   const search = new URLSearchParams(useSearch());
   const preferred = search.get('offer');
   const salesBookingToken = search.get('sales');
+  const officeBookingToken = search.get('officeBooking') ?? search.get('officeBookingToken') ?? search.get('office');
   const q = useGetAdoptionCheckout(treeId, { query: { enabled: !!treeId, queryKey: getGetAdoptionCheckoutQueryKey(treeId), ...live } });
   const pub = useGetPublicTree(treeId, { query: { enabled: !!treeId, queryKey: getGetPublicTreeQueryKey(treeId), ...live } });
   const plans = useListPublicPlans({ query: { queryKey: getListPublicPlansQueryKey(), ...live } });
@@ -118,7 +119,7 @@ export function CheckoutPage() {
     ? <EmptyState icon={<TreeDeciduous className="h-6 w-6" />} title="This tree is not currently available." body="Explore another tree in the catalogue, or contact us with its tree code."><Link href="/adopt" className={btn}>Back to catalogue</Link><Link href="/contact" className={btn2}>Contact us</Link></EmptyState>
     : <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}</Section>;
   return <Section className="pb-14 pt-6 md:pt-6">
-    <GuidedCheckout key={treeId} data={q.data} plans={plans.data ?? []} schemes={pub.data?.schemes ?? []} preferred={preferred} salesBookingToken={salesBookingToken} plansFailed={plans.isError} retryPlans={() => { void plans.refetch(); void pub.refetch(); }} />
+     <GuidedCheckout key={treeId} data={q.data} plans={plans.data ?? []} schemes={pub.data?.schemes ?? []} preferred={preferred} salesBookingToken={salesBookingToken} officeBookingToken={officeBookingToken} plansFailed={plans.isError} retryPlans={() => { void plans.refetch(); void pub.refetch(); }} />
   </Section>;
 }
 

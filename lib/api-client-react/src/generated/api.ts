@@ -142,6 +142,10 @@ import type {
   ObservationEvidenceList,
   ObservationEvidenceUploadInput,
   ObservationEvidenceUploadUrl,
+  OfficeBooking,
+  OfficeBookingClaimInput,
+  OfficeBookingInput,
+  OfficeBookingPage,
   OperationsExport,
   OperationsExportInput,
   OperationsReport,
@@ -2088,6 +2092,360 @@ export function useGetAdoptionOrder<TData = Awaited<ReturnType<typeof getAdoptio
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAdoptionOrderQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListOfficeBookingsUrl = () => {
+
+
+
+
+  return `/api/v1/office/bookings`
+}
+
+export const listOfficeBookings = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficeBookingPage> => {
+
+  return customFetch<OfficeBookingPage>(getListOfficeBookingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOfficeBookingsQueryKey = () => {
+    return [
+    `/api/v1/office/bookings`
+    ] as const;
+    }
+
+
+export const getListOfficeBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listOfficeBookings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOfficeBookingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOfficeBookings>>> = ({ signal }) => listOfficeBookings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOfficeBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof listOfficeBookings>>>
+export type ListOfficeBookingsQueryError = ErrorType<unknown>
+
+
+export function useListOfficeBookings<TData = Awaited<ReturnType<typeof listOfficeBookings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOfficeBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listOfficeBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOfficeBookings<TData = Awaited<ReturnType<typeof listOfficeBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOfficeBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listOfficeBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOfficeBookings<TData = Awaited<ReturnType<typeof listOfficeBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListOfficeBookings<TData = Awaited<ReturnType<typeof listOfficeBookings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeBookings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOfficeBookingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOfficeBookingUrl = () => {
+
+
+
+
+  return `/api/v1/office/bookings`
+}
+
+export const createOfficeBooking = async (officeBookingInput: OfficeBookingInput, options?: Parameters<typeof customFetch>[1]): Promise<OfficeBooking> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<OfficeBooking>(getCreateOfficeBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officeBookingInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOfficeBookingMutationKey = () => ['createOfficeBooking'] as const;
+
+export const getCreateOfficeBookingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOfficeBooking>>, TError,CreateOfficeBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOfficeBooking>>, TError,CreateOfficeBookingMutationVariables, TContext> => {
+
+const mutationKey = getCreateOfficeBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOfficeBooking>>, CreateOfficeBookingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOfficeBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOfficeBookingMutationResult = NonNullable<Awaited<ReturnType<typeof createOfficeBooking>>>
+    export type CreateOfficeBookingMutationBody = BodyType<OfficeBookingInput>
+    export type CreateOfficeBookingMutationError = ErrorType<unknown>
+    export type CreateOfficeBookingMutationVariables = {data: BodyType<OfficeBookingInput>}
+
+    export const useCreateOfficeBooking = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOfficeBooking>>, TError,CreateOfficeBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOfficeBooking>>,
+        TError,
+        CreateOfficeBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOfficeBookingMutationOptions(options), queryClient);
+    }
+
+export const getClaimOfficeBookingUrl = () => {
+
+
+
+
+  return `/api/v1/office/bookings/claim`
+}
+
+export const claimOfficeBooking = async (officeBookingClaimInput: OfficeBookingClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<AdoptionOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdoptionOrder>(getClaimOfficeBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(officeBookingClaimInput)
+  }
+);}
+
+
+
+
+
+export const getClaimOfficeBookingMutationKey = () => ['claimOfficeBooking'] as const;
+
+export const getClaimOfficeBookingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimOfficeBooking>>, TError,ClaimOfficeBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimOfficeBooking>>, TError,ClaimOfficeBookingMutationVariables, TContext> => {
+
+const mutationKey = getClaimOfficeBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimOfficeBooking>>, ClaimOfficeBookingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  claimOfficeBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimOfficeBookingMutationResult = NonNullable<Awaited<ReturnType<typeof claimOfficeBooking>>>
+    export type ClaimOfficeBookingMutationBody = BodyType<OfficeBookingClaimInput>
+    export type ClaimOfficeBookingMutationError = ErrorType<unknown>
+    export type ClaimOfficeBookingMutationVariables = {data: BodyType<OfficeBookingClaimInput>}
+
+    export const useClaimOfficeBooking = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimOfficeBooking>>, TError,ClaimOfficeBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof claimOfficeBooking>>,
+        TError,
+        ClaimOfficeBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClaimOfficeBookingMutationOptions(options), queryClient);
+    }
+
+export const getDownloadOfficeBookingCertificateUrl = (bookingId: string,) => {
+
+
+
+
+  return `/api/v1/office/bookings/${bookingId}/certificate.pdf`
+}
+
+export const downloadOfficeBookingCertificate = async (bookingId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadOfficeBookingCertificateUrl(bookingId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadOfficeBookingCertificateQueryKey = (bookingId: string,) => {
+    return [
+    `/api/v1/office/bookings/${bookingId}/certificate.pdf`
+    ] as const;
+    }
+
+
+export const getDownloadOfficeBookingCertificateQueryOptions = <TData = Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError = ErrorType<unknown>>(bookingId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadOfficeBookingCertificateQueryKey(bookingId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>> = ({ signal }) => downloadOfficeBookingCertificate(bookingId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: bookingId !== null && bookingId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadOfficeBookingCertificateQueryResult = NonNullable<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>>
+export type DownloadOfficeBookingCertificateQueryError = ErrorType<unknown>
+
+
+export function useDownloadOfficeBookingCertificate<TData = Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError = ErrorType<unknown>>(
+ bookingId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadOfficeBookingCertificate<TData = Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError = ErrorType<unknown>>(
+ bookingId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadOfficeBookingCertificate<TData = Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError = ErrorType<unknown>>(
+ bookingId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadOfficeBookingCertificate<TData = Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError = ErrorType<unknown>>(
+ bookingId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadOfficeBookingCertificate>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadOfficeBookingCertificateQueryOptions(bookingId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

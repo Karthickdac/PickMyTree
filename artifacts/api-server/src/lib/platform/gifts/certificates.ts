@@ -52,6 +52,8 @@ export async function verifyCertificate(code: string) {
   const table = source.kind === "t" ? razorpayTestOrders : adoptionOrders;
   const [order] = await db.select().from(table).where(eq(table.id, source.id));
   if (!order) return VerifyPurchaseCertificateResponse.parse(unavailable);
+  const cashReceiptVerified = source.kind === "a" && "paymentMethod" in order && order.paymentMethod === "cash" &&
+    !!order.cashReceiptReference && !!order.cashRecordedBy && order.consentMethod === "signed-paper";
   let certificate: CertificateData;
   try { certificate = await readCertificate(order.id, order.customerId, source.kind === "t", false); }
   catch (error) { if (!(error instanceof PlatformError)) throw error; return VerifyPurchaseCertificateResponse.parse(unavailable); }
@@ -61,6 +63,8 @@ export async function verifyCertificate(code: string) {
     kind: "adoption", schemeName: certificate.schemeName, benefit: certificate.harvestBenefit, treeCode: certificate.treeCode,
     issuedAt: certificate.issuedAt,
     message: certificate.testOnly ? "Test Mode certificate. No real payment or adoption was created." :
-      expired ? "Purchase verified. The recorded adoption term has ended." : "Purchase verified against Pick My Tree's recorded, captured payment.",
+      expired ? "Purchase verified. The recorded adoption term has ended." :
+        cashReceiptVerified ? "Adoption verified against the office-recorded cash receipt and signed-consent record." :
+          "Purchase verified against Pick My Tree's recorded, captured payment.",
   });
 }

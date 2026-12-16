@@ -263,6 +263,53 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/office/bookings:
+    get:
+      operationId: listOfficeBookings
+      responses:
+        "200":
+          description: Recent office-created bookings scoped to the signed-in office user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficeBookingPage" }
+    post:
+      operationId: createOfficeBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficeBookingInput" }
+      responses:
+        "201":
+          description: Cash booking or customer-specific online checkout link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfficeBooking" }
+  /v1/office/bookings/claim:
+    post:
+      operationId: claimOfficeBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfficeBookingClaimInput" }
+      responses:
+        "200":
+          description: Attach an unclaimed cash booking to the OTP-verified customer account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdoptionOrder" }
+  /v1/office/bookings/{bookingId}/certificate.pdf:
+    parameters:
+      - { name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: downloadOfficeBookingCertificate
+      responses:
+        "200":
+          description: Print-ready certificate for an active, receipted cash booking
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
   /v1/adoption-orders/{orderId}/agreement.pdf:
     parameters:
       - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2791,7 +2838,7 @@ components:
       required: [userId, role, scope, action, reason]
       properties:
         userId: { type: string, format: uuid }
-        role: { type: string, enum: [super-administrator, administrator, farm-manager, farm-worker, agronomist, harvest-operator, support, finance, content-manager] }
+        role: { type: string, enum: [super-administrator, administrator, farm-manager, farm-worker, agronomist, harvest-operator, office-staff, support, finance, content-manager] }
         scope: { type: string, minLength: 1, maxLength: 36 }
         action: { type: string, enum: [grant, revoke] }
         reason: { type: string, minLength: 10, maxLength: 2000 }
@@ -3170,6 +3217,7 @@ components:
         deliveryAddress: { type: string, maxLength: 2000 }
         acceptedTerms: { type: boolean }
         salesBookingToken: { type: string, minLength: 40, maxLength: 120 }
+        officeBookingToken: { type: string, minLength: 40, maxLength: 120 }
     SalesTeam:
       type: object
       required: [id, name, teamHeadId, teamHeadName, commissionRateBps, status, agents, createdAt]
@@ -3276,6 +3324,7 @@ components:
       properties:
         treeId: { type: string, format: uuid }
         offerId: { type: string, format: uuid }
+        agentId: { type: string, format: uuid }
     SalesBookingIntentCreated:
       type: object
       required: [id, checkoutUrl, expiresAt]
@@ -3417,7 +3466,7 @@ components:
         payoutReference: { type: string, minLength: 3, maxLength: 160 }
     AdoptionOrder:
       type: object
-      required: [id, treeId, treeName, treeCode, schemeName, schemeVersion, status, feePaise, taxPaise, deliveryFeePaise, totalPaise, fulfilment, expiresAt, createdAt, agreement, message, paymentMode]
+      required: [id, treeId, treeName, treeCode, schemeName, schemeVersion, status, feePaise, taxPaise, deliveryFeePaise, totalPaise, fulfilment, expiresAt, createdAt, agreement, message, paymentMode, paymentMethod, cashReceiptReference]
       properties:
         id: { type: string, format: uuid }
         treeId: { type: string, format: uuid }
@@ -3437,9 +3486,56 @@ components:
         endsAt: { type: ["string", "null"] }
         paymentId: { type: ["string", "null"] }
         paymentMode: { type: string, enum: [test, live] }
+        paymentMethod: { type: string, enum: [razorpay, cash] }
+        cashReceiptReference: { type: ["string", "null"] }
         testOnly: { type: boolean }
         agreement: { $ref: "#/components/schemas/AdoptionOffer" }
         message: { type: string }
+    OfficeBookingInput:
+      type: object
+      required: [treeId, offerId, customerName, customerPhone, fulfilment, paymentMethod, consentMethod]
+      properties:
+        treeId: { type: string, format: uuid }
+        offerId: { type: string, format: uuid }
+        customerName: { type: string, minLength: 2, maxLength: 120 }
+        customerPhone: { type: string, pattern: "^\\+[1-9][0-9]{7,14}$" }
+        fulfilment: { type: string, enum: [pickup, delivery, sale-settlement] }
+        deliveryAddress: { type: string, maxLength: 2000 }
+        paymentMethod: { type: string, enum: [cash, online] }
+        consentMethod: { type: string, enum: [signed-paper, customer-otp] }
+        consentReference: { type: string, minLength: 3, maxLength: 160 }
+        cashReceiptReference: { type: string, minLength: 3, maxLength: 160 }
+    OfficeBooking:
+      type: object
+      required: [id, orderId, customerName, customerPhoneMasked, treeName, schemeName, totalPaise, paymentMethod, consentMethod, status, checkoutUrl, claimUrl, certificateUrl, cashReceiptReference, identityClaimed, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        orderId: { type: ["string", "null"], format: uuid }
+        customerName: { type: string }
+        customerPhoneMasked: { type: string }
+        treeName: { type: string }
+        schemeName: { type: string }
+        totalPaise: { type: integer }
+        paymentMethod: { type: string, enum: [cash, online] }
+        consentMethod: { type: string, enum: [signed-paper, customer-otp] }
+        status: { type: string, enum: [cash-received, link-open, checkout-started, active, expired, claimed] }
+        checkoutUrl: { type: ["string", "null"] }
+        claimUrl: { type: ["string", "null"] }
+        certificateUrl: { type: ["string", "null"] }
+        cashReceiptReference: { type: ["string", "null"] }
+        identityClaimed: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: ["string", "null"], format: date-time }
+    OfficeBookingPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/OfficeBooking" } }
+    OfficeBookingClaimInput:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 40, maxLength: 120 }
     AdoptionRefundRequestInput:
       type: object
       additionalProperties: false

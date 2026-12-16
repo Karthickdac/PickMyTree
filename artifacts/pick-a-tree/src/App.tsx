@@ -28,6 +28,7 @@ import TeamSalesPage from '@/pages/team-sales';
 import { RefundsPage } from '@/pages/refunds';
 import PrivatePassportPage from '@/pages/private-passport';
 import ReportsPage from '@/pages/reports';
+import { ClaimOfficeBookingPage, OfficeBookingsPage } from '@/pages/office-bookings';
 import { GiftCataloguePage, GiftOrderPage, GiftOrdersPage } from '@/pages/gift';
 import { RedeemPage, VerifyPage } from '@/pages/redeem';
 import ManageGiftsPage from '@/pages/manage-gifts';
@@ -104,6 +105,8 @@ function Router() {
         <Route path="/manage/access"><RequireSession><AccessPage /></RequireSession></Route>
         <Route path="/manage/sales/claim"><RequireSession><TeamSalesPage /></RequireSession></Route>
         <Route path="/manage/sales"><RequireSession><TeamSalesPage /></RequireSession></Route>
+        <Route path="/manage/office-bookings"><RequireSession><OfficeBookingsPage /></RequireSession></Route>
+        <Route path="/claim-office-booking"><ClaimOfficeBookingPage /></Route>
         <Route path="/manage/refunds"><RequireSession><RefundsPage /></RequireSession></Route>
         <Route path="/manage/gifts"><RequireSession><ManageGiftsPage /></RequireSession></Route>
         <Route path="/manage/reports"><RequireSession><ReportsPage /></RequireSession></Route>

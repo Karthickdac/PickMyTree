@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AdoptionOffer } from './adoptionOffer';
+import type { AdoptionOrderPaymentMethod } from './adoptionOrderPaymentMethod';
 import type { AdoptionOrderPaymentMode } from './adoptionOrderPaymentMode';
 import type { AdoptionOrderStatus } from './adoptionOrderStatus';
 
@@ -31,6 +32,9 @@ export interface AdoptionOrder {
   /** @nullable */
   paymentId?: string | null;
   paymentMode: AdoptionOrderPaymentMode;
+  paymentMethod: AdoptionOrderPaymentMethod;
+  /** @nullable */
+  cashReceiptReference: string | null;
   testOnly?: boolean;
   agreement: AdoptionOffer;
   message: string;
