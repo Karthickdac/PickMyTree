@@ -690,3 +690,170 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
   html { scroll-behavior: auto; }
   .animate-sway, .animate-marquee, .animate-slowzoom { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* A living orchard atmosphere for the homepage: canopy shade, fruit-light, and red earth. */
+.orchard-home {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 4% 18%, hsl(var(--sage) / .16), transparent 35%),
+    radial-gradient(ellipse at 95% 60%, hsl(var(--harvest) / .10), transparent 34%),
+    linear-gradient(180deg, hsl(var(--ivory)), hsl(var(--background)) 56%, hsl(var(--soil) / .075));
+}
+.orchard-home > :not(.orchard-atmosphere) {
+  position: relative;
+  z-index: 1;
+}
+.orchard-atmosphere {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.orchard-sunwash {
+  position: absolute;
+  top: -7rem;
+  right: -6rem;
+  width: min(70vw, 54rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, hsl(42 88% 72% / .25), hsl(var(--harvest) / .10) 36%, transparent 70%);
+  filter: blur(5px);
+  animation: orchard-sun-drift 24s ease-in-out infinite alternate;
+}
+.orchard-canopy {
+  position: absolute;
+  top: -4rem;
+  width: min(48vw, 37rem);
+  height: 18rem;
+  border-radius: 0 0 55% 45%;
+  background:
+    radial-gradient(ellipse at 25% 75%, hsl(139 39% 29% / .23) 0 22%, transparent 23%),
+    radial-gradient(ellipse at 46% 63%, hsl(145 37% 34% / .2) 0 28%, transparent 29%),
+    radial-gradient(ellipse at 68% 78%, hsl(124 32% 28% / .18) 0 24%, transparent 25%);
+  filter: blur(2px);
+  transform-origin: top center;
+  animation: orchard-canopy-sway 18s ease-in-out infinite alternate;
+}
+.canopy-west { left: -12rem; transform: rotate(-8deg); }
+.canopy-east { right: -15rem; top: 10%; opacity: .72; transform: rotate(12deg) scale(.88); animation-delay: -7s; }
+.orchard-soil-drift {
+  position: absolute;
+  inset: auto -10% 0;
+  height: 32%;
+  opacity: .7;
+  background:
+    radial-gradient(ellipse at 17% 100%, hsl(var(--soil) / .12), transparent 48%),
+    radial-gradient(ellipse at 83% 100%, hsl(var(--harvest) / .11), transparent 42%),
+    linear-gradient(0deg, hsl(var(--soil) / .07), transparent 82%);
+  transform-origin: bottom center;
+  animation: soil-breathe 20s ease-in-out infinite alternate;
+}
+.orchard-leaf {
+  position: absolute;
+  width: 1.05rem;
+  height: 1.65rem;
+  border-radius: 0 95% 0 95%;
+  background: linear-gradient(145deg, hsl(105 38% 48% / .46), hsl(148 44% 28% / .3));
+  box-shadow: inset 1px 1px 0 hsl(42 60% 95% / .35);
+  transform-origin: 50% 85%;
+  animation: leaf-drift 13s ease-in-out infinite alternate;
+}
+.leaf-one { left: 8%; top: 18%; }
+.leaf-two { left: 88%; top: 32%; width: .8rem; height: 1.25rem; animation-delay: -5s; }
+.leaf-three { left: 17%; top: 64%; width: .72rem; height: 1.1rem; animation-delay: -9s; }
+.leaf-four { left: 77%; top: 78%; animation-delay: -3s; }
+.orchard-fruit {
+  position: absolute;
+  width: .85rem;
+  height: .85rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, hsl(46 91% 78%), hsl(34 80% 54%) 55%, hsl(18 68% 41%));
+  box-shadow: inset -2px -2px 4px hsl(18 55% 32% / .22), 0 3px 10px hsl(31 77% 48% / .16);
+  animation: fruit-sun 7s ease-in-out infinite alternate;
+}
+.orchard-fruit::before {
+  content: '';
+  position: absolute;
+  top: -.18rem;
+  left: 50%;
+  width: .32rem;
+  height: .28rem;
+  border-radius: 100% 0 100% 0;
+  background: hsl(137 35% 31% / .75);
+  transform: rotate(-25deg);
+}
+.fruit-one { top: 14%; left: 74%; }
+.fruit-two { top: 51%; left: 7%; width: .62rem; height: .62rem; animation-delay: -2s; }
+.fruit-three { top: 84%; left: 91%; width: .72rem; height: .72rem; animation-delay: -4s; }
+.orchard-home .home-hero { background: transparent; }
+.orchard-home .hero-paper {
+  background:
+    radial-gradient(ellipse at 8% 8%, hsl(var(--sage) / .46), transparent 38%),
+    radial-gradient(ellipse at 90% 66%, hsl(var(--harvest) / .13), transparent 37%),
+    linear-gradient(120deg, hsl(var(--ivory) / .78), hsl(var(--background) / .72));
+}
+.orchard-home .hero-paper::before {
+  animation: orchard-sun-drift 26s ease-in-out infinite alternate;
+}
+.orchard-home .hero-paper::after { opacity: .1; }
+.orchard-home .topo-bg {
+  background-color: transparent;
+  background-image:
+    radial-gradient(ellipse at 2% 18%, hsl(var(--sage) / .45), transparent 46%),
+    radial-gradient(ellipse at 100% 76%, hsl(var(--harvest) / .12), transparent 39%),
+    linear-gradient(132deg, hsl(var(--ivory) / .48), hsl(var(--background) / .52));
+}
+.orchard-home .ring-lines {
+  position: relative;
+  isolation: isolate;
+  background-color: hsl(var(--emerald));
+}
+.orchard-home .ring-lines::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: -35% -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 40%, hsl(var(--leaf) / .42), transparent 36%),
+    radial-gradient(ellipse at 86% 70%, hsl(var(--harvest) / .17), transparent 34%);
+  animation: orchard-sun-drift 26s ease-in-out infinite alternate;
+}
+.orchard-home .ring-lines > div { position: relative; z-index: 1; }
+@keyframes orchard-sun-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(.98); opacity: .72; }
+  to { transform: translate3d(1.8%, 1.5%, 0) scale(1.04); opacity: 1; }
+}
+@keyframes orchard-canopy-sway {
+  from { transform: translateY(-.35rem) rotate(-2deg); }
+  to { transform: translateY(.65rem) rotate(2deg); }
+}
+@keyframes soil-breathe {
+  from { transform: scaleX(.98); opacity: .56; }
+  to { transform: scaleX(1.02); opacity: .82; }
+}
+@keyframes leaf-drift {
+  from { transform: translate3d(-.35rem, -.5rem, 0) rotate(-18deg); opacity: .48; }
+  to { transform: translate3d(.55rem, .8rem, 0) rotate(22deg); opacity: .82; }
+}
+@keyframes fruit-sun {
+  from { transform: translateY(.2rem) scale(.92); }
+  to { transform: translateY(-.35rem) scale(1.04); }
+}
+@media (max-width: 640px) {
+  .orchard-canopy { width: 80vw; height: 12rem; }
+  .canopy-west { left: -11rem; }
+  .canopy-east { right: -16rem; }
+  .orchard-sunwash { top: -4rem; right: -14rem; width: 34rem; }
+  .orchard-leaf { opacity: .44; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orchard-home .orchard-atmosphere *,
+  .orchard-home .hero-paper::before,
+  .orchard-home .ring-lines::before {
+    animation: none !important;
+  }
+}

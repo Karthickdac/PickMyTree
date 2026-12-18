@@ -7,7 +7,7 @@ import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/compo
 import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BASELINE_HOME_BANNER } from '@/lib/public-content';
-import campaignIllustration from '@assets/generated_images/pickmytree-anime-orchard.jpg';
+import campaignPhoto from '@assets/WhatsApp_Image_2026-12-10_at_7.06.32_PM_1797058901375.jpeg';
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -29,7 +29,7 @@ function Hero() {
   const heroColumns = locale === 'ta' ? 'xl:grid-cols-[1fr_1.05fr]' : 'xl:grid-cols-[0.92fr_1.08fr]';
 
   return (
-    <section className="relative overflow-hidden bg-background">
+    <section className="home-hero relative overflow-hidden bg-background">
       <div className="absolute inset-0 hero-paper" aria-hidden="true" />
       <div className={`relative mx-auto grid min-h-0 max-w-[1440px] items-center gap-7 px-5 pb-14 pt-10 md:px-10 md:pb-16 md:pt-12 xl:min-h-[590px] ${heroColumns} xl:gap-10 xl:px-16`}>
         <div className="relative z-10 max-w-2xl">
@@ -63,10 +63,10 @@ function Hero() {
             </p>
           </motion.div>
         </div>
-        <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.985, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.12, ease }} className="relative mx-auto w-full max-w-3xl lg:ml-auto">
+        <div className="relative mx-auto w-full max-w-3xl lg:ml-auto">
           <div className="absolute -inset-3 rotate-[-2deg] rounded-[2.5rem] border border-harvest/25 md:-inset-5" aria-hidden="true" />
           <figure className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-2xl shadow-emerald/15 md:rounded-[2.5rem]">
-            <img src={campaignIllustration} alt={locale === 'ta' ? 'குடும்பம் மாம்பழத் தோட்டத்தில் நிற்கும் கற்பனை ஓவியம்; பண்ணை ஆதாரம் அல்ல' : 'Anime-inspired illustration of a family in a mango orchard; not farm evidence'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
+            <img src={campaignPhoto} alt={locale === 'ta' ? 'குடும்பத்தினருக்கு பிக் மை ட்ரீ பழப்பெட்டியை வழங்கும் தோட்டக் குழு' : 'A family receiving a Pick My Tree fruit box from a farm team member'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
             <div className="absolute inset-0 bg-gradient-to-t from-emerald/80 via-transparent to-transparent" />
             <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-ivory md:p-8">
               <div>
@@ -74,13 +74,13 @@ function Hero() {
                 <p className="mt-2 max-w-md font-display text-xl leading-snug md:text-2xl">{locale === 'ta' ? 'உங்கள் குடும்பத்துடன் வளரும் ஒரு கதை.' : 'A story that grows with your family.'}</p>
               </div>
               <span className="hidden rounded-full border border-ivory/35 bg-emerald/35 px-3 py-2 text-[10px] font-medium text-ivory/85 backdrop-blur sm:block">
-                {locale === 'ta' ? 'கற்பனை ஓவியம் · பண்ணை ஆதாரம் அல்ல' : 'Illustration · not farm evidence'}
+                {locale === 'ta' ? 'பிக் மை ட்ரீ பிரச்சாரப் புகைப்படம்' : 'Pick My Tree campaign photo'}
               </span>
             </figcaption>
           </figure>
-        </motion.div>
+        </div>
       </div>
-      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'கற்பனை ஓவியம்; குறிப்பிட்ட மரம், பண்ணை அல்லது அறுவடையின் பதிவு அல்ல.' : 'Illustration only; not a record of a specific tree, farm or harvest.'}</p>
+      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'பிரச்சாரப் புகைப்படம்; குறிப்பிட்ட பண்ணை, மரம் அல்லது அறுவடையைப் பதிவு செய்வதல்ல.' : 'Campaign photo; not a record of a particular farm, tree or harvest.'}</p>
     </section>
   );
 }
@@ -449,11 +449,26 @@ export default function HomePage() {
   useSeo('Pick My Tree — Pick a tree, choose your plan', 'Explore mango, guava and coconut trees in Tamil Nadu. Follow each tree through the seasons, then compare its plan’s harvest options before checkout.');
   return (
     <MotionConfig reducedMotion="user">
-      <Hero />
-      <QuickMenu />
-      <LiveCatalogue />
-      <HarvestChoices />
-      <FinalCta />
+      <div className="orchard-home">
+        <div className="orchard-atmosphere" aria-hidden="true">
+          <span className="orchard-sunwash" />
+          <span className="orchard-canopy canopy-west" />
+          <span className="orchard-canopy canopy-east" />
+          <span className="orchard-soil-drift" />
+          <span className="orchard-leaf leaf-one" />
+          <span className="orchard-leaf leaf-two" />
+          <span className="orchard-leaf leaf-three" />
+          <span className="orchard-leaf leaf-four" />
+          <span className="orchard-fruit fruit-one" />
+          <span className="orchard-fruit fruit-two" />
+          <span className="orchard-fruit fruit-three" />
+        </div>
+        <Hero />
+        <QuickMenu />
+        <LiveCatalogue />
+        <HarvestChoices />
+        <FinalCta />
+      </div>
     </MotionConfig>
   );
 }
