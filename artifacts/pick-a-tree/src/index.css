@@ -857,3 +857,125 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
     animation: none !important;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .orchard-home .orchard-atmosphere *,
+  .orchard-home .hero-paper::before,
+  .orchard-home .topo-bg::before,
+  .orchard-home .ring-lines::before {
+    animation: none !important;
+  }
+}
+
+/* Lift the orchard atmosphere into the homepage surfaces so it reads on first glance. */
+.orchard-home {
+  background:
+    radial-gradient(ellipse at 4% 13%, hsl(101 38% 71% / .3), transparent 34%),
+    radial-gradient(ellipse at 96% 57%, hsl(34 84% 68% / .22), transparent 37%),
+    linear-gradient(180deg, hsl(48 56% 93%), hsl(45 42% 92%) 57%, hsl(24 38% 86% / .66));
+}
+.orchard-home .orchard-sunwash {
+  background: radial-gradient(circle, hsl(44 94% 68% / .43), hsl(36 81% 62% / .2) 38%, transparent 70%);
+}
+.orchard-home .orchard-canopy {
+  background:
+    radial-gradient(ellipse at 25% 75%, hsl(139 49% 27% / .38) 0 22%, transparent 23%),
+    radial-gradient(ellipse at 46% 63%, hsl(145 45% 31% / .34) 0 28%, transparent 29%),
+    radial-gradient(ellipse at 68% 78%, hsl(124 40% 25% / .32) 0 24%, transparent 25%);
+}
+.orchard-home .orchard-leaf {
+  width: 1.35rem;
+  height: 2rem;
+  background: linear-gradient(145deg, hsl(98 54% 45% / .72), hsl(148 50% 25% / .56));
+  box-shadow: inset 1px 1px 0 hsl(42 60% 95% / .55), 0 3px 9px hsl(151 44% 20% / .14);
+}
+.orchard-home .orchard-fruit {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.orchard-home .home-hero {
+  background:
+    radial-gradient(ellipse at 0% 4%, hsl(103 36% 77% / .24), transparent 45%),
+    radial-gradient(ellipse at 95% 82%, hsl(37 85% 73% / .15), transparent 40%);
+}
+.orchard-home .hero-paper {
+  background:
+    radial-gradient(ellipse at 8% 8%, hsl(103 42% 71% / .58), transparent 42%),
+    radial-gradient(ellipse at 93% 72%, hsl(37 87% 68% / .28), transparent 42%),
+    linear-gradient(120deg, hsl(47 58% 92% / .82), hsl(43 46% 91% / .68));
+}
+.orchard-home .hero-paper::before {
+  border-color: hsl(35 80% 52% / .24);
+  box-shadow: 0 0 0 18px hsl(35 80% 52% / .07), 0 0 0 38px hsl(35 80% 52% / .05);
+}
+.orchard-home .topo-bg {
+  background-color: transparent;
+  background-image:
+    radial-gradient(ellipse at 0% 15%, hsl(100 40% 72% / .55), transparent 46%),
+    radial-gradient(ellipse at 100% 83%, hsl(35 86% 69% / .31), transparent 42%),
+    linear-gradient(132deg, hsl(47 60% 93% / .62), hsl(43 47% 91% / .68));
+}
+.orchard-home .topo-bg::before {
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .74;
+  background:
+    radial-gradient(ellipse at 83% 18%, hsl(42 91% 67% / .23), transparent 23%),
+    radial-gradient(ellipse at 12% 86%, hsl(145 40% 42% / .13), transparent 27%),
+    radial-gradient(hsl(145 38% 31% / .15) .8px, transparent 1.25px) 0 0 / 17px 17px;
+  mask-image: linear-gradient(145deg, black, transparent 88%);
+  animation: orchard-sun-drift 30s ease-in-out infinite alternate;
+}
+.orchard-home .topo-bg > * {
+  position: relative;
+  z-index: 1;
+}
+.orchard-home .ring-lines {
+  background-image:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, hsl(var(--ivory) / .075) 22px 23px),
+    linear-gradient(118deg, hsl(158 46% 15%), hsl(154 43% 19%) 52%, hsl(160 43% 14%));
+}
+.orchard-home .ring-lines::before {
+  background:
+    radial-gradient(ellipse at 8% 20%, hsl(100 46% 47% / .42), transparent 35%),
+    radial-gradient(ellipse at 92% 82%, hsl(35 82% 58% / .3), transparent 33%),
+    radial-gradient(ellipse at 52% 108%, hsl(22 45% 35% / .32), transparent 46%);
+}
+.orchard-home > section.content-section {
+  background:
+    radial-gradient(ellipse at 4% 47%, hsl(100 39% 72% / .43), transparent 40%),
+    radial-gradient(ellipse at 97% 48%, hsl(36 83% 69% / .29), transparent 36%),
+    linear-gradient(180deg, transparent, hsl(47 48% 93% / .34));
+}
+.orchard-home > div:not(.orchard-atmosphere) {
+  isolation: isolate;
+}
+.orchard-home > div:not(.orchard-atmosphere)::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: -1.2rem 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 9% 50%, hsl(102 41% 66% / .48), transparent 31%),
+    radial-gradient(ellipse at 92% 50%, hsl(36 88% 68% / .34), transparent 29%);
+}
+.orchard-home > div:not(.orchard-atmosphere) > nav {
+  position: relative;
+  z-index: 1;
+}
+.orchard-home .orchard-atmosphere { z-index: 0; }
+@media (max-width: 640px) {
+  .orchard-home .orchard-leaf {
+    width: 1.1rem;
+    height: 1.7rem;
+  }
+  .orchard-home .orchard-fruit { width: .9rem; height: .9rem; }
+  .orchard-home .topo-bg {
+    background-image:
+      radial-gradient(ellipse at 1% 6%, hsl(100 40% 72% / .48), transparent 48%),
+      radial-gradient(ellipse at 100% 92%, hsl(35 86% 69% / .28), transparent 44%),
+      linear-gradient(132deg, hsl(47 60% 93% / .67), hsl(43 47% 91% / .7));
+  }
+}
