@@ -323,8 +323,7 @@ body::after {
   pointer-events: none;
   z-index: -1;
   opacity: .3;
-  background-image: radial-gradient(hsl(var(--emerald) / .20) 1px, transparent 1.4px);
-  background-size: 13px 13px;
+  background-image: none;
   mask-image: linear-gradient(135deg, transparent 8%, black 80%);
 }
 .hero-paper {
@@ -435,11 +434,9 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 .public-main { position: relative; overflow: clip; }
 .manga-page-hero {
   background-image:
-    radial-gradient(hsl(var(--emerald) / .12) 1px, transparent 1.5px),
     radial-gradient(ellipse at 15% 8%, hsl(var(--sage) / .5), transparent 40%),
     linear-gradient(125deg, hsl(var(--background)), hsl(var(--ivory)));
-  background-size: 15px 15px, auto, auto;
-  background-blend-mode: multiply, normal, normal;
+  background-blend-mode: normal, normal;
 }
 .manga-page-hero::after {
   content: '';
@@ -527,10 +524,7 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
   background: hsl(var(--card));
   box-shadow: 2px 2px 0 hsl(var(--harvest) / .14);
 }
-.operations-shell {
-  background-image: radial-gradient(hsl(var(--emerald) / .04) 1px, transparent 1.5px);
-  background-size: 17px 17px;
-}
+.operations-shell { background-image: none; }
 .app-content {
   position: relative;
   isolation: isolate;
@@ -546,7 +540,6 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
   pointer-events: none;
   opacity: .48;
   background:
-    radial-gradient(hsl(var(--harvest) / .17) 1px, transparent 1.5px) 0 0 / 12px 12px,
     linear-gradient(135deg, transparent 48%, hsl(var(--harvest) / .05) 48% 52%, transparent 52%);
   mask-image: linear-gradient(135deg, transparent 12%, black 76%, transparent);
 }
@@ -593,8 +586,7 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 }
 .app-sidebar nav a[aria-current='page'] svg { filter: drop-shadow(0 1px 3px hsl(var(--harvest) / .35)); }
 .manga-empty-state {
-  background-image: radial-gradient(hsl(var(--leaf) / .08) .8px, transparent 1.2px);
-  background-size: 12px 12px;
+  background-image: none;
   border-style: solid;
   border-color: hsl(var(--leaf) / .22);
   box-shadow: inset 0 0 0 5px hsl(var(--card) / .8), 5px 6px 0 hsl(var(--emerald) / .08);
@@ -679,7 +671,7 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
     radial-gradient(circle at 100% 100%, hsl(var(--gilt) / 0.12), transparent 45%);
 }
 .gift-frame { box-shadow: inset 0 0 0 1px hsl(var(--gilt) / 0.55), inset 0 0 0 6px hsl(44 60% 97%), inset 0 0 0 7px hsl(var(--gift) / 0.25); }
-.kolam-bg { background-image: radial-gradient(hsl(var(--gilt) / 0.35) 1.2px, transparent 1.4px); background-size: 22px 22px; }
+.kolam-bg { background-image: none; }
 @keyframes gift-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .gift-rise { animation: gift-rise .6s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
@@ -894,12 +886,10 @@ body {
 }
 .public-main .manga-page-hero {
   background-image:
-    radial-gradient(hsl(148 35% 28% / .1) 1px, transparent 1.5px),
     radial-gradient(ellipse at 5% 7%, hsl(100 43% 64% / .58), transparent 42%),
     radial-gradient(ellipse at 96% 74%, hsl(37 86% 64% / .36), transparent 41%),
     linear-gradient(125deg, hsl(96 34% 83% / .94), hsl(43 57% 88% / .93) 54%, hsl(8 44% 89% / .92));
-  background-size: 15px 15px, auto, auto, auto;
-  background-blend-mode: multiply, normal, normal, normal;
+  background-blend-mode: normal, normal, normal;
 }
 .public-main .topo-bg {
   background-color: transparent;
@@ -917,7 +907,7 @@ body {
   background:
     radial-gradient(ellipse at 86% 16%, hsl(39 92% 59% / .32), transparent 25%),
     radial-gradient(ellipse at 12% 92%, hsl(145 43% 35% / .17), transparent 28%),
-    radial-gradient(hsl(145 38% 26% / .13) .8px, transparent 1.25px) 0 0 / 17px 17px;
+    linear-gradient(125deg, transparent, hsl(42 70% 62% / .06));
   mask-image: linear-gradient(145deg, black, transparent 90%);
 }
 .public-main .topo-bg > * { position: relative; z-index: 1; }
@@ -929,7 +919,6 @@ body {
 .public-main .ring-lines {
   background-color: hsl(var(--emerald));
   background-image:
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, hsl(var(--ivory) / .06) 22px 23px),
     radial-gradient(ellipse at 7% 14%, hsl(99 41% 37% / .42), transparent 39%),
     radial-gradient(ellipse at 94% 83%, hsl(34 88% 53% / .24), transparent 36%),
     linear-gradient(125deg, hsl(158 44% 14%), hsl(153 39% 18%) 54%, hsl(160 43% 13%));
@@ -958,7 +947,7 @@ body {
   background:
     radial-gradient(ellipse at 84% 17%, hsl(39 92% 58% / .3), transparent 24%),
     radial-gradient(ellipse at 10% 90%, hsl(145 42% 36% / .17), transparent 29%),
-    radial-gradient(hsl(145 38% 26% / .12) .8px, transparent 1.25px) 0 0 / 17px 17px;
+    linear-gradient(125deg, transparent, hsl(42 70% 62% / .05));
 }
 .orchard-auth-surface .topo-bg > * { position: relative; z-index: 1; }
 .operations-shell {
@@ -966,9 +955,7 @@ body {
   background-image:
     radial-gradient(ellipse at 0% 0%, hsl(99 31% 73% / .28), transparent 32%),
     radial-gradient(ellipse at 100% 28%, hsl(37 68% 75% / .19), transparent 32%),
-    radial-gradient(hsl(151 34% 29% / .035) 1px, transparent 1.5px),
     linear-gradient(145deg, hsl(98 22% 89%), hsl(43 34% 92%) 50%, hsl(8 20% 92%));
-  background-size: auto, auto, 17px 17px, auto;
 }
 .app-content {
   background:
@@ -980,8 +967,7 @@ body {
   opacity: .58;
   background:
     radial-gradient(ellipse at 84% 8%, hsl(37 90% 62% / .3), transparent 30%),
-    radial-gradient(ellipse at 13% 82%, hsl(142 40% 45% / .2), transparent 32%),
-    radial-gradient(hsl(37 70% 48% / .2) 1px, transparent 1.5px) 0 0 / 12px 12px;
+    radial-gradient(ellipse at 13% 82%, hsl(142 40% 45% / .2), transparent 32%);
 }
 @media (max-width: 640px) {
   .public-main {
@@ -1041,8 +1027,7 @@ body {
   opacity: .9;
   background:
     radial-gradient(ellipse at 82% 21%, hsl(39 95% 58% / .44), transparent 24%),
-    radial-gradient(ellipse at 12% 86%, hsl(145 43% 35% / .25), transparent 28%),
-    radial-gradient(hsl(145 38% 26% / .16) .8px, transparent 1.25px) 0 0 / 17px 17px;
+    radial-gradient(ellipse at 12% 86%, hsl(145 43% 35% / .25), transparent 28%);
 }
 .orchard-home .ring-lines::before {
   background:
@@ -1150,8 +1135,7 @@ body {
   opacity: .74;
   background:
     radial-gradient(ellipse at 83% 18%, hsl(42 91% 67% / .23), transparent 23%),
-    radial-gradient(ellipse at 12% 86%, hsl(145 40% 42% / .13), transparent 27%),
-    radial-gradient(hsl(145 38% 31% / .15) .8px, transparent 1.25px) 0 0 / 17px 17px;
+    radial-gradient(ellipse at 12% 86%, hsl(145 40% 42% / .13), transparent 27%);
   mask-image: linear-gradient(145deg, black, transparent 88%);
   animation: orchard-sun-drift 30s ease-in-out infinite alternate;
 }
