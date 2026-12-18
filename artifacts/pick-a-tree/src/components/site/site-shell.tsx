@@ -59,13 +59,13 @@ function Header() {
   }, []);
 
   return (
-    <header className={cn('sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'shadow-md')}>
+    <header className={cn('orchard-header sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'is-scrolled shadow-md')}>
       <div className="mx-auto flex h-[80px] max-w-7xl items-center justify-between px-5 min-[480px]:h-[104px] md:px-8">
         <Link href="/" className="-ml-3 md:-ml-5" data-testid="link-home"><Wordmark /></Link>
         <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} data-testid={`link-nav-${n.href.slice(1) || 'home'}`}
-              className={cn('relative rounded-full px-4 py-2 text-[14.5px] font-semibold transition-colors',
+                className={cn('nav-ink-link relative rounded-full px-4 py-2 text-[14.5px] font-semibold transition-colors',
                 isActive(n.href) ? 'text-ivory' : 'text-emerald hover:bg-secondary')}>
               {isActive(n.href) && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-emerald" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
               <span className="relative">{n.label}</span>
@@ -162,7 +162,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <Header />
-      <main className="flex-1">{children}</main>
+      <main className="public-main flex-1">{children}</main>
       <Footer />
     </div>
   );
