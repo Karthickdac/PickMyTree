@@ -1193,3 +1193,22 @@ body {
       linear-gradient(160deg, hsl(99 40% 80% / .92), hsl(44 71% 84% / .94) 50%, hsl(8 60% 87% / .92));
   }
 }
+
+/* The gift landing hero has its own paper surface, so give it the shared orchard color directly. */
+.public-main > section.gift-paper {
+  background-color: hsl(44 63% 83%);
+  background-image:
+    radial-gradient(ellipse at 3% 10%, hsl(103 48% 60% / .66), transparent 43%),
+    radial-gradient(ellipse at 96% 82%, hsl(8 70% 67% / .48), transparent 44%),
+    radial-gradient(ellipse at 72% 0%, hsl(39 94% 57% / .42), transparent 38%),
+    linear-gradient(118deg, hsl(99 43% 81%), hsl(44 73% 84%) 52%, hsl(8 56% 87%));
+}
+@media (max-width: 640px) {
+  .public-main > section.gift-paper {
+    background-image:
+      radial-gradient(ellipse at 2% 6%, hsl(103 48% 60% / .61), transparent 46%),
+      radial-gradient(ellipse at 98% 80%, hsl(8 70% 67% / .46), transparent 46%),
+      radial-gradient(ellipse at 84% 0%, hsl(39 94% 57% / .38), transparent 42%),
+      linear-gradient(155deg, hsl(99 43% 81%), hsl(44 73% 84%) 53%, hsl(8 56% 87%));
+  }
+}
