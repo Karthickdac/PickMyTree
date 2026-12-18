@@ -7,7 +7,7 @@ import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/compo
 import { translatePublicCopy, useSiteLanguage } from '@/components/site/language';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BASELINE_HOME_BANNER } from '@/lib/public-content';
-import campaignFamily from '@assets/WhatsApp_Image_2026-12-10_at_7.06.32_PM_1797058901375.jpeg';
+import campaignIllustration from '@assets/generated_images/pickmytree-anime-orchard.jpg';
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -66,7 +66,7 @@ function Hero() {
         <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.985, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.12, ease }} className="relative mx-auto w-full max-w-3xl lg:ml-auto">
           <div className="absolute -inset-3 rotate-[-2deg] rounded-[2.5rem] border border-harvest/25 md:-inset-5" aria-hidden="true" />
           <figure className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-2xl shadow-emerald/15 md:rounded-[2.5rem]">
-            <img src={campaignFamily} alt={locale === 'ta' ? 'Pick My Tree பரிசுப் பெட்டியை குடும்பம் பெறும் விளம்பரக் காட்சி' : 'Campaign image of a family receiving a Pick My Tree gift box'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
+            <img src={campaignIllustration} alt={locale === 'ta' ? 'குடும்பம் மாம்பழத் தோட்டத்தில் நிற்கும் கற்பனை ஓவியம்; பண்ணை ஆதாரம் அல்ல' : 'Anime-inspired illustration of a family in a mango orchard; not farm evidence'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
             <div className="absolute inset-0 bg-gradient-to-t from-emerald/80 via-transparent to-transparent" />
             <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-ivory md:p-8">
               <div>
@@ -74,13 +74,13 @@ function Hero() {
                 <p className="mt-2 max-w-md font-display text-xl leading-snug md:text-2xl">{locale === 'ta' ? 'உங்கள் குடும்பத்துடன் வளரும் ஒரு கதை.' : 'A story that grows with your family.'}</p>
               </div>
               <span className="hidden rounded-full border border-ivory/35 bg-emerald/35 px-3 py-2 text-[10px] font-medium text-ivory/85 backdrop-blur sm:block">
-                {locale === 'ta' ? 'பிராண்ட் காட்சிப் படம்' : 'Campaign imagery'}
+                {locale === 'ta' ? 'கற்பனை ஓவியம் · பண்ணை ஆதாரம் அல்ல' : 'Illustration · not farm evidence'}
               </span>
             </figcaption>
           </figure>
         </motion.div>
       </div>
-      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'விளம்பரக் காட்சி; குறிப்பிட்ட பண்ணை அல்லது அறுவடையின் பதிவு அல்ல.' : 'Campaign image, not a record of a specific farm or harvest.'}</p>
+      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'கற்பனை ஓவியம்; குறிப்பிட்ட மரம், பண்ணை அல்லது அறுவடையின் பதிவு அல்ல.' : 'Illustration only; not a record of a specific tree, farm or harvest.'}</p>
     </section>
   );
 }

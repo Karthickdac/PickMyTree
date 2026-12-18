@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { Route, Switch, useLocation, Router as WouterRouter, Link, Redirect } from 'wouter';
 import { Lock } from 'lucide-react';
 import { getGetMeQueryKey, useGetMe } from '@workspace/api-client-react';
@@ -132,7 +133,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={basePath}>
-          <SiteLanguageProvider><Router /></SiteLanguageProvider>
+          <MotionConfig reducedMotion="user"><SiteLanguageProvider><Router /></SiteLanguageProvider></MotionConfig>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

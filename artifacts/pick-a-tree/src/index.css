@@ -69,68 +69,68 @@
 }
 
 :root {
-  --button-outline: rgba(10, 50, 35, 0.12);
-  --badge-outline: rgba(10, 50, 35, 0.08);
+  --button-outline: rgba(20, 54, 43, 0.14);
+  --badge-outline: rgba(20, 54, 43, 0.08);
   --opaque-button-border-intensity: -8;
-  --elevate-1: rgba(10, 50, 35, 0.04);
-  --elevate-2: rgba(10, 50, 35, 0.09);
+  --elevate-1: rgba(20, 54, 43, 0.045);
+  --elevate-2: rgba(20, 54, 43, 0.10);
 
-  --emerald: 157 53% 14%;
-  --leaf: 151 31% 35%;
-  --ivory: 42 48% 96%;
-  --harvest: 27 76% 48%;
-  --soil: 14 48% 36%;
-  --sage: 100 18% 84%;
-  --gift: 348 58% 34%;
-  --gilt: 38 58% 50%;
+  --emerald: 160 43% 15%;
+  --leaf: 153 34% 34%;
+  --ivory: 42 52% 96%;
+  --harvest: 31 77% 48%;
+  --soil: 16 45% 35%;
+  --sage: 92 24% 82%;
+  --gift: 350 48% 36%;
+  --gilt: 40 61% 50%;
 
-  --background: 42 42% 95%;
-  --foreground: 157 42% 12%;
-  --border: 55 18% 81%;
-  --card: 45 48% 98%;
-  --card-foreground: 157 42% 12%;
-  --card-border: 55 20% 84%;
-  --sidebar: 160 62% 13%;
+  --background: 44 38% 94%;
+  --foreground: 160 34% 13%;
+  --border: 46 20% 80%;
+  --card: 45 44% 98%;
+  --card-foreground: 160 34% 13%;
+  --card-border: 47 23% 82%;
+  --sidebar: 160 43% 13%;
   --sidebar-foreground: 42 45% 90%;
   --sidebar-border: 160 40% 20%;
-  --sidebar-primary: 24 86% 52%;
+  --sidebar-primary: 31 77% 52%;
   --sidebar-primary-foreground: 42 60% 97%;
   --sidebar-accent: 160 45% 19%;
   --sidebar-accent-foreground: 42 50% 95%;
-  --sidebar-ring: 24 86% 52%;
+  --sidebar-ring: 31 77% 52%;
   --popover: 44 60% 98%;
   --popover-foreground: 160 45% 11%;
   --popover-border: 70 20% 84%;
-  --primary: 160 62% 15%;
+  --primary: 160 43% 17%;
   --primary-foreground: 42 60% 96%;
-  --secondary: 100 22% 88%;
+  --secondary: 92 22% 87%;
   --secondary-foreground: 160 50% 14%;
-  --muted: 60 26% 90%;
-  --muted-foreground: 150 12% 34%;
-  --accent: 24 86% 52%;
+  --muted: 48 25% 89%;
+  --muted-foreground: 157 12% 34%;
+  --accent: 31 77% 48%;
   --accent-foreground: 42 60% 97%;
   --destructive: 4 70% 44%;
   --destructive-foreground: 42 60% 97%;
-  --input: 70 16% 78%;
-  --ring: 146 38% 36%;
-  --chart-1: 160 62% 22%;
-  --chart-2: 24 86% 52%;
-  --chart-3: 146 38% 42%;
-  --chart-4: 42 70% 55%;
-  --chart-5: 14 48% 40%;
+  --input: 48 17% 76%;
+  --ring: 153 34% 34%;
+  --chart-1: 160 43% 23%;
+  --chart-2: 31 77% 48%;
+  --chart-3: 153 34% 40%;
+  --chart-4: 42 67% 54%;
+  --chart-5: 16 45% 40%;
 
   --app-font-sans: 'DM Sans', ui-sans-serif, sans-serif;
   --app-font-serif: 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, sans-serif;
   --app-font-mono: 'DM Mono', ui-monospace, monospace;
-  --radius: 0.85rem;
-  --shadow-2xs: 0 1px 2px hsl(160 50% 12% / 0.04);
-  --shadow-xs: 0 1px 3px hsl(160 50% 12% / 0.05);
-  --shadow-sm: 0 2px 6px -2px hsl(160 50% 12% / 0.08);
-  --shadow: 0 6px 18px -8px hsl(160 50% 12% / 0.14);
-  --shadow-md: 0 10px 28px -12px hsl(160 50% 12% / 0.18);
-  --shadow-lg: 0 18px 40px -18px hsl(160 50% 12% / 0.24);
-  --shadow-xl: 0 28px 60px -24px hsl(160 50% 12% / 0.3);
-  --shadow-2xl: 0 40px 80px -30px hsl(160 50% 12% / 0.35);
+  --radius: 1rem;
+  --shadow-2xs: 0 1px 2px hsl(160 38% 12% / 0.04);
+  --shadow-xs: 0 2px 5px hsl(160 38% 12% / 0.055);
+  --shadow-sm: 0 5px 14px -7px hsl(160 38% 12% / 0.12);
+  --shadow: 0 12px 30px -16px hsl(160 38% 12% / 0.2);
+  --shadow-md: 0 18px 40px -20px hsl(160 38% 12% / 0.23);
+  --shadow-lg: 0 24px 58px -28px hsl(160 38% 12% / 0.28);
+  --shadow-xl: 0 34px 76px -36px hsl(160 38% 12% / 0.32);
+  --shadow-2xl: 0 46px 96px -42px hsl(160 38% 12% / 0.38);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -198,6 +198,7 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     font-feature-settings: 'ss01', 'cv11';
+    background-image: radial-gradient(ellipse at 5% 0%, hsl(var(--sage) / .12), transparent 35%);
   }
   h1, h2, h3, h4 {
     font-family: var(--app-font-serif);
@@ -206,6 +207,8 @@
     line-height: 1.16;
   }
   ::selection { background: hsl(var(--harvest) / 0.25); color: hsl(var(--emerald)); }
+  :focus-visible { outline: 2px solid hsl(var(--harvest)); outline-offset: 3px; }
+  button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 }
 
 html:lang(ta) {
@@ -306,13 +309,14 @@ body::after {
 }
 .topo-bg {
   background-color: hsl(var(--background));
-  background-image: radial-gradient(circle at 18% 0%, hsl(var(--sage) / 0.52), transparent 42%),
-    radial-gradient(circle at 92% 78%, hsl(var(--harvest) / 0.08), transparent 40%);
+  background-image: radial-gradient(circle at 12% 0%, hsl(var(--sage) / 0.48), transparent 40%),
+    radial-gradient(circle at 96% 84%, hsl(var(--harvest) / 0.10), transparent 38%),
+    linear-gradient(135deg, hsl(var(--background)), hsl(var(--ivory)));
 }
 .hero-paper {
   background:
-    radial-gradient(ellipse at 0% 10%, hsl(var(--sage) / .48), transparent 34%),
-    radial-gradient(ellipse at 98% 85%, hsl(var(--harvest) / .08), transparent 30%),
+    radial-gradient(ellipse at 0% 10%, hsl(var(--sage) / .52), transparent 38%),
+    radial-gradient(ellipse at 98% 85%, hsl(var(--harvest) / .12), transparent 34%),
     linear-gradient(120deg, hsl(var(--background)), hsl(var(--ivory)));
 }
 .hero-paper::after {
@@ -331,8 +335,9 @@ body::after {
 /* Staff navigation: a quiet field-ledger surface with clear, compact group rhythm. */
 .app-sidebar {
   background:
-    radial-gradient(ellipse at 10% 0%, hsl(153 37% 24% / .48), transparent 48%),
-    linear-gradient(165deg, hsl(157 43% 13%), hsl(160 50% 10%) 58%, hsl(160 55% 8%));
+    radial-gradient(ellipse at 12% 0%, hsl(151 34% 27% / .6), transparent 46%),
+    radial-gradient(ellipse at 95% 100%, hsl(31 55% 28% / .13), transparent 42%),
+    linear-gradient(165deg, hsl(160 43% 15%), hsl(160 48% 11%) 58%, hsl(160 52% 9%));
   box-shadow: inset -1px 0 hsl(42 48% 96% / .08);
 }
 .app-sidebar-head {
@@ -353,6 +358,33 @@ body::after {
   .app-sidebar a,
   .app-sidebar button { transition-duration: 140ms; }
 }
+
+/* Orchard-led interaction language shared across public, customer and staff routes. */
+.app-sidebar + div main { isolation: isolate; }
+main > section, main > article { scroll-margin-top: 6rem; }
+input, textarea, select {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: hsl(var(--leaf) / .75) !important;
+  box-shadow: 0 0 0 3px hsl(var(--leaf) / .13);
+}
+button:not(:disabled), a[href] { transition-property: color, background-color, border-color, box-shadow, transform, opacity; }
+button:not(:disabled):active { transform: scale(.985); }
+article, [data-testid^="card-"], [data-testid^="panel-"] {
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+.font-display em { font-family: var(--app-font-serif); }
+::placeholder { color: hsl(var(--muted-foreground) / .76); opacity: 1; }
+::-webkit-scrollbar { width: 10px; height: 8px; }
+::-webkit-scrollbar-thumb { background: hsl(var(--leaf) / .28); border: 2px solid hsl(var(--background)); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--leaf) / .48); }
+
+@keyframes orchard-arrive {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-arrive { animation: orchard-arrive .55s cubic-bezier(.2,.7,.2,1) both; }
 
 @keyframes sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 .animate-sway { animation: sway 7s ease-in-out infinite; transform-origin: bottom center; }
@@ -392,7 +424,10 @@ body::after {
 .kolam-bg { background-image: radial-gradient(hsl(var(--gilt) / 0.35) 1.2px, transparent 1.4px); background-size: 22px 22px; }
 @keyframes gift-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .gift-rise { animation: gift-rise .6s cubic-bezier(.2,.7,.2,1) both; }
-@media (prefers-reduced-motion: reduce) { .gift-rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gift-rise, .page-arrive { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .animate-sway, .animate-marquee, .animate-slowzoom { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
