@@ -89,8 +89,8 @@ function Router() {
         <Route path="/contact"><Public><ContactPage /></Public></Route>
         <Route path="/privacy"><Public><LegalPage kind="privacy" /></Public></Route>
         <Route path="/terms"><Public><LegalPage kind="terms" /></Public></Route>
-        <Route path="/sign-in/*?"><PublicLanguageArea><SignInPage /></PublicLanguageArea></Route>
-        <Route path="/sign-up/*?"><PublicLanguageArea><SignInPage /></PublicLanguageArea></Route>
+        <Route path="/sign-in/*?"><PublicLanguageArea><div className="orchard-auth-surface"><SignInPage /></div></PublicLanguageArea></Route>
+        <Route path="/sign-up/*?"><PublicLanguageArea><div className="orchard-auth-surface"><SignInPage /></div></PublicLanguageArea></Route>
         <Route path="/portal"><RequireSession><PortalPage /></RequireSession></Route>
         <Route path="/portal/trees/:id"><RequireSession><PrivatePassportPage /></RequireSession></Route>
         <Route path="/portal/care"><RequireSession><CarePage /></RequireSession></Route>

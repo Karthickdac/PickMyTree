@@ -160,7 +160,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [location]);
   return (
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="orchard-public-shell flex min-h-[100dvh] flex-col">
       <Header />
       <main className="public-main flex-1">{children}</main>
       <Footer />
