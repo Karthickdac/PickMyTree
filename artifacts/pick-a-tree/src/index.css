@@ -960,9 +960,10 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 /* Lift the orchard atmosphere into the homepage surfaces so it reads on first glance. */
 .orchard-home {
   background:
-    radial-gradient(ellipse at 4% 13%, hsl(101 38% 71% / .3), transparent 34%),
-    radial-gradient(ellipse at 96% 57%, hsl(34 84% 68% / .22), transparent 37%),
-    linear-gradient(180deg, hsl(48 56% 93%), hsl(45 42% 92%) 57%, hsl(24 38% 86% / .66));
+    radial-gradient(ellipse at 4% 13%, hsl(101 47% 62% / .48), transparent 36%),
+    radial-gradient(ellipse at 96% 57%, hsl(34 92% 61% / .4), transparent 39%),
+    radial-gradient(ellipse at 52% 78%, hsl(8 67% 72% / .28), transparent 42%),
+    linear-gradient(180deg, hsl(99 43% 82%), hsl(45 73% 84%) 38%, hsl(9 60% 86%) 69%, hsl(99 35% 80%));
 }
 .orchard-home .orchard-sunwash {
   background: radial-gradient(circle, hsl(44 94% 68% / .43), hsl(36 81% 62% / .2) 38%, transparent 70%);
@@ -985,14 +986,16 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 }
 .orchard-home .home-hero {
   background:
-    radial-gradient(ellipse at 0% 4%, hsl(103 36% 77% / .24), transparent 45%),
-    radial-gradient(ellipse at 95% 82%, hsl(37 85% 73% / .15), transparent 40%);
+    radial-gradient(ellipse at 0% 4%, hsl(103 46% 67% / .62), transparent 46%),
+    radial-gradient(ellipse at 95% 82%, hsl(37 91% 63% / .48), transparent 41%),
+    linear-gradient(115deg, hsl(98 42% 82% / .88), hsl(44 72% 85% / .84) 58%, hsl(9 56% 87% / .78));
 }
 .orchard-home .hero-paper {
   background:
-    radial-gradient(ellipse at 8% 8%, hsl(103 42% 71% / .58), transparent 42%),
-    radial-gradient(ellipse at 93% 72%, hsl(37 87% 68% / .28), transparent 42%),
-    linear-gradient(120deg, hsl(47 58% 92% / .82), hsl(43 46% 91% / .68));
+    radial-gradient(ellipse at 8% 8%, hsl(103 45% 65% / .78), transparent 44%),
+    radial-gradient(ellipse at 93% 72%, hsl(37 92% 60% / .55), transparent 43%),
+    radial-gradient(ellipse at 54% 100%, hsl(8 65% 72% / .34), transparent 44%),
+    linear-gradient(120deg, hsl(97 42% 82% / .88), hsl(44 68% 86% / .82) 55%, hsl(8 58% 87% / .78));
 }
 .orchard-home .hero-paper::before {
   border-color: hsl(35 80% 52% / .24);
@@ -1001,9 +1004,10 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 .orchard-home .topo-bg {
   background-color: transparent;
   background-image:
-    radial-gradient(ellipse at 0% 15%, hsl(100 40% 72% / .55), transparent 46%),
-    radial-gradient(ellipse at 100% 83%, hsl(35 86% 69% / .31), transparent 42%),
-    linear-gradient(132deg, hsl(47 60% 93% / .62), hsl(43 47% 91% / .68));
+    radial-gradient(ellipse at 0% 15%, hsl(102 46% 61% / .72), transparent 47%),
+    radial-gradient(ellipse at 100% 83%, hsl(8 72% 68% / .5), transparent 43%),
+    radial-gradient(ellipse at 63% 8%, hsl(39 94% 57% / .4), transparent 38%),
+    linear-gradient(132deg, hsl(99 40% 80% / .9), hsl(44 71% 84% / .92) 48%, hsl(8 60% 87% / .9));
 }
 .orchard-home .topo-bg::before {
   z-index: 0;
@@ -1035,9 +1039,10 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
 }
 .orchard-home > section.content-section {
   background:
-    radial-gradient(ellipse at 4% 47%, hsl(100 39% 72% / .43), transparent 40%),
-    radial-gradient(ellipse at 97% 48%, hsl(36 83% 69% / .29), transparent 36%),
-    linear-gradient(180deg, transparent, hsl(47 48% 93% / .34));
+    radial-gradient(ellipse at 4% 47%, hsl(101 46% 65% / .62), transparent 41%),
+    radial-gradient(ellipse at 97% 48%, hsl(8 68% 74% / .48), transparent 39%),
+    radial-gradient(ellipse at 52% 100%, hsl(38 90% 61% / .32), transparent 48%),
+    linear-gradient(105deg, hsl(99 39% 83% / .78), hsl(43 65% 86% / .8) 52%, hsl(8 54% 88% / .76));
 }
 .orchard-home > div:not(.orchard-atmosphere) {
   isolation: isolate;
@@ -1065,8 +1070,9 @@ article, [data-testid^="card-"], [data-testid^="panel-"] {
   .orchard-home .orchard-fruit { width: .9rem; height: .9rem; }
   .orchard-home .topo-bg {
     background-image:
-      radial-gradient(ellipse at 1% 6%, hsl(100 40% 72% / .48), transparent 48%),
-      radial-gradient(ellipse at 100% 92%, hsl(35 86% 69% / .28), transparent 44%),
-      linear-gradient(132deg, hsl(47 60% 93% / .67), hsl(43 47% 91% / .7));
+      radial-gradient(ellipse at 1% 6%, hsl(102 46% 61% / .66), transparent 49%),
+      radial-gradient(ellipse at 100% 92%, hsl(8 72% 68% / .46), transparent 45%),
+      radial-gradient(ellipse at 80% 1%, hsl(39 94% 57% / .36), transparent 40%),
+      linear-gradient(160deg, hsl(99 40% 80% / .92), hsl(44 71% 84% / .94) 50%, hsl(8 60% 87% / .92));
   }
 }
