@@ -55,6 +55,30 @@ router.get("/v1/public/trees", async (req, res): Promise<void> => {
     (!query.search || `${t.name} ${t.variety} ${t.treeCode}`.toLowerCase().includes(query.search.toLowerCase())));
   res.json(ListPublicTreesResponse.parse(trees));
 });
+const pinCache = new Map<string, { city: string; state: string }>();
+router.get("/v1/public/pincode/:pin", async (req, res): Promise<void> => {
+  const pin = String(req.params.pin ?? "");
+  if (!/^[1-9]\d{5}$/.test(pin)) throw new PlatformError(400, "Enter a 6-digit PIN code.");
+  const cached = pinCache.get(pin);
+  if (cached) { res.json({ pin, ...cached }); return; }
+  let payload: unknown;
+  try {
+    const upstream = await fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: AbortSignal.timeout(5000) });
+    if (!upstream.ok) throw new Error("upstream");
+    payload = await upstream.json();
+  } catch {
+    throw new PlatformError(502, "We could not look up that PIN code right now. Please type your city and state.");
+  }
+  const first = Array.isArray(payload) ? payload[0] : null;
+  const offices = first?.Status === "Success" && Array.isArray(first.PostOffice) ? first.PostOffice : [];
+  const office = offices.find((item: { DeliveryStatus?: string }) => item.DeliveryStatus === "Delivery") ?? offices[0];
+  if (!office?.District || !office?.State)
+    throw new PlatformError(404, "We could not find that PIN code. Check it, or type your city and state yourself.");
+  const result = { city: String(office.District), state: String(office.State) };
+  pinCache.set(pin, result);
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.json({ pin, ...result });
+});
 router.get("/v1/public/plans", async (_req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
   res.json(ListPublicPlansResponse.parse(await publishedPlanListings()));

@@ -11,7 +11,6 @@ import {
 import { EmptyState } from '@/components/site/bits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
 import { markAgentAssistedOrder, trackEvent } from '@/lib/analytics';
 import { invalidateCatalogue } from '@/lib/manage';
@@ -64,6 +63,25 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
   const [step, setStep] = useState(init.step);
   const [dir, setDir] = useState(1);
   const [name, setName] = useState(''), [address, setAddress] = useState('');
+  const [addr, setAddr] = useState({ line1: '', line2: '', pin: '', city: '', state: '' });
+  const [pinNote, setPinNote] = useState('');
+  const cityEdited = useRef(false), stateEdited = useRef(false), lastPinLookup = useRef('');
+  const composeAddress = (a: typeof addr) => [a.line1.trim(), a.line2.trim(), a.city.trim(), a.state.trim()].filter(Boolean).join(', ') + (a.pin.trim() ? ` – ${a.pin.trim()}` : '');
+  const updateAddr = (patch: Partial<typeof addr>) => {
+    setAddr(prev => { const next = { ...prev, ...patch }; setAddress(composeAddress(next)); return next; });
+    setSelectedSavedAddressId('');
+  };
+  const parseAddress = (raw: string, recipient = '') => {
+    const pin = raw.match(/(?:^|\D)([1-9]\d{5})(?:\D|$)/)?.[1] ?? '';
+    const lines = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    const body = lines.filter((line, i) => !(i === 0 && recipient && line.toLowerCase() === recipient.toLowerCase())).join(', ');
+    const parts = body.replace(pin, '').split(',').map(s => s.replace(/[–-]\s*$/, '').trim()).filter(Boolean);
+    const next = { line1: parts[0] ?? '', line2: parts.length > 3 ? parts.slice(1, -2).join(', ') : '', pin,
+      city: parts.length >= 3 ? parts[parts.length - 2] : parts.length === 2 ? parts[1] : '',
+      state: parts.length >= 3 ? parts[parts.length - 1] : '' };
+    cityEdited.current = !!next.city; stateEdited.current = !!next.state; lastPinLookup.current = '';
+    setAddr(next); setAddress(composeAddress(next)); setPinNote('');
+  };
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState('');
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -100,9 +118,33 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
     const defaultAddress = me.data?.profile.addresses?.find(item => item.isDefault);
     if (defaultAddress) {
       setSelectedSavedAddressId(defaultAddress.id);
-      setAddress(`${defaultAddress.recipient}\n${defaultAddress.address}`);
-    } else if (me.data?.profile.address) setAddress(me.data.profile.address);
+      parseAddress(defaultAddress.address, defaultAddress.recipient);
+    } else if (me.data?.profile.address) parseAddress(me.data.profile.address);
   }, [me.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const pin = addr.pin.trim();
+    if (!/^[1-9]\d{5}$/.test(pin) || lastPinLookup.current === pin) return;
+    const timer = setTimeout(async () => {
+      lastPinLookup.current = pin;
+      try {
+        const res = await fetch(`/api/v1/public/pincode/${pin}`);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.city || !data?.state) throw new Error(data?.error || 'lookup failed');
+        setAddr(prev => {
+          if (prev.pin.trim() !== pin) return prev;
+          const next = { ...prev, city: cityEdited.current ? prev.city : data.city, state: stateEdited.current ? prev.state : data.state };
+          setAddress(composeAddress(next)); return next;
+        });
+        setPinNote(`City and state auto-filled from PIN ${pin}. You can edit them if needed.`);
+      } catch (error) {
+        setPinNote(error instanceof Error && /could not find/i.test(error.message)
+          ? 'We could not find that PIN code. Check it, or type your city and state yourself.'
+          : 'We could not auto-fill city/state right now. Please type them yourself.');
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [addr.pin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reserveAdoption = useReserveAdoption(), reserveTest = useCreateRazorpayTestOrder();
   const reserve = testMode ? reserveTest : reserveAdoption;
@@ -110,10 +152,15 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
   const [, navigate] = useLocation();
   const estimate = plan && methodOk ? adoptionEstimate(plan, method) : null;
 
+  const structuredAddressError = !isDelivery ? null
+    : !addr.line1.trim() ? 'Enter address line 1 (house number and street).'
+    : !/^[1-9]\d{5}$/.test(addr.pin.trim()) ? 'Enter your 6-digit PIN code — city and state will auto-fill.'
+    : !addr.city.trim() || !addr.state.trim() ? 'Enter your city and state (they auto-fill from the PIN code).'
+    : deliveryAddressError(address);
   const stepError = step === 0 ? (plan ? null : 'Choose a plan to continue.')
-    : step === 1 ? (!methodOk ? 'Choose how to receive your harvest.' : purchasable ? (signedIn ? adoptionDetailsError(method, name, address) : 'Sign in with your mobile number to continue.') : null)
+    : step === 1 ? (!methodOk ? 'Choose how to receive your harvest.' : purchasable ? (signedIn ? (adoptionDetailsError(method, name, address) ?? structuredAddressError) : 'Sign in with your mobile number to continue.') : null)
     : null;
-  const canPay = purchasable && !!offer && (testMode ? canStartTestPayment : canReserveAdoption)(data, offer.id, method, name, address, accepted);
+  const canPay = purchasable && !!offer && !structuredAddressError && (testMode ? canStartTestPayment : canReserveAdoption)(data, offer.id, method, name, address, accepted);
 
   function go(n: number) {
     if (submissionLock.current || n < 0 || n > 2 || (n > step && stepError)) return;
@@ -273,19 +320,25 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                       <select value={selectedSavedAddressId} onChange={e => {
                         const saved = savedAddresses.find(item => item.id === e.target.value);
                         setSelectedSavedAddressId(saved?.id ?? '');
-                        if (saved) setAddress(`${saved.recipient}\n${saved.address}`);
+                        if (saved) parseAddress(saved.address, saved.recipient);
                       }} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-normal text-foreground" data-testid="select-saved-address">
                         <option value="">Choose a saved address</option>
                         {savedAddresses.map(item => <option key={item.id} value={item.id}>{item.label} · {item.recipient}</option>)}
                       </select>
                     </label>}
-                    <label className="block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => {
-                      setAddress(e.target.value);
-                      setSelectedSavedAddressId('');
-                    }} maxLength={2000} aria-invalid={!!address.trim() && !!deliveryAddressError(address)} className={cn('bg-background', !!address.trim() && deliveryAddressError(address) && 'border-destructive focus-visible:ring-destructive/30')} placeholder="No 44, Main Street, Dindigul – 624001" data-testid="input-delivery-address" /></label>
-                    {!!address.trim() && deliveryAddressError(address)
-                      ? <p role="alert" className="text-sm font-medium text-destructive" data-testid="text-address-error">{deliveryAddressError(address)}</p>
-                      : <p className="text-xs text-muted-foreground">Include house number, street, town/district and the 6-digit PIN code so harvest delivery can reach you anywhere in India.</p>}
+                    <div className="grid gap-3">
+                      <label className="block space-y-1.5 text-sm font-medium text-emerald">Address line 1<Input value={addr.line1} onChange={e => updateAddr({ line1: e.target.value })} maxLength={200} autoComplete="address-line1" className="bg-background" placeholder="House number, street" data-testid="input-address-line1" /></label>
+                      <label className="block space-y-1.5 text-sm font-medium text-emerald">Address line 2 <span className="font-normal text-muted-foreground">(optional)</span><Input value={addr.line2} onChange={e => updateAddr({ line2: e.target.value })} maxLength={200} autoComplete="address-line2" className="bg-background" placeholder="Area, landmark" data-testid="input-address-line2" /></label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <label className="block space-y-1.5 text-sm font-medium text-emerald">PIN code<Input value={addr.pin} onChange={e => { const pin = e.target.value.replace(/\D/g, '').slice(0, 6); cityEdited.current = false; stateEdited.current = false; setPinNote(''); updateAddr({ pin }); }} maxLength={6} inputMode="numeric" autoComplete="postal-code" aria-invalid={!!addr.pin && !/^[1-9]\d{5}$/.test(addr.pin)} className="bg-background" placeholder="624001" data-testid="input-pin-code" /></label>
+                        <label className="block space-y-1.5 text-sm font-medium text-emerald">City<Input value={addr.city} onChange={e => { cityEdited.current = true; updateAddr({ city: e.target.value }); }} maxLength={80} autoComplete="address-level2" className="bg-background" placeholder="Auto-fills from PIN" data-testid="input-city" /></label>
+                      </div>
+                      <label className="block space-y-1.5 text-sm font-medium text-emerald">State<Input value={addr.state} onChange={e => { stateEdited.current = true; updateAddr({ state: e.target.value }); }} maxLength={80} autoComplete="address-level1" className="bg-background" placeholder="Auto-fills from PIN" data-testid="input-state" /></label>
+                      {pinNote
+                        ? <p role="status" className={cn('text-sm', /could not/i.test(pinNote) ? 'font-medium text-destructive' : 'text-muted-foreground')} data-testid="text-pin-note">{pinNote}</p>
+                        : <p className="text-xs text-muted-foreground">Enter your 6-digit PIN code and city/state will auto-fill. Delivery is PAN India; delivery charges are payable at actuals at delivery/pickup.</p>}
+                      {!!addr.pin && !/^[1-9]\d{5}$/.test(addr.pin) && <p role="alert" className="text-sm font-medium text-destructive" data-testid="text-address-error">Enter your 6-digit PIN code — city and state will auto-fill.</p>}
+                    </div>
                   </div>}
                 </div>}
               </Panel>}
