@@ -135,7 +135,7 @@ function LiveCatalogue() {
   const farms = useListPublicFarms();
   const trees = useListPublicTrees({});
   const farm = farms.data?.[0];
-  const list = (trees.data ?? []).slice(0, 2);
+  const list = (trees.data ?? []).slice(0, 4);
   return (
     <section className="topo-bg border-y border-border/60">
       <Section className="py-12 md:py-16">
@@ -186,6 +186,7 @@ function LiveCatalogue() {
                   <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
                     <img src={t.images?.[0]?.url ?? t.image ?? SPECIES.find((s) => s.key === t.species)?.image ?? IMAGES.heroOrchard} alt={t.images?.[0]?.name ?? `${t.species} imagery`} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
                     <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald backdrop-blur">{t.species}</span>
+                    {t.isSample && <span className="absolute right-3 top-3 rounded-full bg-harvest px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ivory">Sample</span>}
                     {(t.images?.[0]?.isIllustrative || !(t.images?.[0]?.url ?? t.image)) && <span className="absolute bottom-3 right-3 rounded-full bg-card/90 px-2.5 py-1 text-[10px] text-emerald">Species image</span>}
                   </div>
                   <div className="flex items-end justify-between gap-3 p-5">
@@ -466,7 +467,10 @@ export default function HomePage() {
         <Hero />
         <QuickMenu />
         <LiveCatalogue />
+        <Species />
         <HarvestChoices />
+        <Journey />
+        <Region />
         <FinalCta />
       </div>
     </MotionConfig>

@@ -71,8 +71,13 @@ export function FarmsPage() {
         ) : farms && farms.length > 0 ? (
           <div className="grid gap-8 md:grid-cols-2">
             {farms.map((f) => (
-              <article key={f.id} className="overflow-hidden rounded-[2rem] border border-border bg-card" data-testid={`card-farm-${f.id}`}>
-                {(f.images?.[0]?.url ?? f.image) && <div className="relative"><img src={f.images?.[0]?.url ?? f.image} alt={f.images?.[0]?.name ?? f.name} className="aspect-[16/9] w-full object-cover" />{f.images?.[0]?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/85 px-2 py-0.5 text-[10px] text-soil">Orchard image</span>}</div>}
+              <article key={f.id} className="group overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl" data-testid={`card-farm-${f.id}`}>
+                <div className="relative overflow-hidden">
+                  <img src={f.images?.[0]?.url ?? f.image ?? IMAGES.farmLandscape} alt={f.images?.[0]?.name ?? 'Orchard landscape imagery'} className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[hsl(160_62%_8%/0.35)] to-transparent" />
+                  {f.isSample && <span className="absolute left-4 top-4 rounded-full bg-harvest px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-ivory shadow-sm">Sample farm</span>}
+                  {(!(f.images?.[0]?.url ?? f.image) || f.images?.[0]?.isIllustrative) && <span className="absolute bottom-3 left-3 rounded-full bg-[hsl(160_62%_10%/0.78)] px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur">Orchard image</span>}
+                </div>
                 {f.images && f.images.length > 1 && <div className="flex gap-1.5 overflow-x-auto px-7 pt-4">{f.images.slice(1, 6).map((img) => <img key={img.id} src={img.url} alt={img.name} className="h-14 w-20 shrink-0 rounded-lg object-cover" />)}</div>}
                 <div className="p-7">
                   <div className="flex flex-wrap items-center gap-2"><p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{f.location ? `${f.location}, ` : ''}{f.district}</p></div>

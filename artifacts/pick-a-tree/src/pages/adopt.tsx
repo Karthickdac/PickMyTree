@@ -25,16 +25,18 @@ export function AdoptPage() {
 
   return (
     <>
-      <section className="border-b border-border/60 bg-background">
-        <div className="mx-auto max-w-7xl px-5 pb-5 pt-5 md:px-8 md:pb-6 md:pt-7">
+      <section className="catalogue-hero relative overflow-hidden border-b border-border/60">
+        <div className="relative mx-auto max-w-7xl px-5 pb-7 pt-6 md:px-8 md:pb-9 md:pt-9">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Link href="/" className="transition-colors hover:text-emerald" data-testid="link-catalogue-home">Home</Link>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             <span aria-current="page" className="font-medium text-emerald">Catalogue</span>
           </nav>
           <div className="mt-4">
-            <h1 className="font-display text-2xl font-medium leading-tight text-emerald sm:text-3xl" data-testid="text-page-title">Choose your tree</h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">Browse by fruit, variety or farm.</p>
+            <p className="eyebrow text-leaf">Mango · Guava · Coconut</p>
+            <h1 className="mt-2 font-display text-4xl font-light leading-tight text-emerald sm:text-5xl" data-testid="text-page-title">Choose your <em className="text-harvest">tree</em></h1>
+            <p className="mt-3 max-w-xl text-muted-foreground">Browse by fruit, variety or farm. Every tree has its own page with its farm, season and current harvest plans.</p>
+            {trees && <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-card/80 px-3.5 py-1.5 text-xs font-semibold text-emerald shadow-sm"><Sprout className="h-3.5 w-3.5 text-harvest" />{trees.length} {trees.length === 1 ? 'tree' : 'trees'} listed</p>}
           </div>
         </div>
       </section>
@@ -59,29 +61,32 @@ export function AdoptPage() {
             {[0, 1, 2].map((i) => <div key={i} className="space-y-3"><Skeleton className="aspect-[4/3] rounded-[1.5rem]" /><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>)}
           </div>
         ) : trees && trees.length > 0 ? (
-          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {trees.map((t, i) => (
               <Reveal key={t.id} delay={(i % 3) * 0.06}>
-                <Link href={`/adopt/${t.id}`} className="group block" data-testid={`card-tree-${t.id}`}>
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-secondary">
-                    {(t.images?.[0]?.url ?? t.image) ? <CatalogueTreeImage
-                      src={t.images?.[0]?.url ?? t.image ?? ''}
+                <Link href={`/adopt/${t.id}`} className="tree-card group block overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-leaf/50 hover:shadow-xl" data-testid={`card-tree-${t.id}`}>
+                  <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
+                    <CatalogueTreeImage
+                      src={t.images?.[0]?.url ?? t.image ?? SPECIES.find((item) => item.key.toLowerCase() === t.species.toLowerCase())?.image ?? ''}
                       fallback={SPECIES.find((item) => item.key.toLowerCase() === t.species.toLowerCase())?.image}
-                      alt={t.images?.[0]?.name ?? t.name}
-                    /> : (
-                      <div className="flex h-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>
-                    )}
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-2"><StatusPill status={t.status} className="bg-card/90" /></div>
-                    {t.images?.[0]?.isIllustrative && <span className="absolute bottom-3 left-3 rounded-full bg-card/85 px-2 py-0.5 text-[10px] text-soil">Species image</span>}
-                  </div>
-                  <div className="mt-4 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-mono text-xs text-harvest">{t.treeCode}</p>
-                      <h3 className="mt-1 font-display text-2xl text-emerald">{t.name}</h3>
-                      <p className="text-sm text-muted-foreground">{t.species} · {t.variety}</p>
-                      <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{t.farmName} · {t.zone}</p>
+                      alt={t.images?.[0]?.name ?? `${t.species} species imagery`}
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[hsl(160_62%_8%/0.45)] via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
+                    <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+                      <StatusPill status={t.status} className="bg-card/92 shadow-sm backdrop-blur" />
+                      {t.isSample && <span className="inline-flex items-center rounded-full bg-harvest px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-ivory shadow-sm">Sample</span>}
                     </div>
-                    <ArrowRight className="mt-6 h-5 w-5 text-emerald transition-transform group-hover:translate-x-1" />
+                    {(!t.images?.[0]?.url && !t.image) || t.images?.[0]?.isIllustrative ? <span className="absolute bottom-3 left-3 rounded-full bg-[hsl(160_62%_10%/0.78)] px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur">Species image</span> : null}
+                    {t.age && <span className="absolute bottom-3 right-3 rounded-full bg-card/92 px-2.5 py-1 text-[11px] font-semibold text-emerald shadow-sm backdrop-blur">{t.age}</span>}
+                  </div>
+                  <div className="flex items-start justify-between gap-3 p-5">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs tracking-wide text-harvest">{t.treeCode}</p>
+                      <h3 className="mt-1 font-display text-2xl leading-snug text-emerald">{t.name}</h3>
+                      <p className="text-sm text-muted-foreground">{t.species} · {t.variety}</p>
+                      <p className="mt-1.5 flex items-center gap-1 truncate text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0 text-leaf" />{t.farmName} · {t.zone}</p>
+                    </div>
+                    <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-emerald transition-all group-hover:bg-emerald group-hover:text-ivory"><ArrowRight className="h-4.5 w-4.5 transition-transform group-hover:translate-x-0.5" /></span>
                   </div>
                 </Link>
               </Reveal>

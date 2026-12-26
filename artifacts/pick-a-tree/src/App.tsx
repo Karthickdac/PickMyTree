@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { Route, Switch, useLocation, Router as WouterRouter, Link, Redirect } from 'wouter';
@@ -17,22 +17,32 @@ import {
   ArticlePage, ContactPage, CorporatePage, FaqPage, FarmDetailPage, FarmsPage, HowItWorksPage, LearnPage, LegalPage, NourishPage, PassportPage, TransparencyPage,
 } from '@/pages/info';
 import SignInPage from '@/pages/sign-in';
-import PortalPage from '@/pages/portal';
-import CarePage from '@/pages/care';
-import WorkspacePage from '@/pages/workspace';
-import { ManageFarmDetailPage, ManageFarmsPage } from '@/pages/manage';
-import { SchemesPage, SchemeEditorPage, SchemeCheckoutPreviewPage } from '@/pages/schemes';
-import AdoptionReadinessPage from '@/pages/readiness';
-import { AdoptionOrderPage, CheckoutPage } from '@/pages/checkout';
-import AccessPage from '@/pages/access';
-import TeamSalesPage from '@/pages/team-sales';
-import { RefundsPage } from '@/pages/refunds';
-import PrivatePassportPage from '@/pages/private-passport';
-import ReportsPage from '@/pages/reports';
-import { ClaimOfficeBookingPage, OfficeBookingsPage } from '@/pages/office-bookings';
-import { GiftCataloguePage, GiftOrderPage, GiftOrdersPage } from '@/pages/gift';
-import { RedeemPage, VerifyPage } from '@/pages/redeem';
-import ManageGiftsPage from '@/pages/manage-gifts';
+// Staff, portal and checkout surfaces are code-split so public visitors do not
+// download the full management application on first load.
+const PortalPage = lazy(() => import('@/pages/portal'));
+const CarePage = lazy(() => import('@/pages/care'));
+const WorkspacePage = lazy(() => import('@/pages/workspace'));
+const ManageFarmsPage = lazy(() => import('@/pages/manage').then((m) => ({ default: m.ManageFarmsPage })));
+const ManageFarmDetailPage = lazy(() => import('@/pages/manage').then((m) => ({ default: m.ManageFarmDetailPage })));
+const SchemesPage = lazy(() => import('@/pages/schemes').then((m) => ({ default: m.SchemesPage })));
+const SchemeEditorPage = lazy(() => import('@/pages/schemes').then((m) => ({ default: m.SchemeEditorPage })));
+const SchemeCheckoutPreviewPage = lazy(() => import('@/pages/schemes').then((m) => ({ default: m.SchemeCheckoutPreviewPage })));
+const AdoptionReadinessPage = lazy(() => import('@/pages/readiness'));
+const CheckoutPage = lazy(() => import('@/pages/checkout').then((m) => ({ default: m.CheckoutPage })));
+const AdoptionOrderPage = lazy(() => import('@/pages/checkout').then((m) => ({ default: m.AdoptionOrderPage })));
+const AccessPage = lazy(() => import('@/pages/access'));
+const TeamSalesPage = lazy(() => import('@/pages/team-sales'));
+const RefundsPage = lazy(() => import('@/pages/refunds').then((m) => ({ default: m.RefundsPage })));
+const PrivatePassportPage = lazy(() => import('@/pages/private-passport'));
+const ReportsPage = lazy(() => import('@/pages/reports'));
+const OfficeBookingsPage = lazy(() => import('@/pages/office-bookings').then((m) => ({ default: m.OfficeBookingsPage })));
+const ClaimOfficeBookingPage = lazy(() => import('@/pages/office-bookings').then((m) => ({ default: m.ClaimOfficeBookingPage })));
+const GiftCataloguePage = lazy(() => import('@/pages/gift').then((m) => ({ default: m.GiftCataloguePage })));
+const GiftOrdersPage = lazy(() => import('@/pages/gift').then((m) => ({ default: m.GiftOrdersPage })));
+const GiftOrderPage = lazy(() => import('@/pages/gift').then((m) => ({ default: m.GiftOrderPage })));
+const RedeemPage = lazy(() => import('@/pages/redeem').then((m) => ({ default: m.RedeemPage })));
+const VerifyPage = lazy(() => import('@/pages/redeem').then((m) => ({ default: m.VerifyPage })));
+const ManageGiftsPage = lazy(() => import('@/pages/manage-gifts'));
 import { basePath, errorStatus } from '@/lib/brand';
 
 const queryClient = new QueryClient({
@@ -67,6 +77,7 @@ function Public({ children }: { children: ReactNode }) {
 function Router() {
   return (
     <RoutedErrorBoundary>
+      <Suspense fallback={<div className="mx-auto max-w-4xl space-y-4 p-10" aria-busy="true"><Skeleton className="h-12 w-1/2" /><Skeleton className="h-64" /></div>}>
       <Switch>
         <Route path="/"><Public><HomePage /></Public></Route>
         <Route path="/adopt"><Public><AdoptPage /></Public></Route>
@@ -119,6 +130,7 @@ function Router() {
         <Route path="/manage/schemes/:id"><RequireSession><SchemeEditorPage /></RequireSession></Route>
         <Route><Public><NotFound /></Public></Route>
       </Switch>
+      </Suspense>
     </RoutedErrorBoundary>
   );
 }

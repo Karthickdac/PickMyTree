@@ -32,7 +32,7 @@ export function Wordmark({ light = false }: { light?: boolean }) {
       <img
         src={brandLogo}
         alt="Pick My Tree — Adopt a Tree • Enjoy Nature"
-        className="h-16 w-auto max-w-[210px] object-contain min-[480px]:h-24 min-[480px]:max-w-[300px]"
+        className="h-12 w-auto max-w-[170px] object-contain min-[480px]:h-16 min-[480px]:max-w-[220px]"
         data-testid="img-brand-logo"
       />
     </span>
@@ -60,7 +60,7 @@ function Header() {
 
   return (
     <header className={cn('orchard-header sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'is-scrolled shadow-md')}>
-      <div className="mx-auto flex h-[80px] max-w-7xl items-center justify-between px-5 min-[480px]:h-[104px] md:px-8">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 min-[480px]:h-[84px] md:px-8">
         <Link href="/" className="-ml-3 md:-ml-5" data-testid="link-home"><Wordmark /></Link>
         <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
@@ -128,7 +128,7 @@ function Footer() {
     <footer className="ring-lines relative overflow-hidden bg-emerald text-ivory">
       <div className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-12">
         <div className="grid grid-cols-2 gap-x-7 gap-y-8 md:grid-cols-5 md:gap-8">
-          <div className="col-span-2 md:col-span-1"><Wordmark light /></div>
+          <div className="col-span-2 md:col-span-1"><Wordmark light /><p className="mt-4 max-w-[220px] text-sm leading-relaxed text-ivory/70">{t('Adopt a tree in Tamil Nadu, follow its seasons, and share in its harvest.')}</p></div>
           {cols.map((c) => (
             <div key={c.title}>
               <p className="eyebrow text-ivory/50">{t(c.title)}</p>
@@ -161,8 +161,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => { window.scrollTo(0, 0); }, [location]);
   return (
     <div className="orchard-public-shell flex min-h-[100dvh] flex-col">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-emerald focus:px-5 focus:py-2.5 focus:font-semibold focus:text-ivory">Skip to content</a>
       <Header />
-      <main className="public-main flex-1">{children}</main>
+      <main id="main-content" className="public-main flex-1">{children}</main>
       <Footer />
     </div>
   );
