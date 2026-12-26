@@ -38,7 +38,7 @@ export function TreeDetailPage() {
   const open = !!co && co.offers.length > 0 && !!co.tree.adoptionEligible && co.payment.acceptingPayments && co.blockers.length === 0;
   const purchasablePlans = open ? forTree.filter((plan) => !!plan.offer) : [];
   const startingFeePaise = purchasablePlans.length ? Math.min(...purchasablePlans.map((plan) => plan.feePaise)) : null;
-  const spotlightPlanKey = forTree.length === 1 ? forTree[0].key : null;
+  const spotlightPlanKey = forTree.length === 1 ? forTree[0].key : forTree.length >= 3 ? forTree[1].key : null;
 
   return <>
     <Section className="pb-3 pt-4 md:pb-4 md:pt-5">
@@ -65,8 +65,8 @@ export function TreeDetailPage() {
 
     <Section id="adoption-plans" className="scroll-mt-24 pb-14 pt-4 md:pb-16 md:pt-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-1.5 text-2xl font-medium text-emerald sm:text-3xl">Choose a plan</h2>
-          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">Compare one-time fees and harvest options. Only {tree.species} plans appear here; other-tree offers identify the exact tree.</p></div>
+        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-emerald sm:text-4xl">Choose a plan</h2>
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground">One tree, one season at a time — pick how much of its harvest comes home to your family. Only {tree.species} plans appear here; other-tree offers identify the exact tree.</p></div>
       </div>
       <div className="mt-5" data-testid="text-adoption-availability">
         {checkout.isLoading ? <Skeleton className="h-12 rounded-2xl" />
@@ -88,21 +88,27 @@ export function TreeDetailPage() {
           {forTree.length === 0 && <p className="mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">These plans are assigned to other {tree.species} trees. Plans for other tree types are kept separate; each card shows its exact tree.</p>}
           {all.length > 1 && <p className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground md:hidden">Swipe to compare plans <ArrowRight className="h-3.5 w-3.5" /></p>}
           <TierGrid count={all.length}>
-            {all.map(p => {
+            {all.map((p, i) => {
               const mine = forTree.includes(p);
               const buyable = mine && open && !!p.offer;
-              const cta = cn('flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-semibold transition-[transform,background-color] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', buyable ? 'bg-[#efbd68] text-[#173e31] hover:bg-[#f5ce8b]' : 'border border-emerald bg-card text-emerald hover:bg-secondary');
+              const featured = p.key === spotlightPlanKey && forTree.length >= 3;
+              const cta = cn('group/cta flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-center text-[15px] font-bold shadow-lg transition-[transform,box-shadow,filter] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none',
+                featured ? 'bg-gradient-to-r from-[#e8b45a] via-[#f0c677] to-[#e8b45a] text-[#173e31] shadow-[#e8b45a]/30'
+                  : 'bg-gradient-to-r from-[#173e31] via-[#1d5240] to-[#256b4f] text-ivory shadow-emerald/25');
               const assigned = mine ? [{ id: tree.id, name: tree.name, treeCode: tree.treeCode }] : p.assignedTrees;
-              const badge = <div className="rounded-xl bg-secondary/60 px-3 py-2 text-xs" data-testid={`text-assigned-${p.key}`}>
-                <span className="eyebrow text-[10px] text-muted-foreground">{mine ? 'For this tree' : assigned.length ? 'Assigned to' : 'Assignment'}</span>
-                {assigned.length ? <ul className="mt-1 space-y-0.5">{assigned.map(t => <li key={t.id} className="text-emerald"><span className="font-mono text-harvest">{t.treeCode}</span> {t.name}</li>)}</ul>
-                  : <p className="mt-1 text-muted-foreground">No tree assigned yet</p>}
+              const badge = <div className={cn('flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-xs', featured ? 'border-white/15 bg-white/[0.08]' : 'border-[#e3ddc9] bg-[#fdf8ec]')} data-testid={`text-assigned-${p.key}`}>
+                <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', featured ? 'bg-[#efbd68]/20 text-[#efbd68]' : 'bg-[#e9f1e5] text-leaf')}><TreeDeciduous className="h-4 w-4" /></span>
+                <div className="min-w-0">
+                  <span className={cn('eyebrow text-[9px]', featured ? 'text-white/55' : 'text-muted-foreground')}>{mine ? 'For this tree' : assigned.length ? 'Assigned to' : 'Assignment'}</span>
+                  {assigned.length ? <ul className="mt-0.5 space-y-0.5">{assigned.map(t => <li key={t.id} className={cn('font-semibold leading-snug', featured ? 'text-white' : 'text-emerald')}><span className={cn('font-mono font-medium', featured ? 'text-[#efbd68]' : 'text-harvest')}>{t.treeCode}</span> {t.name}</li>)}</ul>
+                    : <p className={cn('mt-0.5', featured ? 'text-white/70' : 'text-muted-foreground')}>No tree assigned yet</p>}
+                </div>
               </div>;
               const footer = mine
-                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'View checkout details'}<ArrowRight className="h-4 w-4" /></Link>
+                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'View checkout details'}<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none" /></Link>
                 : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}><span>Choose tree:</span> {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
                 : <Link href="/contact" className={cta} data-testid={`link-enquire-${p.key}`}>Ask about this plan</Link>;
-              return <TierSlot key={p.key}><PlanTier plan={p} badge={badge} footer={footer} featured={p.key === spotlightPlanKey} /></TierSlot>;
+              return <TierSlot key={p.key} index={i}><PlanTier plan={p} badge={badge} footer={footer} featured={featured} /></TierSlot>;
             })}
           </TierGrid>
           {plansQ.isError && <p className="mt-3 text-xs text-muted-foreground">Some plan details could not be loaded. <button type="button" onClick={() => plansQ.refetch()} className="font-semibold underline">Retry</button></p>}

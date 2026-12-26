@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Info, Loader2, Lock, MessageCircle, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FlaskConical, Info, Loader2, Lock, MessageCircle, Smartphone, Truck } from 'lucide-react';
 import {
   getGetAdoptionCheckoutQueryKey, getGetAdoptionOrderQueryKey, getGetCustomerDashboardQueryKey, getGetMeQueryKey,
   useGetMe, useReserveAdoption, useCreateRazorpayTestOrder, getGetRazorpayTestOrderQueryKey,
@@ -18,13 +18,13 @@ import { invalidateCatalogue } from '@/lib/manage';
 import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
 import { buildTreePlans, FULFIL, FULFIL_NOTE } from './plan-model';
-import { PlanTier, TierGrid, TierSlot } from './plan-tiers';
+import { formatFee, PlanTier, TierGrid, TierSlot } from './plan-tiers';
 import { StepRail } from './step-rail';
 import { AgreementText } from './agreement';
 import { clearDraft, readDraft, writeDraft } from './draft';
 
 const STEPS = ['Choose plan', 'Harvest & details', 'Review & pay'];
-const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 text-sm font-semibold text-ivory transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
+const primary = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#173e31] via-[#1d5240] to-[#256b4f] px-7 py-3.5 text-[15px] font-bold text-ivory shadow-lg shadow-emerald/25 transition-[transform,box-shadow,filter] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transition-none';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-emerald hover:border-emerald';
 
 export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingToken, officeBookingToken, officeCashPayment = false, plansFailed, retryPlans }: {
@@ -152,6 +152,39 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
       ? 'This office booking link is limited to the tree and offer selected by staff. Ask staff for a fresh link if the selection is no longer available.'
       : plan && !offer ? 'This plan cannot be adopted online for this tree right now. Explore it, then send us an enquiry.' : '';
 
+
+  const deliveryAtActuals = !!plan && plan.deliveryFeePaise === 0 && /delivery charges/i.test(`${plan.inclusions} ${plan.exclusions} ${plan.fulfilmentPolicy}`) && /payable/i.test(`${plan.inclusions} ${plan.exclusions} ${plan.fulfilmentPolicy}`);
+  const summary = (variant: 'bar' | 'rail') => (
+    <aside className={cn('relative overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#173e31] via-[#12382d] to-[#0d2b22] text-ivory shadow-[0_24px_52px_-24px_rgba(13,43,34,0.65)]',
+      variant === 'bar' ? 'mt-6 p-5 sm:p-6' : 'space-y-4 p-6 lg:sticky lg:top-24')} data-testid="panel-summary">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#d8ad61] via-[#f1dcae] to-[#d8ad61]" />
+      {plan ? <div className={cn(variant === 'bar' && 'flex flex-wrap items-center gap-x-10 gap-y-4')}>
+        <div className="min-w-52">
+          <p className="eyebrow text-[#e8c987]">Your selection</p>
+          <p className="mt-1 font-display text-2xl font-semibold leading-tight">{plan.name}</p>
+          <p className="mt-0.5 text-xs text-ivory/65"><span>{plan.durationMonths}</span> <span>months</span> · <span>one-time fee</span>{method ? ` · ${FULFIL[method] ?? method}` : ''}</p>
+        </div>
+        <dl className={cn('text-sm', variant === 'bar' ? 'min-w-60 flex-1 space-y-1.5' : 'mt-4 space-y-2')}>
+          <Row k="Adoption fee" v={formatFee(plan.feePaise)} />
+          {estimate && plan.taxKnown && plan.taxBps > 0 && <Row k={`Tax (${plan.taxBps / 100}%)`} v={formatFee(estimate.taxPaise)} />}
+          {estimate && isDelivery && plan.deliveryFeePaise > 0
+            ? <Row k="Delivery, tax inclusive" v={formatFee(estimate.deliveryFeePaise)} />
+            : deliveryAtActuals && <div className="flex items-center justify-between gap-4"><dt className="inline-flex items-center gap-1.5 opacity-80"><Truck className="h-3.5 w-3.5" /><span>Delivery</span></dt><dd className="text-right text-[13px] font-medium text-[#f1dcae]">Payable at delivery/pickup</dd></div>}
+        </dl>
+        <div className={cn(variant === 'bar' ? 'text-right' : 'mt-4 border-t border-ivory/20 pt-3')}>
+          <p className="eyebrow text-[10px] text-ivory/55">{estimate ? 'Total today' : 'From'}</p>
+          <p className="font-display text-[2rem] font-semibold leading-none text-[#f5ce8b]" data-testid="text-estimate-total">{formatFee(estimate && plan.taxKnown ? estimate.totalPaise : plan.feePaise)}</p>
+        </div>
+        <p className={cn('text-xs leading-relaxed text-ivory/65', variant === 'bar' ? 'w-full' : 'mt-3')}>{officeCashPayment ? 'Your OTP and agreement are confirmed first. Office staff will record the cash receipt; no online payment opens.' : testMode ? 'Our server confirms the total, then opens Razorpay Test Mode. No tree allocation is held.' : purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
+      </div> : <div>
+        <p className="eyebrow text-[#e8c987]">Your selection</p>
+        <p className="mt-2 text-sm text-ivory/70">Select a plan to see its total.</p>
+      </div>}
+      {payment.mode === 'test' && <p className={cn('flex items-start gap-2 rounded-2xl border border-[#efbd68]/30 bg-[#efbd68]/10 p-3 text-xs leading-relaxed text-[#f6e3bb]', variant === 'bar' ? 'mt-4' : 'mt-4')} data-testid="text-nonlive"><FlaskConical className="mt-0.5 h-4 w-4 shrink-0" /><span>Non-live payment environment. No real money is collected.</span></p>}
+      {plansFailed && <button type="button" onClick={retryPlans} className="mt-3 text-xs underline">Some plan details did not load. Retry</button>}
+    </aside>
+  );
+
   const header = <div ref={topRef} className="scroll-mt-24">
     <Link href={`/adopt/${tree.id}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald" data-testid="link-back-tree"><ArrowLeft className="h-4 w-4" />All plans for {tree.name}</Link>
     <div className="mt-4 flex items-center gap-4">
@@ -177,15 +210,15 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
     {header}
     {testMode && <p className="mt-5 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-sm text-soil" data-testid="notice-test-checkout"><strong>Razorpay Test Mode.</strong> Complete the full payment flow without real money. No tree is reserved and no adoption is created.</p>}
     {unavailable && step === 0 && <Notice>{unavailable}</Notice>}
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className={cn('mt-8', step > 0 && 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]')}>
       <div className="min-w-0 overflow-x-clip">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} {...motionProps}>
             {step === 0 && <div role="radiogroup" aria-label="Harvest plans">
-              <h2 className="text-2xl text-emerald">Which plan suits your family?</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
-              <div className="mt-5"><TierGrid count={Math.min(forTree.length, 2)}>
-                  {forTree.map(p => <TierSlot key={p.key}><PlanTier plan={p} selected={p.key === selected} onSelect={() => {
+              <h2 className="font-display text-3xl font-semibold leading-tight text-emerald sm:text-4xl">Which plan suits your family?</h2>
+              <p className="mt-2 text-[15px] text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
+              <div className="mt-5"><TierGrid count={forTree.length}>
+                  {forTree.map((p, i) => <TierSlot key={p.key} index={i}><PlanTier plan={p} featured={forTree.length >= 3 && i === 1} selected={p.key === selected} onSelect={() => {
                    if (officeBookingToken && pinnedOfficeOffer && p.offer?.id !== pinnedOfficeOffer.id) return;
                   if (selected !== p.key) trackEvent('adoption_plan_selected', {
                     tree_species: p.species.trim().toLocaleLowerCase(), allocation_type: p.allocationType ?? 'unspecified',
@@ -194,6 +227,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                 }}
                   badge={open && !p.offer ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">Enquiry only</span> : undefined} /></TierSlot>)}
               </TierGrid></div>
+              {summary('bar')}
             </div>}
 
             {step === 1 && plan && <div className="space-y-6">
@@ -260,11 +294,11 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
 
         <div className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-5 py-3 shadow-[0_-8px_24px_-16px_hsl(var(--emerald)/0.3)] backdrop-blur-md lg:static lg:mt-8 lg:bg-transparent lg:px-0 lg:pt-5 lg:shadow-none lg:backdrop-blur-none">
           {step > 0 ? <button type="button" disabled={submitted || reserve.isPending} onClick={() => go(step - 1)} className={ghost} data-testid="button-back"><ArrowLeft className="h-4 w-4" />Back</button> : <Link href={`/adopt/${tree.id}`} className={ghost}>Cancel</Link>}
-          {plan && step < 2 && <div className="text-center lg:hidden"><p className="text-[10px] text-muted-foreground">{estimate ? 'Estimated total' : 'Plan fee'}</p><p className="text-sm font-semibold text-emerald">{formatPaise(estimate?.totalPaise ?? plan.feePaise)}</p></div>}
+          {plan && step < 2 && <div className="text-center lg:hidden"><p className="text-[10px] text-muted-foreground">{estimate ? 'Estimated total' : 'Plan fee'}</p><p className="text-sm font-semibold text-emerald">{formatFee(estimate?.totalPaise ?? plan.feePaise)}</p></div>}
           <div className="flex flex-col items-end gap-1.5">
             {step < 2 ? <button type="button" disabled={!!stepError} onClick={() => go(step + 1)} className={primary} data-testid="button-next">Next<ArrowRight className="h-4 w-4" /></button>
               : purchasable ? <button type="button" disabled={!canPay || reserve.isPending || submitted} onClick={pay} className={cn(primary, 'bg-harvest px-7')} data-testid="button-reserve">
-                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}{officeCashPayment ? 'Confirm agreement · pay at office' : testMode ? 'Test pay' : 'Pay'} {estimate ? formatPaise(estimate.totalPaise) : ''}</button>
+                  {(reserve.isPending || submitted) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}{officeCashPayment ? 'Confirm agreement · pay at office' : testMode ? 'Test pay' : 'Pay'} {estimate ? formatFee(estimate.totalPaise) : ''}</button>
               : <Link href="/contact" className={cn(primary, 'bg-harvest')} data-testid="link-enquire-plan"><MessageCircle className="h-4 w-4" />Send an enquiry</Link>}
             {step < 2 && stepError && <p className="text-xs text-muted-foreground" data-testid="text-step-hint">{stepError}</p>}
             {step === 2 && purchasable && !accepted && <p className="text-xs text-muted-foreground">{testMode ? 'Confirm the Test Mode notice to continue.' : 'Accept the agreement to pay.'}</p>}
@@ -274,21 +308,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
         {preparationError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{preparationError}</p>}
       </div>
 
-      <aside className="space-y-4 rounded-[1.6rem] bg-emerald p-6 text-ivory lg:sticky lg:top-24" data-testid="panel-summary">
-        <p className="eyebrow text-ivory/60">Your selection</p>
-        {plan ? <>
-          <div><p className="font-display text-2xl">{plan.name}</p><p className="text-xs text-ivory/65">{plan.durationMonths} months · one-time fee{method ? ` · ${FULFIL[method] ?? method}` : ''}</p></div>
-          <dl className="space-y-2 text-sm">
-            <Row k="Adoption fee" v={formatPaise(plan.feePaise)} />
-            {estimate && plan.taxKnown && <Row k={`Tax (${plan.taxBps / 100}%)`} v={formatPaise(estimate.taxPaise)} />}
-            {estimate && isDelivery && <Row k="Delivery, tax inclusive" v={formatPaise(estimate.deliveryFeePaise)} />}
-            <div className="flex justify-between border-t border-ivory/20 pt-3 text-xl font-semibold"><dt>{estimate ? 'Estimated total' : 'From'}</dt><dd data-testid="text-estimate-total">{formatPaise(estimate && plan.taxKnown ? estimate.totalPaise : plan.feePaise)}</dd></div>
-          </dl>
-          <p className="text-xs text-ivory/65">{officeCashPayment ? 'Your OTP and agreement are confirmed first. Office staff will record the cash receipt; no online payment opens.' : testMode ? 'Our server confirms the total, then opens Razorpay Test Mode. No tree allocation is held.' : purchasable ? 'Our server confirms the final total when the tree is held. Payment opens straight after.' : 'Shown for reference. Online adoption is not open for this selection.'}</p>
-        </> : <p className="text-sm text-ivory/70">Select a plan to see its total.</p>}
-        {payment.mode === 'test' && <p className="rounded-xl bg-ivory/10 p-3 text-xs" data-testid="text-nonlive">Non-live payment environment. No real money is collected.</p>}
-        {plansFailed && <button type="button" onClick={retryPlans} className="text-xs underline">Some plan details did not load. Retry</button>}
-      </aside>
+      {step > 0 && summary('rail')}
     </div>
     <div className="h-28 lg:hidden" aria-hidden="true" />
   </>;
