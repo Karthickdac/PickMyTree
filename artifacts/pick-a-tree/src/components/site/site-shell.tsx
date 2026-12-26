@@ -32,7 +32,7 @@ export function Wordmark({ light = false }: { light?: boolean }) {
       <img
         src={brandLogo}
         alt="Pick My Tree — Adopt a Tree • Enjoy Nature"
-        className="h-12 w-auto max-w-[170px] object-contain min-[480px]:h-16 min-[480px]:max-w-[220px]"
+        className="h-14 w-auto max-w-[215px] object-contain min-[480px]:h-[76px] min-[480px]:max-w-[300px]"
         data-testid="img-brand-logo"
       />
     </span>
@@ -60,7 +60,7 @@ function Header() {
 
   return (
     <header className={cn('orchard-header sticky top-0 z-40 transition-colors duration-300', 'border-b border-border bg-card', scrolled && 'is-scrolled shadow-md')}>
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 min-[480px]:h-[84px] md:px-8">
+      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-3 px-5 min-[480px]:h-[96px] md:px-8">
         <Link href="/" className="-ml-3 md:-ml-5" data-testid="link-home"><Wordmark /></Link>
         <nav className={cn('hidden items-center gap-0.5', locale === 'ta' ? '2xl:flex' : 'xl:flex')} aria-label="Main">
           {NAV.map((n) => (
@@ -96,7 +96,7 @@ function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className={cn('max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} aria-label="Mobile">
+            className={cn('max-h-[calc(100dvh-80px)] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} aria-label="Mobile">
             <div className="grid grid-cols-2 gap-2">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} data-testid={`link-mobile-${n.href.slice(1) || 'home'}`} className={cn('rounded-2xl border px-4 py-4 font-display text-xl', isActive(n.href) ? 'border-emerald bg-emerald text-ivory' : 'border-border bg-card text-emerald')}>{n.label}</Link>
