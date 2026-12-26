@@ -60,7 +60,15 @@ app.use("/api", (_req, res) => { res.status(404).json({ error: "API route not fo
 const errors: ErrorRequestHandler = (err, req, res, _next) => {
   const requestId = String(res.getHeader("X-Request-ID") ?? "");
   if (err instanceof PlatformError) { res.status(err.status).json({ error: err.message, requestId }); return; }
-  if (err?.name === "ZodError") { res.status(400).json({ error: "Some fields are missing or invalid. Please check your entries.", requestId }); return; }
+  if (err?.name === "ZodError") {
+    const issues = Array.isArray(err.issues) ? err.issues : [];
+    const fields = issues.slice(0, 8).map((issue: { path?: unknown[] }) => ({ path: (issue.path ?? []).join(".") }));
+    req.log.warn({ event: "validation-failed", fields: fields.map((f: { path: string }) => f.path), requestId }, "Request validation failed");
+    const labels: Record<string, string> = { deliveryAddress: "delivery address (with 6-digit PIN code)", name: "your name", fulfilment: "harvest delivery option", acceptedTerms: "agreement acceptance" };
+    const named = [...new Set(fields.map((f: { path: string }) => labels[f.path]).filter(Boolean))];
+    res.status(400).json({ error: named.length ? `Please check ${named.join(" and ")}.` : "Some fields are missing or invalid. Please check your entries.", fields, requestId });
+    return;
+  }
   if (err?.code === "23505") { res.status(409).json({ error: "This identifier already exists.", requestId }); return; }
   if (err?.status === 400) { res.status(400).json({ error: "Invalid request.", requestId }); return; }
   req.log.error({ err, requestId }, "Request failed");

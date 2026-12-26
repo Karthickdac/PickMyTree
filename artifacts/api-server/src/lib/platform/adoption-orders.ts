@@ -42,7 +42,11 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
   const availability = paymentAvailability();
   if (!availability.acceptingPayments || availability.mode === "unconfigured") throw new PlatformError(503, "Payment collection is not enabled. No reservation or order was created.");
   if (!input.acceptedTerms || input.name.trim().length < 2) throw new PlatformError(400, "Enter your name and explicitly accept the displayed scheme agreement.");
-  if (input.fulfilment === "delivery" && (input.deliveryAddress?.trim().length ?? 0) < 10) throw new PlatformError(400, "Enter the complete delivery address.");
+  if (input.fulfilment === "delivery") {
+    const address = input.deliveryAddress?.trim() ?? "";
+    if (address.length < 10 || address.length > 2000 || !/(?:^|\D)[1-9]\d{5}(?:\D|$)/.test(address))
+      throw new PlatformError(400, "Enter your full delivery address with street/town and 6-digit PIN code.");
+  }
   return db.transaction(async tx => {
     await tx.execute(commerceLock);
     const [existing] = await tx.select().from(adoptionOrders).where(and(eq(adoptionOrders.customerId, a.id), eq(adoptionOrders.idempotencyKey, input.idempotencyKey)));

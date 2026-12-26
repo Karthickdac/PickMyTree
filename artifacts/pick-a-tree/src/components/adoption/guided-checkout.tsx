@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, errorStatus, formatPaise } from '@/lib/brand';
 import { markAgentAssistedOrder, trackEvent } from '@/lib/analytics';
 import { invalidateCatalogue } from '@/lib/manage';
-import { adoptionDetailsError, adoptionEstimate, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
+import { adoptionDetailsError, adoptionEstimate, deliveryAddressError, canReserveAdoption, canStartTestPayment, clearAdoptionRequest, prepareAdoptionRequest, requestAdoptionPayment, resolveAdoptionOffer } from '@/lib/adoption-flow';
 import { cn } from '@/lib/utils';
 import { buildTreePlans, FULFIL, FULFIL_NOTE } from './plan-model';
 import { formatFee, PlanTier, TierGrid, TierSlot } from './plan-tiers';
@@ -147,7 +147,11 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
           if (order.paymentMethod !== 'cash-pending') requestAdoptionPayment(order.id);
           navigate(`/${testMode ? 'payment-tests' : 'adoption-orders'}/${order.id}`);
         },
-        onError: () => { submissionLock.current = false; setSubmitted(false); },
+        onError: (error) => {
+          submissionLock.current = false; setSubmitted(false);
+          const fields = (error as { data?: { fields?: { path?: string }[] } })?.data?.fields ?? [];
+          if (fields.some(f => f.path === 'deliveryAddress' || f.path === 'name') || /delivery address|PIN code/i.test(errorMessage(error))) setStep(1);
+        },
       });
     } catch (error) {
       submissionLock.current = false; setSubmitted(false); setPreparationError(errorMessage(error));
@@ -278,7 +282,10 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                     <label className="block space-y-1.5 text-sm font-medium text-emerald">Delivery address<Textarea rows={3} value={address} onChange={e => {
                       setAddress(e.target.value);
                       setSelectedSavedAddressId('');
-                    }} maxLength={2000} className="bg-background" placeholder="House, street, town, district, PIN" data-testid="input-delivery-address" /></label>
+                    }} maxLength={2000} aria-invalid={!!address.trim() && !!deliveryAddressError(address)} className={cn('bg-background', !!address.trim() && deliveryAddressError(address) && 'border-destructive focus-visible:ring-destructive/30')} placeholder="No 44, Main Street, Dindigul – 624001" data-testid="input-delivery-address" /></label>
+                    {!!address.trim() && deliveryAddressError(address)
+                      ? <p role="alert" className="text-sm font-medium text-destructive" data-testid="text-address-error">{deliveryAddressError(address)}</p>
+                      : <p className="text-xs text-muted-foreground">Include house number, street, town/district and the 6-digit PIN code so harvest delivery can reach you anywhere in India.</p>}
                   </div>}
                 </div>}
               </Panel>}

@@ -58,10 +58,17 @@ export function adoptionEstimate(
   return { feePaise: plan.feePaise, taxPaise, deliveryFeePaise, totalPaise: plan.feePaise + taxPaise + deliveryFeePaise };
 }
 
+export function deliveryAddressError(address: string) {
+  const value = address.trim();
+  if (value.length < 10 || value.length > 2000 || !/(?:^|\D)[1-9]\d{5}(?:\D|$)/.test(value))
+    return 'Enter your full delivery address with street/town and 6-digit PIN code — for example: No 44, Main Street, Dindigul – 624001.';
+  return null;
+}
+
 export function adoptionDetailsError(method: string, name: string, address: string) {
   if (!['pickup', 'delivery', 'sale-settlement'].includes(method)) return 'Choose how to receive your harvest.';
   if (name.trim().length < 2 || name.trim().length > 120) return 'Enter your name using 2–120 characters.';
-  if (method === 'delivery' && (address.trim().length < 10 || address.trim().length > 2000)) return 'Enter a complete delivery address.';
+  if (method === 'delivery') return deliveryAddressError(address);
   return null;
 }
 

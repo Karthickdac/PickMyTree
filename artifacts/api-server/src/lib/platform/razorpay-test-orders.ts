@@ -31,7 +31,7 @@ export function testOrderDTO(row: RazorpayTestOrder) {
     status: expired ? "expired" : row.state, feePaise: row.feePaise, taxPaise: row.taxPaise,
     deliveryFeePaise: row.deliveryFeePaise, totalPaise: row.totalPaise, fulfilment: row.fulfilment,
     expiresAt: row.expiresAt.toISOString(), createdAt: row.createdAt.toISOString(),
-    activatedAt: null, endsAt: null, paymentId: row.paymentId, paymentMode: "test", testOnly: true,
+    activatedAt: null, endsAt: null, paymentId: row.paymentId, paymentMode: "test", paymentMethod: "razorpay", cashReceiptReference: null, testOnly: true,
     agreement: row.agreement,
     message: row.state === "active" ? "Your Razorpay test payment was verified. No real money was collected and no adoption or tree reservation was created."
       : row.state === "payment-review" ? "Test payment setup or verification needs review. Refresh the status before trying another payment."
@@ -47,7 +47,11 @@ export async function ownTestOrder(id: string, customerId: string) {
 export async function createTestOrder(customerId: string, phone: string, input: z.infer<typeof ReserveAdoptionBody>) {
   requireTestMode();
   if (!input.acceptedTerms || input.name.trim().length < 2) throw new PlatformError(400, "Enter your name and accept the Test Mode notice.");
-  if (input.fulfilment === "delivery" && (input.deliveryAddress?.trim().length ?? 0) < 10) throw new PlatformError(400, "Enter the complete delivery address.");
+  if (input.fulfilment === "delivery") {
+    const address = input.deliveryAddress?.trim() ?? "";
+    if (address.length < 10 || address.length > 2000 || !/(?:^|\D)[1-9]\d{5}(?:\D|$)/.test(address))
+      throw new PlatformError(400, "Enter your full delivery address with street/town and 6-digit PIN code.");
+  }
   return db.transaction(async tx => {
     await tx.execute(commerceLock);
     const [existing] = await tx.select().from(razorpayTestOrders).where(and(eq(razorpayTestOrders.customerId, customerId), eq(razorpayTestOrders.idempotencyKey, input.idempotencyKey)));
