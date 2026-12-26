@@ -4,7 +4,8 @@ import { type Actor, can, isAdmin, PlatformError } from "./access";
 import { currentApproval } from "./adoption-eligibility";
 
 export const farmRoles = ["administrator", "super-administrator", "farm-manager"];
-export const storageAvailable = () => Boolean(process.env.PRIVATE_OBJECT_DIR);
+import { storageBackendAvailable } from "../objectStorage";
+export const storageAvailable = () => storageBackendAvailable();
 export const isPublicFarm = (f: WorkflowRecord) => ["listed", "approved"].includes(f.status);
 export const isPublicTree = (t: WorkflowRecord) => ["listed", "available", "temporarily-unavailable"].includes(t.status);
 

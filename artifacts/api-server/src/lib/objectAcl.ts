@@ -1,4 +1,11 @@
-import { File } from '@google-cloud/storage';
+// Structural file handle provided by the object-storage backend
+// (see objectStorage.ts); ACL policies live in object custom metadata.
+export interface AclObjectFile {
+  name: string;
+  exists(): Promise<[boolean]>;
+  getMetadata(): Promise<[{ metadata?: Record<string, string> }]>;
+  setMetadata(options: { metadata?: Record<string, string> }): Promise<void>;
+}
 
 const ACL_POLICY_METADATA_KEY = 'custom:aclPolicy';
 
@@ -68,7 +75,7 @@ function createObjectAccessGroup(
 }
 
 export async function setObjectAclPolicy(
-  objectFile: File,
+  objectFile: AclObjectFile,
   aclPolicy: ObjectAclPolicy,
 ): Promise<void> {
   const [exists] = await objectFile.exists();
@@ -84,7 +91,7 @@ export async function setObjectAclPolicy(
 }
 
 export async function getObjectAclPolicy(
-  objectFile: File,
+  objectFile: AclObjectFile,
 ): Promise<ObjectAclPolicy | null> {
   const [metadata] = await objectFile.getMetadata();
   const aclPolicy = metadata?.metadata?.[ACL_POLICY_METADATA_KEY];
@@ -100,7 +107,7 @@ export async function canAccessObject({
   requestedPermission,
 }: {
   userId?: string;
-  objectFile: File;
+  objectFile: AclObjectFile;
   requestedPermission: ObjectPermission;
 }): Promise<boolean> {
   const aclPolicy = await getObjectAclPolicy(objectFile);
