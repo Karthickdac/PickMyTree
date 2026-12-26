@@ -1,4 +1,5 @@
 import type { CertificateData } from "./certificate-data";
+import { LOGO_PNG_DATA_URI, LOGO_ASPECT } from "./logo";
 
 const W = 1400, H = 990;
 const INK = "#123d2e", GOLD = "#a87a2c", PAPER = "#f7f0df", SOIL = "#7a4a33", MUTED = "#5d6b5f", ALERT = "#a3321f";
@@ -65,6 +66,29 @@ function rings(cx: number, cy: number) {
   return out;
 }
 
+/** A ripe mango with leaf, drawn around origin — PickMyTree orchard motif. */
+function mango(x: number, y: number, scale: number, flip = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${flip * scale} ${scale})">
+    <path d="M0 -34 C 6 -46, 20 -52, 34 -50 C 28 -38, 14 -32, 2 -30 Z" fill="#3e7d3a"/>
+    <path d="M2 -30 C 0 -22, -2 -16, -4 -10" fill="none" stroke="#7a4a33" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-4 -12 C 22 -18, 38 4, 32 30 C 27 52, 8 66, -10 62 C -30 57, -40 34, -34 12 C -29 -4, -18 -10, -4 -12 Z" fill="url(#mango)"/>
+    <ellipse cx="-14" cy="8" rx="9" ry="16" fill="#fff3d6" fill-opacity="0.45" transform="rotate(-18 -14 8)"/>
+  </g>`;
+}
+
+/** PickMyTree seal: gold double ring, tree mark, brand text. */
+function seal(cx: number, cy: number) {
+  return `<g>
+    <circle cx="${cx}" cy="${cy}" r="46" fill="#fffaf0" fill-opacity="0.8" stroke="${GOLD}" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="39" fill="none" stroke="${GOLD}" stroke-width="0.8"/>
+    <path d="M${cx} ${cy + 18} C ${cx - 2} ${cy + 4}, ${cx - 8} ${cy - 2}, ${cx - 16} ${cy - 6} M${cx} ${cy + 18} C ${cx + 2} ${cy + 4}, ${cx + 8} ${cy - 2}, ${cx + 16} ${cy - 6} M${cx} ${cy + 18} L${cx} ${cy - 12}" fill="none" stroke="#2e6b34" stroke-width="3.4" stroke-linecap="round"/>
+    ${[[-18, -12, -35], [-8, -20, -15], [4, -23, 5], [16, -16, 28], [20, -4, 48], [-21, -2, -55]].map(([dx, dy, r]) =>
+      `<path transform="translate(${cx + dx} ${cy + dy}) rotate(${r})" d="M0 0 C 4 -6, 12 -7, 17 0 C 12 7, 4 6, 0 0 Z" fill="#4c9a45"/>`).join("")}
+    <path d="M${cx - 24} ${cy + 24} Q ${cx} ${cy + 17} ${cx + 24} ${cy + 24}" fill="none" stroke="#2e6b34" stroke-width="2.4" stroke-linecap="round"/>
+    ${text(cx, cy + 36, "PICK MY TREE", 8.5, { spacing: 1.6, weight: 600, fill: GOLD, family: SERIF })}
+  </g>`;
+}
+
 type ArtData = CertificateData & {
   verificationUrl?: string | null;
   certificateKind?: "adoption" | "yield-gift" | "shared-tree-gift" | null;
@@ -129,7 +153,7 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
       + 36 + schemeB.lines.length * schemeB.size * 1.2 + benefitB.lines.length * benefitB.size * 1.35 + 44;
     return { nameB, treeB, idB, schemeB, benefitB, h };
   };
-  const budget = (H - 236) - (test ? 312 : 262);
+  const budget = (H - 272) - (test ? 322 : 272);
   let L = plan(1);
   for (let k = 0.95; L.h > budget && k >= 0.5; k -= 0.05) L = plan(k);
   const { nameB, treeB, idB, schemeB, benefitB } = L;
@@ -146,6 +170,7 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(aria)}">`);
   parts.push(`<defs>
     <radialGradient id="paper" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#fbf6ea"/><stop offset="0.7" stop-color="${PAPER}"/><stop offset="1" stop-color="#eadfc4"/></radialGradient>
+    <radialGradient id="mango" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd97a"/><stop offset="0.55" stop-color="#f2a93b"/><stop offset="1" stop-color="#d97b26"/></radialGradient>
     <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${INK}" stroke-width="0.6" stroke-opacity="0.18"/></pattern>
     <pattern id="testwm" width="680" height="170" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><text x="20" y="96" font-family="${esc(SERIF)}" font-size="30" font-weight="600" letter-spacing="6" fill="${ALERT}" fill-opacity="0.08">${wmText}</text></pattern>
   </defs>`);
@@ -159,22 +184,23 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
   }
   if (test) parts.push(`<rect x="56" y="56" width="${W - 112}" height="${H - 112}" fill="url(#testwm)"/>`);
   parts.push(sprig(96, 250, -62, 1.05), sprig(W - 96, 250, -118, 1.05).replace("rotate(-118)", "rotate(-118) scale(1 -1)"));
-  parts.push(sprig(110, H - 140, -18, 0.9, SOIL));
   if (!qr) parts.push(`<g transform="translate(${W} 0) scale(-1 1)">${sprig(110, H - 140, -18, 0.9, SOIL)}</g>`);
-  parts.push(text(cx, 118, "PICK MY TREE", 18, { spacing: 9, weight: 600, fill: GOLD, family: SERIF }));
-  parts.push(`<line x1="${cx - 150}" y1="134" x2="${cx - 30}" y2="134" stroke="${GOLD}" stroke-width="0.9"/><path d="M${cx} 128 l7 6 l-7 6 l-7 -6 z" fill="${GOLD}"/><line x1="${cx + 30}" y1="134" x2="${cx + 150}" y2="134" stroke="${GOLD}" stroke-width="0.9"/>`);
-  parts.push(text(cx, 196, title, Math.min(58, fit(title, 58, 1000, 36)), { weight: 600, family: SERIF }));
+  const logoW = 248, logoH = logoW / LOGO_ASPECT;
+  parts.push(`<image href="${LOGO_PNG_DATA_URI}" x="${cx - logoW / 2}" y="46" width="${logoW}" height="${logoH}"/>`);
+  parts.push(mango(150, 150, 0.85), mango(W - 150, 150, 0.85, -1));
+  parts.push(text(cx, 196, title, Math.min(54, fit(title, 54, 1000, 34)), { weight: 600, family: SERIF }));
+  parts.push(text(cx, 224, "உங்கள் பெயரில் ஒரு மரம் · உங்கள் குடும்பத்தின் அறுவடை", 19, { fill: "#2e6b34", weight: 600, family: TAMIL }));
 
   let y: number;
   if (test) {
     const banner = gift ? "TEST CERTIFICATE  ·  NO GIFT ENTITLEMENT" : "TEST CERTIFICATE  ·  NO ADOPTION CREATED";
-    parts.push(`<rect x="${cx - 360}" y="216" width="720" height="50" rx="4" fill="${ALERT}" fill-opacity="0.08" stroke="${ALERT}" stroke-width="2"/>`);
-    parts.push(text(cx, 250, banner, 23, { weight: 600, spacing: 3, fill: ALERT, family: SERIF }));
-    parts.push(text(cx, 298, gift ? "Illustrative harvest gift prepared for" : "Razorpay Test Mode payment confirmed for", 20, { italic: true, fill: MUTED, family: SERIF }));
-    y = 312;
+    parts.push(`<rect x="${cx - 360}" y="238" width="720" height="46" rx="4" fill="${ALERT}" fill-opacity="0.08" stroke="${ALERT}" stroke-width="2"/>`);
+    parts.push(text(cx, 269, banner, 23, { weight: 600, spacing: 3, fill: ALERT, family: SERIF }));
+    parts.push(text(cx, 308, gift ? "Illustrative harvest gift prepared for" : "Razorpay Test Mode payment confirmed for", 20, { italic: true, fill: MUTED, family: SERIF }));
+    y = 322;
   } else {
-    parts.push(text(cx, 248, gift ? "With warm wishes, this harvest gift is presented to" : "This keepsake records, with gratitude, that", 24, { italic: true, fill: MUTED, family: SERIF }));
-    y = 262;
+    parts.push(text(cx, 258, gift ? "With warm wishes, this harvest gift is presented to" : "This keepsake records, with gratitude, that", 24, { italic: true, fill: MUTED, family: SERIF }));
+    y = 272;
   }
 
   const nLead = nameB.size * 1.12;
@@ -219,11 +245,13 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
     if (i > 0) parts.push(`<line x1="${cx - 440 + span * i}" y1="${dY - 18}" x2="${cx - 440 + span * i}" y2="${dY + 36}" stroke="${GOLD}" stroke-width="0.7"/>`);
   });
 
-  // footer: emblem, complete IDs, QR with quiet zone, disclaimer
+  parts.push(text(cx, dY + 66, gift ? "A gift that keeps growing — share the harvest, share the joy." : "Share the harvest, share the joy — your tree, your family story, season after season.", 19, { italic: true, fill: SOIL, family: SERIF }));
+
+  // footer: emblem, seal, complete IDs, QR with quiet zone, disclaimer
   const fY = H - 150;
-  parts.push(`<g>${rings(170, fY + 22)}<circle cx="170" cy="${fY + 22}" r="5" fill="${SOIL}"/></g>`);
-  const idSize = Math.max(11, fit(data.id, 16, 400, 11, 0.04));
-  const idLines = wrapAll(data.id, idSize, 400, true);
+  parts.push(seal(168, fY + 20));
+  const idSize = Math.max(11, fit(data.id, 15, 330, 11, 0.04));
+  const idLines = wrapAll(data.id, idSize, 330, true);
   parts.push(text(256, fY, gift ? "CERTIFICATE NUMBER" : "CERTIFICATE ID", 12, { anchor: "start", spacing: 4, fill: GOLD, weight: 600, family: SERIF }));
   idLines.forEach((l, i) => parts.push(text(256, fY + 22 + i * idSize * 1.2, l, idSize, { anchor: "start", spacing: 0.6, weight: 600, family: SERIF })));
   const refRight = qr ? W - 430 : W - 150;
@@ -251,8 +279,9 @@ export function renderCertificateSvg(input: CertificateData, qrMarkup?: string):
     : gift
       ? `A share of scheme harvest${shared ? " held jointly with other guests" : " drawn from the orchard yield pool"}. Not an individual tree adoption; conveys no ownership of land or any tree. Term runs from the host's payment.`
       : "A keepsake of your adoption. Harvest entitlements, fulfilment and terms are those of the scheme named above. This certificate does not convey ownership of land or the tree.";
-  const noteW = qr ? 760 : 820, noteX = qr ? cx - 40 : cx + 20;
-  wrapAll(note, 14, noteW).forEach((l, i) => parts.push(text(noteX, H - 92 + i * 18, l, 14, { italic: true, fill: test ? ALERT : MUTED, family: SERIF })));
+  parts.push(text(256, fY + 62, "pickmytree.vercel.app", 14, { anchor: "start", fill: MUTED, family: SERIF }));
+  const noteW = qr ? 640 : 760, noteX = qr ? cx + 90 : cx + 60;
+  wrapAll(note, 14, noteW).forEach((l, i) => parts.push(text(noteX, H - 84 + i * 18, l, 14, { italic: true, fill: test ? ALERT : MUTED, family: SERIF })));
   parts.push(`</svg>`);
   return parts.join("\n");
 }
