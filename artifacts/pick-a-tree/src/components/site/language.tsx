@@ -875,6 +875,7 @@ Object.assign(TAMIL, Object.fromEntries([
   ['months', 'மாதங்கள்'],
   ['per season', 'ஒரு பருவத்திற்கு'],
   ['Delivery charges are payable at actuals at the time of delivery or pickup — not charged at checkout.', 'டெலிவரி கட்டணம் டெலிவரி அல்லது பெறும் நேரத்தில் உண்மையான செலவின்படி செலுத்த வேண்டும் — செலுத்தலின் போது வசூலிக்கப்படாது.'],
+  ['Surplus-sale option: take what your family needs, and we can sell the remaining harvest in the local market and send you the net amount after expenses', 'மீதி விற்பனை விருப்பம்: உங்கள் குடும்பத்திற்குத் தேவையானதை எடுத்துக்கொள்ளுங்கள்; மீதி அறுவடையை உள்ளூர் சந்தையில் விற்று, செலவுகள் போக மீதித் தொகையை உங்களுக்கு அனுப்புவோம்'],
   ['One tree, one season at a time — pick how much of its harvest comes home to your family. Only', 'ஒரு மரம், ஒரு பருவம் — அதன் அறுவடையில் எவ்வளவு உங்கள் குடும்பத்திற்கு வர வேண்டும் என்பதைத் தேர்ந்தெடுங்கள். இங்கு'],
   ['plans appear here; other-tree offers identify the exact tree.', 'திட்டங்கள் மட்டுமே காட்டப்படும்; பிற மரங்களுக்கான சலுகைகளில் சரியான மரம் குறிப்பிடப்படும்.'],
   ['Continue to checkout', 'கட்டணத்திற்குத் தொடருங்கள்'],

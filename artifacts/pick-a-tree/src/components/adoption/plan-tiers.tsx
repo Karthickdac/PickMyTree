@@ -30,6 +30,7 @@ function rowIcon(row: string): ReactNode {
   const r = row.toLowerCase();
   if (r.includes('farm visit')) return <MapPin className="h-4 w-4" />;
   if (r.includes('photo') || r.includes('update')) return <Camera className="h-4 w-4" />;
+  if (r.includes('surplus') || r.includes('sell') || r.includes('market')) return <Coins className="h-4 w-4" />;
   if (r.includes('deliver')) return <Truck className="h-4 w-4" />;
   if (r.includes('harvest') || r.includes('fruit')) return <Leaf className="h-4 w-4" />;
   return <Check className="h-4 w-4" />;
