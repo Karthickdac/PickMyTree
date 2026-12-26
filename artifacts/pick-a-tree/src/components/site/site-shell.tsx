@@ -27,12 +27,16 @@ const MORE = [
 ];
 
 export function Wordmark({ light = false }: { light?: boolean }) {
+  // The logo asset has a white background; mix-blend-multiply makes that
+  // white take on the cream header/sign-in surface exactly, so there is no
+  // white sticker box. On dark surfaces (footer, staff sidebar) multiply
+  // would darken the artwork, so those keep a deliberate cream pill instead.
   return (
-    <span className={cn('inline-flex shrink-0 overflow-hidden rounded-md bg-white', light && 'shadow-sm ring-1 ring-white/20')}>
+    <span className={cn('inline-flex shrink-0', light && 'rounded-xl bg-[#fdf8ec] px-2.5 py-1.5 shadow-sm ring-1 ring-white/20')}>
       <img
         src={brandLogo}
         alt="Pick My Tree — Adopt a Tree • Enjoy Nature"
-        className="h-14 w-auto max-w-[215px] object-contain min-[480px]:h-[76px] min-[480px]:max-w-[300px]"
+        className={cn('h-14 w-auto max-w-[215px] object-contain min-[480px]:h-[84px] min-[480px]:max-w-[320px]', !light && 'mix-blend-multiply')}
         data-testid="img-brand-logo"
       />
     </span>

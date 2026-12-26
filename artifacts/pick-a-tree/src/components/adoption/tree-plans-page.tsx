@@ -91,6 +91,10 @@ export function TreeDetailPage() {
             {all.map((p, i) => {
               const mine = forTree.includes(p);
               const buyable = mine && open && !!p.offer;
+              // Test-mode plans are choosable too: the CTA selects the plan and
+              // checkout opens directly on Harvest & details.
+              const testChoosable = mine && co?.payment.mode === 'test' && (co.testOffers ?? []).some((o: { schemeId: string; id: string }) => o.schemeId === p.key || o.id === p.key);
+              const choosable = buyable || testChoosable;
               const featured = p.key === spotlightPlanKey && forTree.length >= 3;
               const cta = cn('group/cta flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-center text-[15px] font-bold shadow-lg transition-[transform,box-shadow,filter] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none',
                 featured ? 'bg-gradient-to-r from-[#e8b45a] via-[#f0c677] to-[#e8b45a] text-[#173e31] shadow-[#e8b45a]/30'
@@ -105,7 +109,7 @@ export function TreeDetailPage() {
                 </div>
               </div>;
               const footer = mine
-                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{buyable ? 'Choose this plan' : 'View checkout details'}<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none" /></Link>
+                ? <Link href={`/checkout/${tree.id}?offer=${p.offer?.id ?? p.key}`} data-testid={`link-adopt-${p.key}`} className={cta}>{choosable ? 'Choose this plan' : 'View checkout details'}<ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none" /></Link>
                 : assigned.length ? <div className="space-y-2">{assigned.map(t => <Link key={t.id} href={`/checkout/${t.id}?offer=${p.key}`} data-testid={`link-adopt-${p.key}-${t.id}`} className={cta}><span>Choose tree:</span> {t.name}<ArrowRight className="h-4 w-4" /></Link>)}</div>
                 : <Link href="/contact" className={cta} data-testid={`link-enquire-${p.key}`}>Ask about this plan</Link>;
               return <TierSlot key={p.key} index={i}><PlanTier plan={p} badge={badge} footer={footer} featured={featured} /></TierSlot>;

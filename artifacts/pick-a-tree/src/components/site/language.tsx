@@ -869,6 +869,7 @@ Object.assign(TAMIL, Object.fromEntries([
   ['Total today', 'இன்று செலுத்த வேண்டியது'],
   ['Delivery', 'டெலிவரி'],
   ['Payable at delivery/pickup', 'டெலிவரி/பெறும் நேரத்தில் செலுத்தவும்'],
+  ['Delivery charges payable at delivery/pickup', 'டெலிவரி கட்டணம் டெலிவரி/பெறும் நேரத்தில் செலுத்தவும்'],
   ['Which plan suits your family?', 'உங்கள் குடும்பத்திற்கு எந்தத் திட்டம் பொருந்தும்?'],
   ['Every plan is a one-time adoption fee. Tap a plan to select it.', 'ஒவ்வொரு திட்டமும் ஒருமுறை தத்தெடுப்புக் கட்டணம். தேர்ந்தெடுக்க திட்டத்தைத் தட்டுங்கள்.'],
   ['months', 'மாதங்கள்'],

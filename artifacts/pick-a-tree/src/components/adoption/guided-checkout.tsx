@@ -44,11 +44,20 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
     const d = readDraft(tree.id);
     const keys = forTree.map(p => p.key);
     const q = preferred ? (resolveAdoptionOffer(offers, preferred)?.schemeId ?? resolveAdoptionOffer(data.offers, preferred)?.schemeId ?? preferred) : null;
-    const scheme = q && keys.includes(q) ? q : d && keys.includes(d.scheme) ? d.scheme : '';
+    const preferredKey = q && keys.includes(q) ? q : null;
+    const scheme = preferredKey ?? (d && keys.includes(d.scheme) ? d.scheme : '');
     const v = forTree.find(p => p.key === scheme);
     const same = !!d && d.scheme === scheme;
     const method = v && same && v.fulfilmentMethods.includes(d!.method) ? d!.method : '';
-    return { scheme, method, step: scheme && same ? Math.min(d!.step, 1) : 0 };
+    // An explicit plan choice (tree-page CTA, office/sales link, sign-in return)
+    // already answered step 0, so land on Harvest & details with that plan
+    // selected; Back / the step rail still allow changing it. Only skip when
+    // the chosen plan is actually purchasable here (live offer or test offer,
+    // checkout open) — enquiry-only or stale selections keep the plan step
+    // with its availability notice. A saved draft for the same plan keeps its
+    // harvest method; the explicit URL choice wins over the draft's step.
+    const chosenOnTreePage = !!preferredKey && !!v?.offer && open;
+    return { scheme, method, step: chosenOnTreePage ? 1 : scheme && same ? Math.min(d!.step, 1) : 0 };
   });
   const [selected, setSelected] = useState(init.scheme);
   const [method, setMethod] = useState(init.method);
@@ -237,7 +246,9 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                     className={cn('rounded-xl border p-4 text-left transition-[border-color,background-color,transform] duration-200 motion-reduce:transition-none', method === m ? 'border-harvest bg-harvest/10 ring-1 ring-harvest' : 'border-border bg-background hover:border-leaf')}>
                     <span className="block font-semibold text-emerald">{FULFIL[m] ?? m}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">{FULFIL_NOTE[m]}</span>
-                    {m === 'delivery' && <span className="mt-2 block font-mono text-xs text-soil">+{formatPaise(plan.deliveryFeePaise)} delivery</span>}
+                    {m === 'delivery' && (plan.deliveryFeePaise > 0
+                      ? <span className="mt-2 block font-mono text-xs text-soil">+{formatPaise(plan.deliveryFeePaise)} delivery</span>
+                      : deliveryAtActuals && <span className="mt-2 block text-xs font-medium text-soil">Delivery charges payable at delivery/pickup</span>)}
                   </button>)}
                 </div>
                 {method === 'sale-settlement' && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">The adoption fee is paid now. Any later harvest-sale proceeds depend on actual yield, sale prices and the plan's deductions, and are never guaranteed. Settlement details are collected later.</p>}
