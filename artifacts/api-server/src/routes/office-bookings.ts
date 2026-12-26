@@ -207,8 +207,11 @@ router.post("/v1/office/bookings", identify, async (req, res): Promise<void> => 
       throw new PlatformError(409, "Office payment links require owner-enabled live customer checkout.");
     }
   }
-  if (input.fulfilment === "delivery" && (input.deliveryAddress?.trim().length ?? 0) < 10) {
-    throw new PlatformError(400, "Enter a complete delivery address.");
+  if (input.fulfilment === "delivery") {
+    const address = input.deliveryAddress?.trim() ?? "";
+    if (address.length < 10 || !/(?:^|\D)[1-9]\d{5}(?:\D|$)/.test(address)) {
+      throw new PlatformError(400, "Enter the full delivery address with street/town and 6-digit PIN code.");
+    }
   }
   const consentReference = input.consentReference?.trim() ?? null;
   const cashReceiptReference = input.cashReceiptReference?.trim() ?? null;

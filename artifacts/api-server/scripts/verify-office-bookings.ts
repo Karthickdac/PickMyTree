@@ -236,6 +236,7 @@ try {
   assert.equal(pendingCashOrder.paymentMethod, "cash-pending");
   assert.equal(pendingCashOrder.status, "reserved");
   assert.match(pendingCashOrder.message, /Do not pay online/);
+  assert.ok(new Date(pendingCashOrder.expiresAt).valueOf() - Date.now() > 6 * 86400_000, "office cash hold must last days, not minutes");
   await request(`/v1/adoption-orders/${pendingCashOrder.id}/payment`, "POST", undefined, 409, "customer");
   const cashDue = (await request("/v1/office/bookings", "GET")).items.find((item: { id: string }) => item.id === cashOtp.id);
   assert.equal(cashDue.status, "cash-due");

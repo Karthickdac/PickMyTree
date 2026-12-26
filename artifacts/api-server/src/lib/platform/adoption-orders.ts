@@ -126,7 +126,10 @@ export async function reserve(a: Actor, verifiedPhone: string, input: z.infer<ty
        paymentMethod: officeIntent?.paymentMethod === "cash" ? "cash-pending" : "razorpay",
       treeSnapshot: { name: tree.title, treeCode: tree.data.treeCode, farmId: tree.farmId, sourceVersion: tree.version,
         farmName: farm?.title, species: tree.data.species, variety: tree.data.variety },
-      agreement: { ...offer }, expiresAt: new Date(Date.now() + 10 * 60_000),
+      agreement: { ...offer },
+      // Office cash bookings need days, not minutes, for the customer to
+      // visit and pay at the counter; online payment holds stay at 10 minutes.
+      expiresAt: new Date(Date.now() + (officeIntent?.paymentMethod === "cash" ? 7 * 86400_000 : 10 * 60_000)),
     }).returning();
     if (salesIntent) {
       await tx.update(salesBookingIntents).set({
