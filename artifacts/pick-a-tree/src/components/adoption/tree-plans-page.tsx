@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { ArrowLeft, ArrowRight, CalendarCheck, ChevronDown, MapPin, TreeDeciduous } from 'lucide-react';
 import {
@@ -26,6 +26,13 @@ export function TreeDetailPage() {
     [data, plansQ.data, co?.offers]);
   const all = useMemo(() => [...forTree, ...elsewhere], [forTree, elsewhere]);
 
+  const [plansInView, setPlansInView] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('adoption-plans');
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setPlansInView(e.isIntersecting), { rootMargin: '-80px 0px -40% 0px' });
+    io.observe(el); return () => io.disconnect();
+  }, [data]);
   if (isLoading) return <Section className="pt-6 md:pt-6"><Skeleton className="h-24 w-full rounded-2xl" /><div className="mt-8 grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-96 rounded-[1.6rem]" />)}</div></Section>;
   if (isError || !data) {
     return <Section>{errorStatus(error) === 404 || (!data && !isError)
@@ -65,7 +72,7 @@ export function TreeDetailPage() {
 
     <Section id="adoption-plans" className="scroll-mt-24 pb-14 pt-4 md:pb-16 md:pt-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-emerald sm:text-4xl">Choose a plan</h2>
+        <div><Eyebrow>Harvest plans</Eyebrow><h2 className="mt-2 font-display text-[2rem] font-semibold leading-tight text-emerald sm:text-4xl">Choose your plan</h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground">One tree, one season at a time — pick how much of its harvest comes home to your family. Only {tree.species} plans appear here; other-tree offers identify the exact tree.</p></div>
       </div>
       <div className="mt-5" data-testid="text-adoption-availability">
@@ -86,7 +93,6 @@ export function TreeDetailPage() {
         </div>
         : <div className="mt-8">
           {forTree.length === 0 && <p className="mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground" data-testid="text-no-plan-this-tree">These plans are assigned to other {tree.species} trees. Plans for other tree types are kept separate; each card shows its exact tree.</p>}
-          {all.length > 1 && <p className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground md:hidden">Swipe to compare plans <ArrowRight className="h-3.5 w-3.5" /></p>}
           <TierGrid count={all.length}>
             {all.map((p, i) => {
               const mine = forTree.includes(p);
@@ -118,7 +124,7 @@ export function TreeDetailPage() {
           {plansQ.isError && <p className="mt-3 text-xs text-muted-foreground">Some plan details could not be loaded. <button type="button" onClick={() => plansQ.refetch()} className="font-semibold underline">Retry</button></p>}
         </div>}
     </Section>
-    <div className="fixed inset-x-3 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30 lg:hidden">
+    <div className={cn("fixed inset-x-3 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30 transition-[opacity,transform] duration-300 motion-reduce:transition-none lg:hidden", plansInView && "pointer-events-none translate-y-3 opacity-0")}>
       <div className="hero-glass flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
         <div className="min-w-0">
           <p className="truncate font-mono text-[11px] text-harvest">{tree.treeCode}</p>

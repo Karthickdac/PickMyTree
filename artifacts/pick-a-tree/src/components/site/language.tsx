@@ -890,6 +890,8 @@ Object.assign(TAMIL, Object.fromEntries([
   ['One-time adoption fee', 'ஒருமுறை மரத் தத்தெடுப்புக் கட்டணம்'],
   ['A fit for this tree', 'இந்த மரத்திற்கான திட்டம்'],
   ['Choose this plan', 'இந்தத் திட்டத்தைத் தேர்ந்தெடுக்கவும்'],
+  ['Selected — continue', 'தேர்ந்தெடுத்தாயிற்று — தொடரவும்'],
+  ['Choose your plan', 'உங்கள் திட்டத்தைத் தேர்ந்தெடுங்கள்'],
   ['View checkout details', 'கட்டண விவரங்களைப் பார்க்கவும்'],
   ['Your harvest', 'உங்கள் அறுவடை'],
   ['Receive your harvest', 'அறுவடையைப் பெறும் முறை'],

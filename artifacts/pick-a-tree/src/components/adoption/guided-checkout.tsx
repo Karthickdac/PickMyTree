@@ -268,15 +268,15 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
 
   return <>
     {header}
-    {testMode && <p className="mt-5 rounded-xl border border-harvest/40 bg-harvest/10 p-3 text-sm text-soil" data-testid="notice-test-checkout"><strong>Razorpay Test Mode.</strong> Complete the full payment flow without real money. No tree is reserved and no adoption is created.</p>}
+    {testMode && <p className="mt-4 rounded-xl border border-harvest/40 bg-harvest/10 px-3 py-2.5 text-[13px] leading-snug text-soil" data-testid="notice-test-checkout"><strong>Razorpay Test Mode.</strong> Complete the full payment flow without real money. No tree is reserved and no adoption is created.</p>}
     {unavailable && step === 0 && <Notice>{unavailable}</Notice>}
-    <div className={cn('mt-8', step > 0 && 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]')}>
+    <div className={cn('mt-6', step > 0 && 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]')}>
       <div className="min-w-0 overflow-x-clip">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} {...motionProps}>
             {step === 0 && <div role="radiogroup" aria-label="Harvest plans">
-              <h2 className="font-display text-3xl font-semibold leading-tight text-emerald sm:text-4xl">Which plan suits your family?</h2>
-              <p className="mt-2 text-[15px] text-muted-foreground">Every plan is a one-time adoption fee. Tap a plan to select it.</p>
+              <h2 className="font-display text-[1.8rem] font-semibold leading-tight text-emerald sm:text-4xl">Choose your plan</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Which plan suits your family? Every plan is a one-time adoption fee — tap <strong className="text-emerald">Choose this plan</strong> on the one you like.</p>
               <div className="mt-5"><TierGrid count={forTree.length}>
                   {forTree.map((p, i) => <TierSlot key={p.key} index={i}><PlanTier plan={p} featured={forTree.length >= 3 && i === 1} selected={p.key === selected} onSelect={() => {
                    if (officeBookingToken && pinnedOfficeOffer && p.offer?.id !== pinnedOfficeOffer.id) return;
@@ -284,10 +284,17 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
                     tree_species: p.species.trim().toLocaleLowerCase(), allocation_type: p.allocationType ?? 'unspecified',
                   });
                   setSelected(p.key);
+                }} onChoose={() => {
+                  if (officeBookingToken && pinnedOfficeOffer && p.offer?.id !== pinnedOfficeOffer.id) return;
+                  if (selected !== p.key) trackEvent('adoption_plan_selected', {
+                    tree_species: p.species.trim().toLocaleLowerCase(), allocation_type: p.allocationType ?? 'unspecified',
+                  });
+                  setSelected(p.key); setDir(1); setStep(1);
+                  topRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
                 }}
                   badge={open && !p.offer ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">Enquiry only</span> : undefined} /></TierSlot>)}
               </TierGrid></div>
-              {summary('bar')}
+              {plan && summary('bar')}
             </div>}
 
             {step === 1 && plan && <div className="space-y-6">
@@ -363,7 +370,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
           </motion.div>
         </AnimatePresence>
 
-        <div className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-5 py-3 shadow-[0_-8px_24px_-16px_hsl(var(--emerald)/0.3)] backdrop-blur-md lg:static lg:mt-8 lg:bg-transparent lg:px-0 lg:pt-5 lg:shadow-none lg:backdrop-blur-none">
+        <div className={cn('fixed inset-x-0 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-5 py-3 shadow-[0_-8px_24px_-16px_hsl(var(--emerald)/0.3)] backdrop-blur-md lg:static lg:mt-8 lg:bg-transparent lg:px-0 lg:pt-5 lg:shadow-none lg:backdrop-blur-none', step === 0 && 'hidden lg:flex')}>
           {step > 0 ? <button type="button" disabled={submitted || reserve.isPending} onClick={() => go(step - 1)} className={ghost} data-testid="button-back"><ArrowLeft className="h-4 w-4" />Back</button> : <Link href={`/adopt/${tree.id}`} className={ghost}>Cancel</Link>}
           {plan && step < 2 && <div className="text-center lg:hidden"><p className="text-[10px] text-muted-foreground">{estimate ? 'Estimated total' : 'Plan fee'}</p><p className="text-sm font-semibold text-emerald">{formatFee(estimate?.totalPaise ?? plan.feePaise)}</p></div>}
           <div className="flex flex-col items-end gap-1.5">
@@ -381,7 +388,7 @@ export function GuidedCheckout({ data, plans, schemes, preferred, salesBookingTo
 
       {step > 0 && summary('rail')}
     </div>
-    <div className="h-28 lg:hidden" aria-hidden="true" />
+    <div className="h-44 lg:hidden" aria-hidden="true" />
   </>;
 }
 

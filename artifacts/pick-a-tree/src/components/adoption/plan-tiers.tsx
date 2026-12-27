@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Camera, Check, Coins, Heart, Leaf, MapPin, Minus, Sprout, Truck, Warehouse } from 'lucide-react';
+import { ArrowRight, Camera, Check, Coins, Heart, Leaf, MapPin, Minus, Sprout, Truck, Warehouse } from 'lucide-react';
 import { formatPaise, IMAGES, SPECIES } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { ALLOCATION, FULFIL, lines, type PlanView } from './plan-model';
@@ -37,9 +37,12 @@ function rowIcon(row: string): ReactNode {
 }
 
 /** A premium pricing-tier card for one plan. Shows only configured data. */
-export function PlanTier({ plan, selected, onSelect, footer, badge, featured = false }: { plan: PlanView; selected?: boolean; onSelect?: () => void; footer?: ReactNode; badge?: ReactNode; featured?: boolean }) {
+export function PlanTier({ plan, selected, onSelect, onChoose, footer, badge, featured = false }: { plan: PlanView; selected?: boolean; onSelect?: () => void; onChoose?: () => void; footer?: ReactNode; badge?: ReactNode; featured?: boolean }) {
   const exc = lines(plan.exclusions);
-  const rows = inclusionRows(plan);
+  const allRows = inclusionRows(plan);
+  const priority = (r: string) => /farm visit/i.test(r) ? 0 : /surplus|sell|market/i.test(r) ? 1 : /deliver/i.test(r) ? 2 : /photo|update|certificate/i.test(r) ? 3 : 4;
+  const rows = [...allRows].sort((a, b) => priority(a) - priority(b)).slice(0, 3);
+  const extraRows = allRows.filter(r => !rows.includes(r));
   const dark = featured;
   const image = SPECIES.find(s => s.key.toLowerCase() === plan.species.trim().toLowerCase())?.image ?? IMAGES.heroOrchard;
   const deliveryAtActuals = plan.fulfilmentMethods.includes('delivery')
@@ -50,7 +53,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
   const Body = (
     <>
       {/* Image header with overlaid title */}
-      <div className="relative h-40 shrink-0 overflow-hidden sm:h-44">
+      <div className="relative h-28 shrink-0 overflow-hidden sm:h-36">
         <img src={image} alt="" aria-hidden className="h-full w-full scale-105 object-cover transition-transform duration-700 ease-out group-hover/card:scale-110 motion-reduce:transition-none" loading="lazy" />
         <div aria-hidden className={cn('absolute inset-0 bg-gradient-to-t via-transparent to-black/10',
           dark ? 'from-[#0d2b22] via-[#0d2b22]/25' : 'from-[#12382d]/90 via-[#12382d]/20')} />
@@ -66,7 +69,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
         </div>
         <div className="absolute inset-x-0 bottom-0 p-4 pb-3.5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#f1dcae]">{plan.species}{plan.variety ? ` · ${plan.variety}` : ''}{plan.species ? ' · ' : ''}<span className="font-semibold normal-case tracking-normal text-white/75">Species image</span></p>
-          <h3 className="mt-0.5 font-display text-[1.45rem] font-semibold leading-tight text-white drop-shadow-sm">{plan.name}</h3>
+          <h3 className="mt-0.5 font-display text-[1.5rem] font-semibold leading-[1.12] text-white drop-shadow-sm">{plan.name}</h3>
         </div>
       </div>
 
@@ -76,7 +79,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
         {/* Price hero */}
         <p className={cn('eyebrow text-[10px]', dark ? 'text-[#e8c987]' : 'text-[#a06a2c]')}>One-time adoption fee</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <p className={cn('font-display text-[2.6rem] font-semibold leading-none tracking-tight', dark ? 'text-white' : 'text-emerald')} data-testid={`text-fee-${plan.key}`}>{formatFee(plan.feePaise)}</p>
+          <p className={cn('font-display text-[2.65rem] font-semibold leading-none tracking-tight', dark ? 'text-white' : 'text-emerald')} data-testid={`text-fee-${plan.key}`}>{formatFee(plan.feePaise)}</p>
           <p className={cn('text-[13px] font-medium', dark ? 'text-white/70' : 'text-muted-foreground')}>
             <span>{plan.durationMonths}</span> <span>months</span>
             {perSeasonPaise !== null && <> · ≈ {formatFee(perSeasonPaise)} <span>per season</span></>}
@@ -85,7 +88,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
         {plan.taxKnown && plan.taxBps > 0 && <p className={cn('mt-1.5 text-xs', dark ? 'text-white/65' : 'text-muted-foreground')}>Plus {plan.taxBps / 100}% tax</p>}
 
         {/* Harvest entitlement highlight */}
-        {plan.entitlement && <div className={cn('mt-4 flex items-center gap-3 rounded-2xl border px-3.5 py-3',
+        {plan.entitlement && <div className={cn('mt-3.5 flex items-center gap-3 rounded-2xl border px-3.5 py-2.5',
           dark ? 'border-[#efbd68]/30 bg-[#efbd68]/10' : 'border-[#c5d8bf] bg-gradient-to-br from-[#eef5e9] to-[#dcebd6]')}>
           <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', dark ? 'bg-[#efbd68] text-[#173e31]' : 'bg-emerald text-ivory')}>
             <Leaf className="h-4.5 w-4.5" />
@@ -97,7 +100,7 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
         </div>}
 
         {/* Scannable inclusions */}
-        {rows.length > 0 && <ul className={cn('mt-4 space-y-2.5 text-[13.5px] leading-snug', dark ? 'text-white/90' : 'text-foreground/90')}>
+        {rows.length > 0 && <ul className={cn('mt-3.5 space-y-2 text-[13.5px] leading-snug', dark ? 'text-white/90' : 'text-foreground/90')}>
           {rows.map(r => <li key={r} className="flex items-start gap-2.5">
             <span className={cn('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full', dark ? 'bg-white/10 text-[#efbd68]' : 'bg-[#e9f1e5] text-leaf')}>{rowIcon(r)}</span>
             <span className="pt-0.5">{r}</span>
@@ -117,15 +120,24 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
           <span>Delivery charges are payable at actuals at the time of delivery or pickup — not charged at checkout.</span>
         </p>}
 
-        {(exc.length > 0 || plan.risks || plan.shortfallPolicy || plan.cancellationPolicy || plan.disclosures) && <details className={cn('group mt-4 border-t pt-3 text-sm', dark ? 'border-white/15' : 'border-border')} onClick={e => e.stopPropagation()}>
+        {(extraRows.length > 0 || exc.length > 0 || plan.risks || plan.shortfallPolicy || plan.cancellationPolicy || plan.disclosures) && <details className={cn('group mt-4 border-t pt-3 text-sm', dark ? 'border-white/15' : 'border-border')} onClick={e => e.stopPropagation()}>
           <summary className={cn('cursor-pointer list-none text-[13px] font-semibold underline-offset-4 hover:underline', dark ? 'text-white/85' : 'text-emerald')} data-testid={`button-disclosures-${plan.key}`}>Review exclusions and terms</summary>
           <div className={cn('mt-2 space-y-2 whitespace-pre-line text-xs leading-relaxed', dark ? 'text-white/75' : 'text-muted-foreground')}>
+            {extraRows.map((line) => <p key={line} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />{line}</p>)}
             {exc.map((line) => <p key={line} className="flex gap-2"><Minus className="mt-0.5 h-3.5 w-3.5 shrink-0" />{line}</p>)}
             {[plan.risks, plan.shortfallPolicy, plan.cancellationPolicy, plan.disclosures].filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}
           </div>
         </details>}
 
-        {footer && <div className="mt-auto pt-5">{footer}</div>}
+        {footer ? <div className="mt-auto pt-5">{footer}</div> : onSelect && <div className="mt-auto pt-5">
+          <button type="button" aria-pressed={!!selected} data-testid={`button-choose-${plan.key}`}
+            onClick={e => { e.stopPropagation(); (onChoose ?? onSelect)(); }}
+            className={cn('flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-base font-bold shadow-lg transition-[transform,box-shadow,filter] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none',
+              featured ? 'bg-gradient-to-r from-[#e8b45a] via-[#f0c677] to-[#e8b45a] text-[#173e31] shadow-[#e8b45a]/30'
+                : 'bg-gradient-to-r from-[#173e31] via-[#1d5240] to-[#256b4f] text-ivory shadow-emerald/25')}>
+            {selected ? <><Check className="h-5 w-5" /><span>Selected — continue</span></> : <><span>Choose this plan</span><ArrowRight className="h-5 w-5" /></>}
+          </button>
+        </div>}
       </div>
     </>
   );
@@ -135,17 +147,19 @@ export function PlanTier({ plan, selected, onSelect, footer, badge, featured = f
     dark
       ? 'border-[#245644] bg-gradient-to-b from-[#173e31] via-[#12382d] to-[#0d2b22] text-white shadow-[0_28px_60px_-24px_rgba(13,43,34,0.65)] lg:-translate-y-3 lg:hover:-translate-y-4'
       : 'border-[#e3ddc9] bg-gradient-to-b from-white via-[#fffefa] to-[#fdf8ec] text-foreground shadow-[0_14px_36px_-20px_rgba(23,62,49,0.35)] hover:-translate-y-1.5 hover:border-leaf/50 hover:shadow-[0_26px_48px_-22px_rgba(23,62,49,0.45)]',
-    selected ? 'shadow-[0_28px_56px_-22px_rgba(13,43,34,0.55)] ring-[3px] ring-[#efbd68] ring-offset-2 ring-offset-background lg:scale-[1.015]' : onSelect && 'opacity-[0.94] saturate-[0.92] hover:opacity-100 hover:saturate-100');
+    selected ? 'shadow-[0_28px_56px_-22px_rgba(13,43,34,0.55)] ring-4 ring-[#efbd68] ring-offset-2 ring-offset-background' : '');
 
   return onSelect
-    ? <div role="radio" aria-checked={!!selected} tabIndex={0} onClick={onSelect} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); onSelect(); } }} className={cn(cls, 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')} data-testid={`option-plan-${plan.key}`}>{Body}</div>
+    ? <div onClick={onSelect} className={cn(cls, 'cursor-pointer')} data-testid={`option-plan-${plan.key}`} aria-current={selected || undefined}>{Body}</div>
     : <div className={cls} data-testid={`card-scheme-${plan.key}`}>{Body}</div>;
 }
 
 export function TierGrid({ children, count }: { children: ReactNode; count: number }) {
-  return <div className={cn('-mx-5 flex snap-x snap-mandatory items-stretch gap-5 overflow-x-auto px-5 pb-4 pt-2 md:mx-0 md:grid md:overflow-visible md:px-0 lg:pt-5',
-    count >= 4 ? 'md:grid-cols-2 lg:grid-cols-4' : count === 3 ? 'md:grid-cols-2 lg:grid-cols-3' : count === 2 ? 'md:grid-cols-2 lg:mx-auto lg:max-w-[920px]' : 'md:max-w-md md:grid-cols-1')}>{children}</div>;
+  // Vertical stack on mobile: every plan, price and Choose button is fully
+  // visible by scrolling down — no horizontal hunting, nothing cut off.
+  return <div className={cn('grid items-stretch gap-6 pt-2 lg:pt-5',
+    count >= 4 ? 'md:grid-cols-2 xl:grid-cols-4' : count === 3 ? 'lg:grid-cols-3' : count === 2 ? 'md:grid-cols-2 lg:mx-auto lg:max-w-[920px]' : 'md:max-w-md md:grid-cols-1')}>{children}</div>;
 }
 export function TierSlot({ children, index = 0 }: { children: ReactNode; index?: number }) {
-  return <div className="plan-card-enter w-[84%] shrink-0 snap-start sm:w-[58%] md:w-auto" style={{ animationDelay: `${index * 90}ms` }}>{children}</div>;
+  return <div className="plan-card-enter w-full" style={{ animationDelay: `${index * 90}ms` }}>{children}</div>;
 }
