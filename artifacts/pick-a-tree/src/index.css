@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Serif+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -75,19 +75,19 @@
   --elevate-1: rgba(20, 54, 43, 0.045);
   --elevate-2: rgba(20, 54, 43, 0.10);
 
-  --emerald: 160 43% 15%;
-  --leaf: 153 34% 34%;
-  --ivory: 42 52% 96%;
-  --harvest: 31 77% 48%;
-  --soil: 16 45% 35%;
-  --sage: 92 24% 82%;
-  --gift: 350 48% 36%;
-  --gilt: 40 61% 50%;
+  --emerald: 162 52% 11%;
+  --leaf: 158 38% 26%;
+  --ivory: 43 46% 95%;
+  --harvest: 38 68% 46%;
+  --soil: 32 42% 30%;
+  --sage: 150 18% 84%;
+  --gift: 162 45% 16%;
+  --gilt: 40 64% 52%;
 
-  --background: 44 38% 94%;
-  --foreground: 160 34% 13%;
-  --border: 46 20% 80%;
-  --card: 45 44% 98%;
+  --background: 43 38% 93%;
+  --foreground: 162 38% 10%;
+  --border: 42 22% 82%;
+  --card: 44 50% 98%;
   --card-foreground: 160 34% 13%;
   --card-border: 47 23% 82%;
   --sidebar: 160 43% 13%;
@@ -101,13 +101,13 @@
   --popover: 44 60% 98%;
   --popover-foreground: 160 45% 11%;
   --popover-border: 70 20% 84%;
-  --primary: 160 43% 17%;
+  --primary: 162 52% 13%;
   --primary-foreground: 42 60% 96%;
-  --secondary: 92 22% 87%;
+  --secondary: 150 16% 88%;
   --secondary-foreground: 160 50% 14%;
-  --muted: 48 25% 89%;
-  --muted-foreground: 157 12% 34%;
-  --accent: 31 77% 48%;
+  --muted: 43 24% 89%;
+  --muted-foreground: 158 14% 32%;
+  --accent: 38 68% 46%;
   --accent-foreground: 42 60% 97%;
   --destructive: 4 70% 44%;
   --destructive-foreground: 42 60% 97%;
@@ -120,9 +120,9 @@
   --chart-5: 16 45% 40%;
 
   --app-font-sans: 'DM Sans', ui-sans-serif, sans-serif;
-  --app-font-serif: 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, sans-serif;
+  --app-font-serif: 'Fraunces', 'Noto Serif Tamil', Georgia, serif;
   --app-font-mono: 'DM Mono', ui-monospace, monospace;
-  --radius: 1rem;
+  --radius: 0.85rem;
   --shadow-2xs: 0 1px 2px hsl(160 38% 12% / 0.04);
   --shadow-xs: 0 2px 5px hsl(160 38% 12% / 0.055);
   --shadow-sm: 0 5px 14px -7px hsl(160 38% 12% / 0.12);
@@ -213,7 +213,7 @@
 
 html:lang(ta) {
   --app-font-sans: 'Noto Sans Tamil', 'Figtree', ui-sans-serif, sans-serif;
-  --app-font-serif: 'Noto Sans Tamil', 'Manrope', ui-sans-serif, sans-serif;
+  --app-font-serif: 'Noto Serif Tamil', 'Noto Sans Tamil', serif;
   --app-font-mono: 'Noto Sans Tamil', 'Figtree', ui-sans-serif, sans-serif;
 }
 
@@ -1260,3 +1260,104 @@ body {
 .tree-card:focus-visible,.variety-card:focus-visible{outline:3px solid hsl(var(--harvest));outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.hero-photo-zoom,.trust-marquee,.leaf-fall{animation:none!important}.variety-card::after{display:none}}
 @media (max-width:1023px){.public-main{padding-bottom:5.25rem}}
+
+/* ============================================================
+   PREMIUM REDESIGN 2026-12-27 — agri-luxury editorial system
+   Deep bottle green · warm ivory · mango gold. One accent.
+   Neutralises the earlier pastel/manga washes everywhere.
+   ============================================================ */
+:root{
+  --forest:162 56% 8%; --forest-2:160 50% 12%; --gold:40 68% 55%; --gold-soft:42 72% 72%;
+  --ivory-solid:#faf6ec; --ink:#10231b;
+}
+body{background-color:hsl(var(--background))!important;background-image:none!important;color:hsl(var(--foreground))}
+body::after{display:none!important}
+h1,h2,h3,h4{font-weight:500;letter-spacing:-.015em}
+.font-display{font-optical-sizing:auto}
+.font-display em,h1 em,h2 em{font-style:italic;font-weight:400}
+.eyebrow{letter-spacing:.18em;font-size:.66rem}
+::selection{background:hsl(var(--gold)/.4);color:hsl(var(--forest))}
+:focus-visible{outline:2px solid hsl(var(--harvest));outline-offset:3px}
+
+/* Surfaces: calm ivory, no rainbow washes */
+.orchard-public-shell,.public-main,.operations-shell,.app-content,.orchard-auth-surface,.orchard-home{
+  background:hsl(var(--background))!important;background-image:none!important}
+.public-main .topo-bg,.orchard-home .topo-bg,.orchard-auth-surface .topo-bg,.topo-bg{
+  background:hsl(150 16% 90%)!important;background-image:none!important}
+.topo-bg::before,.public-main .topo-bg::before,.orchard-home .topo-bg::before,.orchard-auth-surface .topo-bg::before{display:none!important}
+.public-main .content-section,.orchard-home>section.content-section{background:transparent!important;background-image:none!important}
+.orchard-atmosphere{display:none!important}
+.hero-paper,.orchard-home .hero-paper{background:none!important}
+.hero-paper::before,.hero-paper::after{display:none!important}
+.gift-paper,.public-main>section.gift-paper{background:hsl(var(--background))!important;background-image:none!important}
+.catalogue-hero{background:linear-gradient(180deg,hsl(150 18% 89%),hsl(var(--background)))!important}
+.app-content::before{display:none!important}
+
+/* Dark bands */
+.ring-lines,.public-main .ring-lines,.orchard-home .ring-lines{
+  background:linear-gradient(150deg,hsl(var(--forest)),hsl(var(--forest-2)) 60%,hsl(158 44% 15%))!important;background-image:linear-gradient(150deg,hsl(var(--forest)),hsl(var(--forest-2)) 60%,hsl(158 44% 15%))!important}
+.ring-lines::before{display:none!important}
+
+/* Header / footer / bottom nav */
+.orchard-header{background:hsl(44 50% 97%/.92)!important;background-image:none!important;backdrop-filter:blur(14px);border-bottom:1px solid hsl(var(--border))!important;box-shadow:none!important}
+.orchard-header::after{display:none!important}
+.orchard-header.is-scrolled{box-shadow:0 18px 40px -28px hsl(var(--forest)/.45)!important}
+.bottom-nav{background:hsl(var(--forest)/.97)!important;border-top:1px solid hsl(var(--gold)/.25)!important;box-shadow:0 -18px 44px -24px hsl(var(--forest)/.8)!important}
+.bottom-nav a{color:hsl(43 40% 78%)!important}
+.bottom-nav a[aria-current='page']{color:hsl(var(--gold-soft))!important}
+.bottom-nav a[aria-current='page'] span{background:hsl(var(--gold)/.18)!important;color:hsl(var(--gold-soft))!important;box-shadow:inset 0 0 0 1px hsl(var(--gold)/.45)!important}
+
+/* Page heroes: cinematic dark editorial band on every inner page */
+.manga-page-hero,.public-main .manga-page-hero{
+  background:linear-gradient(140deg,hsl(var(--forest)),hsl(var(--forest-2)) 62%,hsl(156 42% 17%))!important;background-image:linear-gradient(140deg,hsl(var(--forest)),hsl(var(--forest-2)) 62%,hsl(156 42% 17%))!important;border-bottom:1px solid hsl(var(--gold)/.3)!important}
+.manga-page-hero::after{display:none!important}
+.manga-page-hero h1,.manga-page-hero .manga-title{color:hsl(var(--ivory))!important;text-shadow:none!important}
+.manga-page-hero p{color:hsl(43 38% 82%)!important}
+.manga-title::after{background:hsl(var(--gold))!important;clip-path:none!important;height:2px;box-shadow:none!important;width:4.5rem}
+.manga-eyebrow{background:transparent!important;border-left:none!important;transform:none!important;padding:0!important;color:hsl(var(--gold-soft))!important}
+.manga-eyebrow>*{transform:none!important}
+.manga-visual figure{outline:none!important;box-shadow:0 30px 60px -28px hsl(0 0% 0%/.65)!important;border:1px solid hsl(var(--gold)/.35)}
+
+/* Headings / kickers: quiet gold rule, no cartoon marks */
+.app-heading::before,.content-section>.manga-heading::before{background:hsl(var(--gold))!important;width:2px}
+.heading-kicker-mark{border-color:hsl(var(--gold)/.5)!important;color:hsl(var(--harvest))!important;box-shadow:none!important;background:hsl(var(--card))!important}
+
+/* Cards: hairline + soft depth, no offset cartoon shadows */
+.public-main [data-testid^='card-'],.app-content article,.app-content [data-testid^='card-'],.app-content [data-testid^='panel-']{
+  box-shadow:0 1px 2px hsl(var(--forest)/.05),0 16px 36px -26px hsl(var(--forest)/.35)!important}
+.public-main [data-testid^='card-']:hover,.app-content article:hover,.app-content [data-testid^='card-']:hover{
+  box-shadow:0 2px 4px hsl(var(--forest)/.06),0 26px 48px -26px hsl(var(--forest)/.45)!important;border-color:hsl(var(--gold)/.55)!important}
+.public-main a[class*='bg-emerald'],.public-main button[class*='bg-emerald'],.app-content a[class*='bg-emerald'],.app-content button[class*='bg-emerald'],
+.public-main a[class*='bg-harvest'],.public-main button[class*='bg-harvest'],.app-content a[class*='bg-harvest'],.app-content button[class*='bg-harvest']{box-shadow:0 14px 30px -16px hsl(var(--forest)/.55)!important}
+.manga-empty-state{box-shadow:none!important;border:1px solid hsl(var(--border))!important;background:hsl(var(--card))!important}
+.manga-empty-state::before,.manga-empty-state::after{display:none!important}
+.empty-orbit{outline:none!important;box-shadow:none!important;background:hsl(var(--secondary))!important}
+.empty-orbit::before{display:none!important}
+.gift-frame{box-shadow:inset 0 0 0 1px hsl(var(--gold)/.6)!important}
+
+/* Staff sidebar */
+.app-sidebar{background:linear-gradient(170deg,hsl(var(--forest)),hsl(var(--forest-2)) 60%,hsl(162 58% 6%))!important}
+.app-sidebar nav a[aria-current='page']{box-shadow:inset 2px 0 hsl(var(--gold))!important}
+
+/* Home hero: cinematic dark */
+.home-hero{background:linear-gradient(145deg,hsl(var(--forest)) 0%,hsl(var(--forest-2)) 55%,hsl(156 44% 16%) 100%)!important}
+.home-hero h1{color:hsl(var(--ivory))!important}
+.home-hero h1 em{color:hsl(var(--gold-soft))!important}
+.home-hero .eyebrow{color:hsl(var(--gold-soft))!important}
+.hero-glass{background:hsl(44 50% 97%/.96)!important;border:1px solid hsl(var(--gold)/.4)!important;box-shadow:0 28px 60px -28px hsl(0 0% 0%/.6)!important}
+.plan-teaser-featured{background:linear-gradient(160deg,hsl(var(--forest)),hsl(var(--forest-2)) 58%,hsl(156 42% 17%))!important;border:1px solid hsl(var(--gold)/.45);box-shadow:0 36px 72px -32px hsl(var(--forest)/.75)!important}
+.gold-cta{background:linear-gradient(180deg,hsl(42 78% 66%),hsl(38 68% 52%))!important;color:hsl(var(--forest))!important;box-shadow:0 16px 34px -16px hsl(38 68% 40%/.8)!important}
+.variety-card::after{display:none!important}
+
+/* Inputs, money, misc polish */
+input,textarea,select{background-color:hsl(var(--card))}
+input:focus,textarea:focus,select:focus{border-color:hsl(var(--harvest)/.8)!important;box-shadow:0 0 0 3px hsl(var(--gold)/.22)!important}
+[data-testid^='text-fee-'],.tabular{font-variant-numeric:tabular-nums}
+::-webkit-scrollbar-thumb{background:hsl(var(--leaf)/.35)!important;border-color:hsl(var(--background))!important}
+.faq-item{box-shadow:0 1px 2px hsl(var(--forest)/.05)!important}
+.faq-item[open]{border-color:hsl(var(--gold)/.6)!important}
+@media (prefers-reduced-motion:reduce){.home-hero *{animation:none!important}}
+.sign-in-shell img[data-testid='img-brand-logo']{mix-blend-mode:multiply}
+.orchard-header{background:hsl(44 50% 97%)!important;backdrop-filter:none!important}
+.sign-in-shell{background:hsl(44 50% 97%)!important;background-image:none!important}
+.orchard-auth-surface .sign-in-shell.topo-bg,.sign-in-shell.topo-bg{background:hsl(44 50% 97%)!important;background-image:none!important}

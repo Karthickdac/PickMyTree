@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Building2, ChevronDown, Coins, Gift, HeartHandshake, MapPin, Package, QrCode, Route, Scale, ShieldCheck, Tractor, TreeDeciduous, Truck, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Building2, ChevronDown, Coins, Gift, HeartHandshake, MapPin, Package, QrCode, Route, Scale, ShieldCheck, Tractor, TreeDeciduous, Truck } from 'lucide-react';
 import { useGetPublicHomeBanner, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
@@ -44,18 +44,18 @@ function Hero() {
             ))}
           </h1>
           <motion.div initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.28, ease }}>
-            <p className="mt-7 max-w-xl text-base leading-8 text-foreground/75 md:text-lg">{description}</p>
-            <p className="mt-4 font-display text-xl text-emerald md:text-2xl">உங்கள் பெயரில் ஒரு மரம் <span className="text-harvest">·</span> <span className="text-base text-foreground/70 md:text-lg">a tree in your name, a harvest for your family</span></p>
+            <p className="mt-7 max-w-xl text-base leading-8 text-ivory/80 md:text-lg">{description}</p>
+            <p className="mt-4 font-display text-xl text-ivory md:text-2xl">உங்கள் பெயரில் ஒரு மரம் <span className="text-harvest">·</span> <span className="text-base text-ivory/70 md:text-lg">a tree in your name, a harvest for your family</span></p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/adopt" className="group inline-flex items-center gap-3 rounded-full bg-emerald px-6 py-4 font-semibold text-ivory shadow-lg shadow-emerald/15 transition-all hover:-translate-y-0.5 hover:bg-leaf" data-testid="link-hero-adopt">
+              <Link href="/adopt" className="gold-cta group inline-flex items-center gap-3 rounded-full px-7 py-4 font-bold transition-all hover:-translate-y-0.5" data-testid="link-hero-adopt">
                 {locale === 'ta' ? 'மரங்களைப் பாருங்கள்' : 'Browse trees'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
-              <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-emerald/20 bg-card/75 px-6 py-4 font-semibold text-emerald transition-colors hover:border-emerald/50 hover:bg-card" data-testid="link-hero-how">
+              <Link href="/how-it-works" className="inline-flex items-center gap-2 rounded-full border border-ivory/35 px-7 py-4 font-semibold text-ivory transition-colors hover:border-ivory/70 hover:bg-ivory/10" data-testid="link-hero-how">
                 {locale === 'ta' ? 'எப்படிச் செயல்படுகிறது' : 'How it works'}
               </Link>
             </div>
-            <p className="mt-6 flex items-center gap-2 text-xs font-medium text-muted-foreground" data-testid="text-hero-counts">
-              <Sparkles className="h-3.5 w-3.5 text-harvest" />
+            <p className="mt-6 flex items-center gap-2 text-xs font-medium text-ivory/65" data-testid="text-hero-counts">
+              <BadgeCheck className="h-3.5 w-3.5 text-harvest" />
               {trees.isLoading || farms.isLoading ? (locale === 'ta' ? 'தோட்ட விவரங்கள் ஏற்றப்படுகின்றன…' : 'Opening the orchard gate…')
                 : trees.isError || farms.isError ? (locale === 'ta' ? 'தற்போதைய மரங்களைப் பட்டியலில் பாருங்கள்' : 'Browse the catalogue for current trees')
                 : locale === 'ta'
@@ -65,8 +65,8 @@ function Hero() {
           </motion.div>
         </div>
         <div className="relative mx-auto w-full max-w-3xl lg:ml-auto">
-          <div className="absolute -inset-3 rotate-[-2deg] rounded-[2.5rem] border border-harvest/25 md:-inset-5" aria-hidden="true" />
-          <figure className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-2xl shadow-emerald/15 md:rounded-[2.5rem]">
+          <div className="absolute -inset-2 rounded-[2.2rem] border border-harvest/40 md:-inset-3" aria-hidden="true" />
+          <figure className="relative overflow-hidden rounded-[1.75rem] bg-secondary shadow-2xl shadow-black/50 md:rounded-[2rem]">
             <img src={campaignPhoto} alt={locale === 'ta' ? 'குடும்பத்தினருக்கு பிக் மை ட்ரீ பழப்பெட்டியை வழங்கும் தோட்டக் குழு' : 'A family receiving a Pick My Tree fruit box from a farm team member'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
             <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2" style={{ background: "linear-gradient(to top, rgba(10,46,36,0.82), rgba(10,46,36,0))" }} />
             <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-ivory md:p-8">
@@ -85,7 +85,7 @@ function Hero() {
           </figure>
         </div>
       </div>
-      <p className="absolute bottom-5 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-muted-foreground/75 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'பிரச்சாரப் புகைப்படம்; குறிப்பிட்ட பண்ணை, மரம் அல்லது அறுவடையைப் பதிவு செய்வதல்ல.' : 'Campaign photo; not a record of a particular farm, tree or harvest.'}</p>
+      <p className="absolute bottom-4 right-6 max-w-[260px] text-right text-[10px] leading-relaxed text-ivory/45 md:right-10" data-testid="text-hero-image-disclaimer">{locale === 'ta' ? 'பிரச்சாரப் புகைப்படம்; குறிப்பிட்ட பண்ணை, மரம் அல்லது அறுவடையைப் பதிவு செய்வதல்ல.' : 'Campaign photo; not a record of a particular farm, tree or harvest.'}</p>
     </section>
   );
 }
@@ -102,7 +102,7 @@ function QuickMenu() {
       <nav aria-label="Explore" className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.75rem] border border-border bg-border shadow-xl md:grid-cols-4">
         {items.map((it) => (
           <Link key={it.href} href={it.href} className="group flex flex-col gap-3 bg-card p-5 transition-colors hover:bg-secondary md:flex-row md:items-center md:p-6" data-testid={`link-quick-${it.href.slice(1)}`}>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald text-ivory transition-transform group-hover:scale-110 group-hover:bg-harvest"><it.icon className="h-5 w-5" /></span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald text-[#e9c87e] ring-1 ring-harvest/40 transition-transform group-hover:scale-105"><it.icon className="h-5 w-5" /></span>
             <span className="min-w-0"><span className="flex items-center gap-1 font-display text-xl text-emerald">{it.t}<ArrowRight className="h-4 w-4 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100" /></span><span className="block text-sm text-muted-foreground">{it.d}</span></span>
           </Link>
         ))}
@@ -124,8 +124,8 @@ function TheIdea() {
         </Reveal>
         <Reveal delay={0.15} className="lg:col-span-5">
           <div className="relative">
-            <IllustrativeImage src={IMAGES.harvestHands} alt="Harvest basket imagery" className="aspect-[4/5] rotate-[1.5deg] rounded-[2rem] shadow-2xl transition-transform duration-700 hover:rotate-0" />
-            <div className="absolute -bottom-6 -left-6 hidden rounded-2xl bg-harvest px-5 py-4 text-ivory shadow-xl md:block">
+            <IllustrativeImage src={IMAGES.harvestHands} alt="Harvest basket imagery" className="aspect-[4/5] rounded-[1.75rem] shadow-2xl" />
+            <div className="absolute -bottom-6 -left-6 hidden rounded-2xl bg-emerald px-5 py-4 text-ivory shadow-xl ring-1 ring-harvest/40 md:block">
               <p className="font-display text-2xl">மா · கொய்யா · தென்னை</p>
               <p className="font-mono text-[10px] uppercase tracking-widest text-ivory/80">Mango · Guava · Coconut</p>
             </div>
@@ -458,7 +458,7 @@ function TrustStrip() {
       <ul className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-3.5 md:px-8">
         {items.map((t) => (
           <li key={t} className="flex items-center gap-2 text-[13px] font-medium">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-harvest" />{t}
+            <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-harvest" />{t}
           </li>
         ))}
       </ul>
@@ -533,7 +533,7 @@ function PlanTeaser() {
             <article className={pl.featured
               ? 'plan-teaser-featured relative flex h-full flex-col rounded-[1.75rem] p-7 text-ivory md:-my-3 md:py-10'
               : 'flex h-full flex-col rounded-[1.75rem] border border-border bg-card p-7 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl'}>
-              {pl.featured && <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-harvest px-4 py-1.5 text-xs font-bold text-ivory shadow-lg">♥ Most loved</span>}
+              {pl.featured && <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full gold-cta px-4 py-1.5 text-xs font-bold shadow-lg">Most loved</span>}
               <h3 className={`font-display text-2xl ${pl.featured ? 'text-ivory' : 'text-emerald'}`}>{pl.name}</h3>
               <p className="mt-4"><span className={`font-display text-5xl font-light ${pl.featured ? 'text-[#f0c677]' : 'text-emerald'}`}>{pl.price}</span></p>
               <p className={`mt-3 leading-relaxed ${pl.featured ? 'text-ivory/85' : 'text-muted-foreground'}`}>{pl.line}</p>
@@ -569,8 +569,8 @@ function GiftingDuo() {
       <div className="grid gap-5 md:grid-cols-2">
         {cards.map((c, i) => (
           <Reveal key={c.title} delay={i * 0.08}>
-            <Link href={c.href} className="group relative block overflow-hidden rounded-[1.75rem] border border-harvest/25 bg-[hsl(42_55%_93%)] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:p-9" data-testid={`link-gifting-${i}`}>
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-harvest text-ivory shadow-lg transition-transform group-hover:scale-110 group-hover:-rotate-6"><c.icon className="h-7 w-7" /></span>
+            <Link href={c.href} className="group relative block overflow-hidden rounded-[1.75rem] border border-border bg-card p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:p-9" data-testid={`link-gifting-${i}`}>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald text-[#e9c87e] ring-1 ring-harvest/40 shadow-lg transition-transform group-hover:scale-105"><c.icon className="h-7 w-7" /></span>
               <p className="eyebrow mt-6 text-harvest">{c.eyebrow}</p>
               <h3 className="mt-2 font-display text-3xl font-light text-emerald">{c.title}</h3>
               <p className="mt-3 leading-relaxed text-foreground/75">{c.body}</p>
@@ -618,12 +618,12 @@ function FinalCta() {
   return (
     <Section className="py-8 md:py-12">
       <Reveal>
-        <div className="flex flex-col gap-5 rounded-[1.75rem] bg-harvest px-6 py-7 text-ivory sm:flex-row sm:items-center sm:justify-between md:px-10">
+        <div className="flex flex-col gap-5 rounded-[1.75rem] bg-emerald px-6 py-8 text-ivory ring-1 ring-harvest/35 sm:flex-row sm:items-center sm:justify-between md:px-10">
           <div>
             <h2 className="font-display text-2xl font-medium">Ready to choose your tree?</h2>
             <p className="mt-1 text-sm text-ivory/80">Compare the current plans before you decide.</p>
           </div>
-          <Link href="/adopt" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3 font-semibold transition-transform hover:-translate-y-0.5" data-testid="link-cta-trees">Browse available trees <ArrowRight className="h-4 w-4" /></Link>
+          <Link href="/adopt" className="gold-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition-transform hover:-translate-y-0.5" data-testid="link-cta-trees">Browse available trees <ArrowRight className="h-4 w-4" /></Link>
         </div>
       </Reveal>
     </Section>
