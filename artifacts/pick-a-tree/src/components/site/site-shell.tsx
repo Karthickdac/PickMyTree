@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
 import { LanguageToggle, useSiteLanguage } from '@/components/site/language';
 import brandLogo from '@assets/PickMyTree_Eco_Logo_1797436249700.png';
+import { PwaInstall, requestInstall } from '@/pwa/install';
+import { Download } from 'lucide-react';
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -151,6 +153,8 @@ function Footer() {
               <Link href="/contact" className="underline underline-offset-4 hover:text-harvest">{t('Talk to our team')}</Link>
               <span aria-hidden="true">·</span>
               <Link href="/manage/farms" className="underline underline-offset-4 hover:text-harvest" data-testid="link-footer-manage">{t('Farm management')}</Link>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={requestInstall} className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-harvest" data-testid="button-footer-install"><Download className="h-3.5 w-3.5" />{t('Get the app')}</button>
             </div>
           </div>
           <span className="max-w-md md:text-right">{t('Your selected plan sets harvest options and costs. Actual yields vary by season.')}</span>
@@ -198,6 +202,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <main id="main-content" className="public-main flex-1">{children}</main>
       <Footer />
       <BottomNav />
+      <PwaInstall />
     </div>
   );
 }

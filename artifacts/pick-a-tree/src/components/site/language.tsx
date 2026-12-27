@@ -938,6 +938,16 @@ Object.assign(TAMIL, Object.fromEntries([
   ['Print', 'அச்சிடுங்கள்'],
   ['Your Tree. Your Harvest. Your Nature.', 'உங்கள் மரம். அதன் அறுவடை. இயற்கை நெருக்கம்.'],
   ['6 trees listed · 1 farm', '6 மரங்கள் பட்டியலில் உள்ளன · 1 பண்ணை'],
+  ['Install the PickMyTree app', 'PickMyTree app-ஐ நிறுவுங்கள்'],
+  ['Your tree on your home screen — faster, full-screen, one tap away.', 'உங்கள் மரம் உங்கள் phone முகப்பிலேயே — வேகமாக, முழுத் திரையில், ஒரே தொடுதலில்.'],
+  ['Install app', 'App-ஐ நிறுவுங்கள்'],
+  ['Tap Share in Safari', 'Safari-ல் Share-ஐத் தொடுங்கள்'],
+  ['Choose “Add to Home Screen”', '“Add to Home Screen” என்பதைத் தேர்ந்தெடுங்கள்'],
+  ['Got it', 'புரிந்தது'],
+  ['A new version is ready', 'புதிய பதிப்பு தயார்'],
+  ['Refresh to get the latest PickMyTree.', 'புதுப்பிக்க refresh செய்யுங்கள்.'],
+  ['Refresh now', 'இப்போது புதுப்பிக்கவும்'],
+  ['Get the app', 'App-ஐப் பெறுங்கள்'],
 ] as [string, string][]));
 
 const ENGLISH: Record<string, string> = Object.fromEntries(
