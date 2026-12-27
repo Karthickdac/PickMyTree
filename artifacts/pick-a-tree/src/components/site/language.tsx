@@ -337,6 +337,17 @@ Object.assign(TAMIL, {
   'when contacting support.': 'ஆதரவைத் தொடர்புகொள்ளும்போது.',
   'Continue with mobile': 'மொபைல் மூலம் தொடரவும்',
   'There is no tree planted here.': 'இங்கே மரம் நடப்படவில்லை.',
+  'From first look to': 'முதல் பார்வையிலிருந்து',
+  'first fruit': 'முதல் பழம் வரை',
+  'Follow its season': 'அதன் பருவத்தைப் பின்தொடருங்கள்',
+  'Share the harvest': 'அறுவடையைப் பகிருங்கள்',
+  'Pick a coded tree at Bhairava Farms and see its harvest options on its own page.': 'பைரவா பண்ணையில் குறியீடு கொண்ட ஒரு மரத்தைத் தேர்ந்தெடுத்து, அதன் பக்கத்தில் அறுவடை விருப்பங்களைப் பாருங்கள்.',
+  'Care notes and photos from the farm, a certificate with QR, and farm visits by appointment.': 'பண்ணையிலிருந்து பராமரிப்புக் குறிப்புகளும் படங்களும், QR கொண்ட சான்றிதழ், முன்பதிவுடன் பண்ணை வருகை.',
+  'Fruit delivered PAN India or collected at the farm — share it with family and neighbours.': 'பழங்கள் இந்தியா முழுவதும் வழங்கப்படும் அல்லது பண்ணையில் பெறலாம் — குடும்பத்துடனும் அண்டை வீட்டாருடனும் பகிருங்கள்.',
+  'Return gifts for weddings and housewarmings, or a corporate grove in your company’s name — a certificate in their name, fruit from their own tree.': 'திருமணம், கிரகப்பிரவேசத்துக்குத் திரும்பப் பரிசுகள், அல்லது உங்கள் நிறுவனத்தின் பெயரில் ஒரு தோப்பு — அவர்கள் பெயரில் சான்றிதழ், அவர்கள் மரத்தின் பழம்.',
+  'Ready to choose your tree?': 'உங்கள் மரத்தைத் தேர்ந்தெடுக்கத் தயாரா?',
+  'Meet the 500 Bhairava Farms mango trees, variety by variety.': 'பைரவா பண்ணையின் 500 மா மரங்களை வகை வகையாகப் பாருங்கள்.',
+  'Bhairava Farms is listed now; farm and tree verification (photos, authority evidence, inspection) is in progress, and adoptions open after verification.': 'பைரவா பண்ணை இப்போது பட்டியலிடப்பட்டுள்ளது; பண்ணை மற்றும் மரச் சரிபார்ப்பு (படங்கள், உரிமை ஆவணம், ஆய்வு) நடந்துகொண்டிருக்கிறது. சரிபார்ப்புக்குப் பிறகு தத்தெடுப்பு தொடங்கும்.',
 } as Record<string, string>);
 
 Object.assign(TAMIL, {
