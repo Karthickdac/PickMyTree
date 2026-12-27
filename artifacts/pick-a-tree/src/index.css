@@ -1247,7 +1247,14 @@ body {
 .faq-item summary::-webkit-details-marker{display:none}
 .faq-item[open ] .faq-chevron{transform:rotate(180deg)}
 .faq-chevron{transition:transform .3s ease}
-.bottom-nav{padding-bottom:env(safe-area-inset-bottom);background:hsl(42 55% 96%/.92);backdrop-filter:blur(16px);border-top:1px solid hsl(42 30% 84%);box-shadow:0 -14px 40px -22px hsl(160 55% 12%/.5)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+/* iOS standalone PWA: black-translucent + viewport-fit=cover draws the page
+   under the status bar / Dynamic Island. Every top bar pads by --sat so its
+   background fills the status-bar area but content sits fully below it. */
+.orchard-header{padding-top:var(--sat)}
+.app-sidebar-head{padding-top:calc(1.25rem + var(--sat))}
+.sign-in-shell{padding-top:calc(2rem + var(--sat));padding-bottom:calc(2rem + var(--sab))}
+.bottom-nav{padding-bottom:var(--sab);background:hsl(42 55% 96%/.92);backdrop-filter:blur(16px);border-top:1px solid hsl(42 30% 84%);box-shadow:0 -14px 40px -22px hsl(160 55% 12%/.5)}
 .leaf-fall{position:absolute;top:-4%;border-radius:80% 0 80% 0;opacity:0;animation:leafFall 3.6s ease-in forwards;pointer-events:none}
 @keyframes leafFall{0%{opacity:0;transform:translateY(0) rotate(0)}12%{opacity:.9}100%{opacity:0;transform:translateY(340px) translateX(46px) rotate(320deg)}}
 .tree-card:focus-visible,.variety-card:focus-visible{outline:3px solid hsl(var(--harvest));outline-offset:3px}

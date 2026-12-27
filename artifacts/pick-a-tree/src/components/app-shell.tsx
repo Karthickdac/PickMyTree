@@ -193,7 +193,7 @@ export function AppShell({ nav, children, zone, footerLink }: { nav: NavItem[]; 
       <aside className="sticky top-0 hidden h-[100dvh] w-[17rem] shrink-0 lg:block">{side('desktop')}</aside>
       {open && <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label={`${zone} navigation`}><div className="w-[17rem] max-w-[88vw] shadow-2xl">{side('mobile', true)}</div><button type="button" aria-label="Close navigation" data-testid="button-dismiss-app-menu" className="flex-1 bg-[#10291f]/70 backdrop-blur-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-harvest" onClick={() => setOpen(false)} /></div>}
       <div className="min-w-0 flex-1">
-        <div className="flex h-16 items-center justify-between border-b border-border px-5 lg:hidden">
+        <div className="flex h-[calc(4rem+var(--sat))] items-center justify-between border-b border-border px-5 pt-[var(--sat)] lg:hidden">
           <Wordmark />
           <button ref={mobileMenuButtonRef} type="button" onClick={() => setOpen((value) => !value)} className="rounded-lg p-2 text-emerald transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={open} aria-label={open ? 'Close navigation menu' : 'Open navigation menu'} data-testid="button-app-menu">{open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</button>
         </div>

@@ -102,7 +102,7 @@ function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className={cn('max-h-[calc(100dvh-80px)] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} aria-label="Mobile">
+            className={cn('max-h-[calc(100dvh-80px-var(--sat))] overflow-y-auto border-t border-border bg-background px-5 pb-8 pt-4 shadow-xl', locale === 'ta' ? '2xl:hidden' : 'xl:hidden')} aria-label="Mobile">
             <div className="grid grid-cols-2 gap-2">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} data-testid={`link-mobile-${n.href.slice(1) || 'home'}`} className={cn('rounded-2xl border px-4 py-4 font-display text-xl', isActive(n.href) ? 'border-emerald bg-emerald text-ivory' : 'border-border bg-card text-emerald')}>{n.label}</Link>
@@ -197,7 +197,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => { window.scrollTo(0, 0); }, [location]);
   return (
     <div className="orchard-public-shell flex min-h-[100dvh] flex-col">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-emerald focus:px-5 focus:py-2.5 focus:font-semibold focus:text-ivory">Skip to content</a>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-[calc(1rem+var(--sat))] focus:z-50 focus:rounded-full focus:bg-emerald focus:px-5 focus:py-2.5 focus:font-semibold focus:text-ivory">Skip to content</a>
       <Header />
       <main id="main-content" className="public-main flex-1">{children}</main>
       <Footer />

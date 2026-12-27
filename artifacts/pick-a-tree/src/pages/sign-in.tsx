@@ -24,7 +24,7 @@ export default function SignInPage() {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[hsl(160_62%_8%/0.9)] to-transparent" />
         <p className="absolute bottom-16 left-10 right-10 font-display text-5xl font-light leading-tight text-ivory">Your Tree.<br /><em className="text-harvest">Your Harvest.</em><br />Your Nature.</p>
       </div>
-      <div className="topo-bg flex flex-col px-6 py-8 md:px-14">
+      <div className="sign-in-shell topo-bg flex flex-col px-6 py-8 md:px-14">
         <div className="flex items-center justify-between">
           <Link href="/" data-testid="link-signin-home"><Wordmark /></Link>
           <div className="flex items-center gap-3">
