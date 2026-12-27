@@ -55,6 +55,11 @@ export function CertificatePanel({ orderId, testOnly }: { orderId: string; testO
   return (
     <section aria-labelledby="certificate-heading" className="relative mt-8 overflow-hidden rounded-[1.6rem] border border-harvest/30 bg-[hsl(42_55%_93%)] print:hidden" data-testid="panel-certificate">
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60" style={{ backgroundImage: 'repeating-radial-gradient(circle, transparent 0 14px, hsl(var(--harvest) / 0.14) 14px 15px)' }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-0">
+        {[6, 18, 32, 47, 61, 74, 86, 94].map((left, i) => (
+          <span key={left} className="leaf-fall" style={{ left: `${left}%`, width: 12 + (i % 3) * 5, height: 12 + (i % 3) * 5, background: i % 2 ? 'hsl(38 80% 55% / .85)' : 'hsl(140 45% 38% / .8)', animationDelay: `${i * 0.28}s` }} />
+        ))}
+      </div>
       <div className="relative grid gap-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-center">
         <div className="order-2 lg:order-1">
           <div className="relative rounded-md bg-emerald/90 p-2 shadow-[0_30px_60px_-30px_hsl(160_50%_12%/0.55)] md:p-3">

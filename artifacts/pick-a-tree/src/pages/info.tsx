@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
 import { ArrowLeft, ArrowRight, BookOpen, Building2, Clock, Heart, Mail, MapPin, QrCode, Sprout, Tractor, TreeDeciduous } from 'lucide-react';
 import { useListArticles, useListPublicFaqs, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
@@ -117,6 +118,12 @@ export function FarmDetailPage() {
   const treesQuery = useListPublicTrees({});
   const farm = farmsQuery.data?.find((entry) => entry.id === id);
   const trees = (treesQuery.data ?? []).filter((tree) => tree.farmId === id);
+  const [visibleTrees, setVisibleTrees] = useState(24);
+  const varietyCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tree of trees) if (tree.variety) counts.set(tree.variety, (counts.get(tree.variety) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [treesQuery.data, id]);
   const title = farm?.name ? `${farm.name} farm` : 'Farm profile';
   const description = farm?.description || 'Explore this Pick My Tree orchard and the trees currently listed from it.';
   useSeo(title, description.slice(0, 160));
@@ -175,10 +182,12 @@ export function FarmDetailPage() {
         <div><Eyebrow>{t('From this orchard')}</Eyebrow><h2 className="mt-2 font-display text-3xl text-emerald">{locale === 'ta' ? 'இந்தப் பண்ணையின் மரங்கள்' : `Trees from ${farm.name}`}</h2></div>
         <Link href="/adopt" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald underline underline-offset-4" data-testid="link-full-catalogue">{t('Browse trees')}<ArrowRight className="h-4 w-4" /></Link>
       </div>
+      {varietyCounts.length > 1 && <div className="mb-6 flex flex-wrap gap-2">{varietyCounts.map(([v, n]) => <Link key={v} href={`/adopt?variety=${encodeURIComponent(v)}`} data-testid={`link-farm-variety-${v.toLowerCase().replace(/\s+/g, '-')}`} className="rounded-full bg-secondary px-3.5 py-1.5 text-sm font-medium text-emerald transition-colors hover:bg-emerald hover:text-ivory">{v} · {n} {t('trees')}</Link>)}</div>}
+      {!farm.isSample && <p className="mb-6 flex items-start gap-2.5 rounded-2xl border border-harvest/35 bg-harvest/8 px-5 py-4 text-sm leading-relaxed text-soil" data-testid="notice-farm-verification"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-harvest" />{t('Verification in progress: real farm photos, authority evidence and tree inspection are being completed. Adoptions open after verification.')}</p>}
       {treesQuery.isError ? <ErrorState message={errorMessage(treesQuery.error)} onRetry={() => treesQuery.refetch()} />
         : treesQuery.isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((index) => <Skeleton key={index} className="aspect-[4/3] rounded-[1.5rem]" />)}</div>
         : trees.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {trees.map((tree) => <Link key={tree.id} href={`/adopt/${tree.id}`} className="group overflow-hidden rounded-[1.5rem] border border-border bg-card transition-shadow hover:shadow-lg" data-testid={`card-farm-tree-${tree.id}`}>
+          {trees.slice(0, visibleTrees).map((tree) => <Link key={tree.id} href={`/adopt/${tree.id}`} className="group overflow-hidden rounded-[1.5rem] border border-border bg-card transition-shadow hover:shadow-lg" data-testid={`card-farm-tree-${tree.id}`}>
             <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
               {tree.images?.[0]?.url || tree.image ? <img src={tree.images?.[0]?.url ?? tree.image} alt={tree.images?.[0]?.name ?? tree.name} loading="lazy" width={900} height={675} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                 : <div className="flex h-full items-center justify-center"><TreeDeciduous className="h-16 w-16 text-leaf/50" strokeWidth={1} /></div>}
@@ -197,7 +206,8 @@ export function FarmDetailPage() {
           <Link href="/adopt" className="rounded-full bg-emerald px-5 py-2.5 text-sm font-semibold text-ivory" data-testid="link-empty-farm-catalogue">{t('Browse trees')}</Link>
           <Link href="/contact" className="rounded-full border border-emerald px-5 py-2.5 text-sm font-semibold text-emerald" data-testid="link-empty-farm-contact">{t('Contact')}</Link>
         </EmptyState>}
-    </Section>
+          {trees.length > visibleTrees && <div className="mt-10 text-center"><button type="button" onClick={() => setVisibleTrees((v) => v + 24)} data-testid="button-show-more-farm-trees" className="rounded-full bg-emerald px-7 py-3 font-semibold text-ivory transition-opacity hover:opacity-90">{t('Show more trees')} ({trees.length - visibleTrees})</button></div>}
+</Section>
   </>;
 }
 

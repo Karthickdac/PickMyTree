@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { getGetMeQueryKey, useGetMe } from '@workspace/api-client-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, ChevronDown, Menu, Tractor, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Gift, Home, Menu, Tractor, TreeDeciduous, UserRound, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { canManageFarms } from '@/lib/manage';
@@ -160,6 +160,34 @@ function Footer() {
   );
 }
 
+function BottomNav() {
+  const [location] = useLocation();
+  const { data: me } = useGetMe({ query: { retry: false, queryKey: getGetMeQueryKey() } });
+  const items = [
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/adopt', label: 'Trees', icon: TreeDeciduous },
+    { href: '/farms', label: 'Farms', icon: Tractor },
+    { href: '/gift', label: 'Gifts', icon: Gift },
+    me ? { href: '/portal', label: 'My portal', icon: UserRound } : { href: '/sign-in', label: 'Sign in', icon: UserRound },
+  ];
+  return (
+    <nav aria-label="Quick" className="bottom-nav fixed inset-x-0 bottom-0 z-40 lg:hidden">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5">
+        {items.map((it) => {
+          const active = isActiveFor(location, it.href);
+          return (
+            <Link key={it.href} href={it.href} data-testid={`link-bottom-${it.href.slice(1) || 'home'}`} aria-current={active ? 'page' : undefined}
+              className={cn('flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-colors', active ? 'text-emerald' : 'text-muted-foreground')}>
+              <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-all', active && 'bg-emerald text-ivory shadow-md')}><it.icon className="h-5 w-5" /></span>
+              {it.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
 export function SiteShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [location]);
@@ -169,6 +197,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <Header />
       <main id="main-content" className="public-main flex-1">{children}</main>
       <Footer />
+      <BottomNav />
     </div>
   );
 }

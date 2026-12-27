@@ -118,6 +118,19 @@ export function TreeDetailPage() {
           {plansQ.isError && <p className="mt-3 text-xs text-muted-foreground">Some plan details could not be loaded. <button type="button" onClick={() => plansQ.refetch()} className="font-semibold underline">Retry</button></p>}
         </div>}
     </Section>
+    <div className="fixed inset-x-3 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30 lg:hidden">
+      <div className="hero-glass flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
+        <div className="min-w-0">
+          <p className="truncate font-mono text-[11px] text-harvest">{tree.treeCode}</p>
+          <p className="truncate text-sm font-bold text-emerald">{startingFeePaise !== null ? `Plans from ${formatPaise(startingFeePaise)}` : tree.variety}</p>
+        </div>
+        <button type="button" data-testid="button-sticky-plans"
+          onClick={() => document.getElementById('adoption-plans')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+          className="gold-cta inline-flex shrink-0 items-center gap-1.5 rounded-full px-5 py-3 text-sm font-bold">
+          View plans <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
   </>;
 }
 

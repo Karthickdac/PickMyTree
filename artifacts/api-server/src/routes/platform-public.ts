@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
-import { db, workflowRecords, consentEvents } from "@workspace/db";
+import { and, asc, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { db, workflowRecords, consentEvents, adoptionApprovals } from "@workspace/db";
 import {
   ListPublicTreesQueryParams, ListPublicTreesResponse, GetPublicTreeResponse, ListPublicPlansResponse,
   ListPublicFarmsResponse, ListArticlesResponse, ListPublicFaqsResponse, GetPublicHomeBannerResponse,
@@ -24,17 +24,28 @@ router.get("/v1/readiness", async (_req, res): Promise<void> => {
 });
 router.get("/v1/public/farms", async (_req, res): Promise<void> => {
   const farms = await db.select().from(workflowRecords).where(eq(workflowRecords.module, "farms"));
-  const listings = await Promise.all(farms.filter(isPublicFarm).map(async f => ({ ...(await farmDTO(f)), isSample: !(await currentApproval(f)) })));
+  const listings = await Promise.all(farms.filter(isPublicFarm).map(async f => ({ ...(await farmDTO(f)), isSample: f.data.isSample === true && !(await currentApproval(f)) })));
+  listings.sort((a, b) => Number(a.isSample) - Number(b.isSample) || a.name.localeCompare(b.name));
   res.json(ListPublicFarmsResponse.parse(listings.map(f => ({ ...f, image: f.images[0]?.url }))));
 });
 export async function treeInventory() {
   const farms = (await db.select().from(workflowRecords).where(eq(workflowRecords.module, "farms"))).filter(isPublicFarm);
   const trees = (await db.select().from(workflowRecords).where(eq(workflowRecords.module, "trees"))).filter(isPublicTree);
+  // Batch the latest approval review per tree (catalogue can hold 500+ trees).
+  const approvalRows = trees.length ? await db.select().from(adoptionApprovals)
+    .where(inArray(adoptionApprovals.recordId, trees.map(t => t.id)))
+    .orderBy(desc(adoptionApprovals.reviewSequence)) : [];
+  const latestReview = new Map<string, (typeof approvalRows)[number]>();
+  for (const row of approvalRows) if (!latestReview.has(row.recordId)) latestReview.set(row.recordId, row);
   const listings = await Promise.all(trees.map(async t => {
     const farm = farms.find(f => f.id === t.farmId);
     if (!farm) return null;
     const images = await photos(t.data.imageIds);
-    const approval = await currentApproval(t), offers = await treeOffers(t), used = await capacityUsed(t.id, paymentAvailability().mode);
+    const review = latestReview.get(t.id);
+    const approval = review?.decision === "approve" && review.sourceVersion === t.version &&
+      (!review.validUntil || review.validUntil >= new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())) ? review : undefined;
+    const offers = approval ? await treeOffers(t) : [];
+    const used = offers.length ? await capacityUsed(t.id, paymentAvailability().mode) : [];
     const units = used.reduce((sum, o) => sum + o.capacityBps, 0);
     const available = offers.some(a => {
       const c = a.snapshot.configuration as { allocationType: string; maxAdopters: number; sharePercent: number };
@@ -44,15 +55,16 @@ export async function treeInventory() {
     return { id: t.id, treeCode: t.data.treeCode, name: t.title, species: t.data.species, variety: t.data.variety,
       farmName: farm.title, zone: t.data.zone, status: t.status, description: t.data.description, age: t.data.age,
       inspectedAt: approval?.snapshot.inspectedOn ?? t.data.inspectedAt, productiveAssessment: t.data.productiveAssessment,
-      images, image: images[0]?.url, farmId: farm.id, isSample: !approval,
+      images, image: images[0]?.url, farmId: farm.id, isSample: t.data.isSample === true && !approval,
       adoptionEligible: available };
   }));
-  return listings.filter((t): t is NonNullable<typeof t> => t !== null);
+  return listings.filter((t): t is NonNullable<typeof t> => t !== null)
+    .sort((a, b) => Number(a.isSample) - Number(b.isSample) || String(a.variety).localeCompare(String(b.variety)) || String(a.treeCode).localeCompare(String(b.treeCode)));
 }
 router.get("/v1/public/trees", async (req, res): Promise<void> => {
   const query = ListPublicTreesQueryParams.parse(req.query);
   const trees = (await treeInventory()).filter(t => (!query.species || String(t.species).toLowerCase() === query.species.toLowerCase()) &&
-    (!query.search || `${t.name} ${t.variety} ${t.treeCode}`.toLowerCase().includes(query.search.toLowerCase())));
+    (!query.search || `${t.name} ${t.variety} ${t.treeCode} ${t.farmName} ${t.species}`.toLowerCase().includes(query.search.toLowerCase())));
   res.json(ListPublicTreesResponse.parse(trees));
 });
 const pinCache = new Map<string, { city: string; state: string }>();

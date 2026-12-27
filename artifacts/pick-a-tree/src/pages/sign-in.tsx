@@ -34,8 +34,17 @@ export default function SignInPage() {
         </div>
         <div className="mx-auto my-auto w-full max-w-md py-12">
           <p className="eyebrow text-harvest">Pick My Tree</p>
-          <h1 className="mt-4 text-4xl font-light leading-tight text-emerald md:text-5xl">Welcome.</h1>
-          <p className="mt-4 text-muted-foreground">Your mobile number. One OTP. You’re in.</p>
+          <h1 className="mt-4 text-4xl font-light leading-tight text-emerald md:text-5xl">Welcome back to<br /><em className="text-harvest">your orchard.</em></h1>
+          <p className="mt-4 font-display text-lg text-emerald">உங்கள் பெயரில் ஒரு மரம்</p>
+          <p className="mt-2 text-muted-foreground">Your mobile number. One OTP. You’re in — no password to remember.</p>
+          <ol className="mt-7 grid grid-cols-3 gap-2 text-center">
+            {['Enter mobile', 'Get OTP', 'Open your portal'].map((step, i) => (
+              <li key={step} className="rounded-2xl border border-border bg-card/80 px-2 py-3.5 shadow-sm">
+                <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-emerald font-mono text-xs text-ivory">{i + 1}</span>
+                <span className="mt-2 block text-xs font-semibold text-emerald">{step}</span>
+              </li>
+            ))}
+          </ol>
           {errorText && <p role="alert" className="mt-5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{errorText}</p>}
           {me ? (
             <Link href={continuation} className="mt-7 inline-flex w-full justify-center rounded-full bg-emerald px-6 py-4 font-semibold text-ivory">{continuation === '/portal' ? 'Open my portal' : sameTab ? 'Continue to claim your gift' : 'Continue'}</Link>

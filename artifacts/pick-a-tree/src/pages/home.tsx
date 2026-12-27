@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Gift, MapPin, Package, QrCode, Route, Scale, Tractor, TreeDeciduous, Truck, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Building2, ChevronDown, Coins, Gift, HeartHandshake, MapPin, Package, QrCode, Route, Scale, ShieldCheck, Tractor, TreeDeciduous, Truck, Sparkles } from 'lucide-react';
 import { useGetPublicHomeBanner, useListPublicFarms, useListPublicTrees } from '@workspace/api-client-react';
 import { errorMessage, IMAGES, SPECIES, useSeo } from '@/lib/brand';
 import { ErrorState, Eyebrow, IllustrativeImage, Reveal, Section } from '@/components/site/bits';
@@ -45,6 +45,7 @@ function Hero() {
           </h1>
           <motion.div initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.28, ease }}>
             <p className="mt-7 max-w-xl text-base leading-8 text-foreground/75 md:text-lg">{description}</p>
+            <p className="mt-4 font-display text-xl text-emerald md:text-2xl">உங்கள் பெயரில் ஒரு மரம் <span className="text-harvest">·</span> <span className="text-base text-foreground/70 md:text-lg">a tree in your name, a harvest for your family</span></p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/adopt" className="group inline-flex items-center gap-3 rounded-full bg-emerald px-6 py-4 font-semibold text-ivory shadow-lg shadow-emerald/15 transition-all hover:-translate-y-0.5 hover:bg-leaf" data-testid="link-hero-adopt">
                 {locale === 'ta' ? 'மரங்களைப் பாருங்கள்' : 'Browse trees'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -67,12 +68,16 @@ function Hero() {
           <div className="absolute -inset-3 rotate-[-2deg] rounded-[2.5rem] border border-harvest/25 md:-inset-5" aria-hidden="true" />
           <figure className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-2xl shadow-emerald/15 md:rounded-[2.5rem]">
             <img src={campaignPhoto} alt={locale === 'ta' ? 'குடும்பத்தினருக்கு பிக் மை ட்ரீ பழப்பெட்டியை வழங்கும் தோட்டக் குழு' : 'A family receiving a Pick My Tree fruit box from a farm team member'} className="aspect-[4/3] w-full object-cover" fetchPriority="high" decoding="async" />
-            <div className="absolute inset-0 bg-gradient-to-t from-emerald/80 via-transparent to-transparent" />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2" style={{ background: "linear-gradient(to top, rgba(10,46,36,0.82), rgba(10,46,36,0))" }} />
             <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-ivory md:p-8">
               <div>
                 <p className="eyebrow text-harvest">{locale === 'ta' ? 'ஒரு மரம் · ஒரு குடும்பப் பயணம்' : 'One tree · a family journey'}</p>
                 <p className="mt-2 max-w-md font-display text-xl leading-snug md:text-2xl">{locale === 'ta' ? 'உங்கள் குடும்பத்துடன் வளரும் ஒரு கதை.' : 'A story that grows with your family.'}</p>
               </div>
+              <span className="hidden shrink-0 rounded-2xl bg-ivory px-4 py-3 text-emerald shadow-lg sm:block">
+                <span className="block font-display text-2xl leading-none">{treeCount > 0 ? treeCount : '500+'}</span>
+                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-emerald/70">trees listed</span>
+              </span>
               <span className="hidden rounded-full border border-ivory/35 bg-emerald/35 px-3 py-2 text-[10px] font-medium text-ivory/85 backdrop-blur sm:block">
                 {locale === 'ta' ? 'பிக் மை ட்ரீ பிரச்சாரப் புகைப்படம்' : 'Pick My Tree campaign photo'}
               </span>
@@ -430,6 +435,185 @@ function Region() {
   );
 }
 
+
+const VARIETY_NOTES: Record<string, string> = {
+  'Palamani': 'A beloved Tamil Nadu table mango, sweet and fragrant.',
+  'Imam Pasand': 'The king of mangoes — rich, honeyed, unforgettable.',
+  'Kallamai': 'A hardy local favourite from the Dindigul belt.',
+  'Senthooram': 'Blushing skin, deep colour, generous sweetness.',
+  'Kaasalattu': 'A cherished native variety, full of character.',
+};
+
+function TrustStrip() {
+  const items = [
+    'Bhairava Farms · Saminathapuram, Natham, Dindigul',
+    '500 mango trees · 5 varieties',
+    'PAN India delivery — charges at actuals',
+    'Certificate with QR verification',
+    'Farm visits with every plan',
+    'Share the harvest, share the joy',
+  ];
+  return (
+    <div className="border-y border-emerald/10 bg-emerald text-ivory" aria-label="Pick My Tree highlights">
+      <ul className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-3.5 md:px-8">
+        {items.map((t) => (
+          <li key={t} className="flex items-center gap-2 text-[13px] font-medium">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-harvest" />{t}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function VarietyShowcase() {
+  const trees = useListPublicTrees({});
+  const counts = new Map<string, number>();
+  for (const t of trees.data ?? []) if (!t.isSample && t.variety) counts.set(t.variety, (counts.get(t.variety) ?? 0) + 1);
+  const varieties = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
+  if (!trees.isLoading && varieties.length === 0) return null;
+  return (
+    <section className="topo-bg border-y border-border/60">
+      <Section className="py-14 md:py-20">
+        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <Reveal>
+            <Eyebrow>Five varieties, one orchard</Eyebrow>
+            <h2 className="mt-4 max-w-3xl text-3xl font-light leading-tight text-emerald md:text-5xl">Bhairava Farms mango, <em className="text-harvest">variety by variety</em>.</h2>
+          </Reveal>
+          <Reveal delay={0.1} className="max-w-sm">
+            <p className="text-muted-foreground">100 trees of each variety at Saminathapuram, Natham, Dindigul. Tap a variety to meet its trees.</p>
+          </Reveal>
+        </div>
+        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {trees.isLoading ? [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-64 rounded-[1.75rem]" />)
+            : varieties.map(([v, n], i) => (
+              <Reveal key={v} delay={i * 0.07} className={i === 0 ? 'sm:col-span-2 lg:col-span-1' : ''}>
+                <Link href={`/adopt?variety=${encodeURIComponent(v)}`} data-testid={`link-variety-${v.toLowerCase().replace(/\s+/g, '-')}`}
+                  className="variety-card group relative block h-full overflow-hidden rounded-[1.75rem] bg-emerald text-ivory shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl">
+                  <img src={IMAGES.mango} alt="Mango species imagery" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-[1.2s] group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[hsl(160_62%_7%/0.94)] via-[hsl(160_62%_10%/0.35)] to-transparent" />
+                  <span className="absolute right-4 top-4 rounded-full bg-ivory px-3 py-1 font-mono text-[11px] font-semibold text-emerald">{n} trees</span>
+                  <span className="absolute left-4 top-4 rounded-full bg-emerald/70 px-2.5 py-1 text-[10px] text-ivory backdrop-blur">Species image</span>
+                  <div className="relative flex min-h-64 flex-col justify-end p-5">
+                    <h3 className="font-display text-3xl font-light leading-tight">{v}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ivory/80">{VARIETY_NOTES[v] ?? 'A mango variety from Bhairava Farms.'}</p>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-harvest">Meet these trees <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+        </div>
+        <Reveal delay={0.15}>
+          <p className="mt-6 flex items-start gap-2.5 text-sm text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-leaf" />
+            Bhairava Farms is listed now; farm and tree verification (photos, authority evidence, inspection) is in progress, and adoptions open after verification. Prices and plans below are published for review.
+          </p>
+        </Reveal>
+      </Section>
+    </section>
+  );
+}
+
+function PlanTeaser() {
+  const plans = [
+    { name: 'Mango Season Plan', price: '₹5,999', line: '50 kg of selected mangoes from your tree, one season', perks: ['1 farm visit', 'PAN India delivery at actuals'], featured: false },
+    { name: 'Mango Full Harvest Plan', price: '₹14,999', line: 'The entire harvest of your tree, one season', perks: ['2 farm visits', 'Surplus-sale option', 'Most loved'], featured: true },
+    { name: 'Mango Two-Season Plan', price: '₹24,999', line: 'The entire harvest, two full seasons', perks: ['Unlimited visits by appointment', 'Surplus-sale option', '≈ ₹12,500 per season'], featured: false },
+  ];
+  return (
+    <Section className="py-14 md:py-20">
+      <Reveal className="mx-auto max-w-3xl text-center">
+        <Eyebrow className="justify-center">Harvest plans</Eyebrow>
+        <h2 className="mt-4 text-3xl font-light leading-tight text-emerald md:text-5xl">Three ways to bring <em className="text-harvest">your harvest</em> home.</h2>
+        <p className="mt-4 text-muted-foreground">Take what your family needs, share with neighbours, gift a season — or sell the surplus locally and receive the net amount after expenses. No yield or amount is guaranteed; nature decides, we account transparently.</p>
+      </Reveal>
+      <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
+        {plans.map((pl, i) => (
+          <Reveal key={pl.name} delay={i * 0.08} className="h-full">
+            <article className={pl.featured
+              ? 'plan-teaser-featured relative flex h-full flex-col rounded-[1.75rem] p-7 text-ivory md:-my-3 md:py-10'
+              : 'flex h-full flex-col rounded-[1.75rem] border border-border bg-card p-7 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl'}>
+              {pl.featured && <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-harvest px-4 py-1.5 text-xs font-bold text-ivory shadow-lg">♥ Most loved</span>}
+              <h3 className={`font-display text-2xl ${pl.featured ? 'text-ivory' : 'text-emerald'}`}>{pl.name}</h3>
+              <p className="mt-4"><span className={`font-display text-5xl font-light ${pl.featured ? 'text-[#f0c677]' : 'text-emerald'}`}>{pl.price}</span></p>
+              <p className={`mt-3 leading-relaxed ${pl.featured ? 'text-ivory/85' : 'text-muted-foreground'}`}>{pl.line}</p>
+              <ul className="mt-5 flex-1 space-y-2.5">
+                {pl.perks.map((perk) => (
+                  <li key={perk} className={`flex items-center gap-2.5 text-sm font-medium ${pl.featured ? 'text-ivory/90' : 'text-foreground/80'}`}>
+                    {perk.includes('Surplus') ? <Coins className="h-4 w-4 shrink-0 text-harvest" /> : <BadgeCheck className="h-4 w-4 shrink-0 text-leaf" />}{perk}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/adopt" data-testid={`link-plan-teaser-${i}`}
+                className={pl.featured
+                  ? 'gold-cta mt-7 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-bold transition-transform hover:-translate-y-0.5'
+                  : 'mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-6 py-3.5 font-semibold text-ivory transition-transform hover:-translate-y-0.5'}>
+                Choose a tree <ArrowRight className="h-4 w-4" />
+              </Link>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+      <Reveal delay={0.15}><p className="mt-7 text-center text-sm text-muted-foreground">Delivery charges are payable at actuals at delivery or pickup — never added at checkout.</p></Reveal>
+    </Section>
+  );
+}
+
+function GiftingDuo() {
+  const cards = [
+    { icon: HeartHandshake, href: '/gift', eyebrow: 'Return gifts', title: 'A gift that keeps growing', body: 'Weddings, housewarmings, baby showers — gift a mango season instead of something forgotten in a week. Your guests receive a certificate in their name and fruit from their own tree.', cta: 'Explore return gifts' },
+    { icon: Building2, href: '/corporate-gifting', eyebrow: 'Corporate gifts', title: 'A grove in your company’s name', body: 'Festive gifting and CSR with a living story: named trees, certificates for every recipient, farm visits for your team, and harvests they can share.', cta: 'Explore corporate gifting' },
+  ];
+  return (
+    <Section className="py-6 md:py-10">
+      <div className="grid gap-5 md:grid-cols-2">
+        {cards.map((c, i) => (
+          <Reveal key={c.title} delay={i * 0.08}>
+            <Link href={c.href} className="group relative block overflow-hidden rounded-[1.75rem] border border-harvest/25 bg-[hsl(42_55%_93%)] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:p-9" data-testid={`link-gifting-${i}`}>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-harvest text-ivory shadow-lg transition-transform group-hover:scale-110 group-hover:-rotate-6"><c.icon className="h-7 w-7" /></span>
+              <p className="eyebrow mt-6 text-harvest">{c.eyebrow}</p>
+              <h3 className="mt-2 font-display text-3xl font-light text-emerald">{c.title}</h3>
+              <p className="mt-3 leading-relaxed text-foreground/75">{c.body}</p>
+              <span className="mt-5 inline-flex items-center gap-2 font-semibold text-emerald">{c.cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function FaqTeaser() {
+  const faqs = [
+    ['Is the tree really mine?', 'Your adoption is recorded against one specific, coded tree — for example BHA-IMA-042 at Bhairava Farms. Your certificate carries the tree code and a QR anyone can verify. The land and tree remain the farm’s; the harvest rights in your plan are yours.'],
+    ['What if my tree yields less one season?', 'Farming follows weather and flowering. Each plan states its shortfall terms before you choose — top-up from the same farm and variety where the plan promises it, otherwise credit or refund as written. We never guarantee a yield.'],
+    ['How does delivery work?', 'Harvest is delivered PAN India in seasonal batches, or you can collect at the farm. Delivery charges are payable at actuals at the time of delivery or pickup — they are not added at checkout.'],
+    ['Can I sell the surplus harvest?', 'On Full Harvest plans, yes: take what your family needs, and the remaining saleable harvest can be sold in the local market at the prevailing price. You receive the net amount after itemised expenses, with a sale statement. The amount varies and is never guaranteed.'],
+    ['When do adoptions open?', 'Bhairava Farms is listed now and verification is in progress — real photos, authority evidence and tree inspection. Adoptions open once verification completes, so what you adopt is exactly what was checked.'],
+  ];
+  return (
+    <Section className="py-14 md:py-20">
+      <div className="grid gap-10 lg:grid-cols-12">
+        <Reveal className="lg:col-span-4">
+          <Eyebrow>Honest answers</Eyebrow>
+          <h2 className="mt-4 text-3xl font-light leading-tight text-emerald md:text-5xl">Questions, answered plainly.</h2>
+          <Link href="/faq" className="mt-7 inline-flex items-center gap-2 rounded-full border border-emerald px-6 py-3 font-semibold text-emerald transition-colors hover:bg-emerald hover:text-ivory" data-testid="link-home-faq">All questions <ArrowRight className="h-4 w-4" /></Link>
+        </Reveal>
+        <div className="space-y-3 lg:col-span-8">
+          {faqs.map(([q, a], i) => (
+            <Reveal key={q} delay={i * 0.05}>
+              <details className="faq-item group rounded-[1.25rem] border border-border bg-card px-6 py-5 shadow-sm open:border-leaf/50" data-testid={`faq-home-${i}`}>
+                <summary className="flex items-center justify-between gap-4 font-display text-xl text-emerald">{q}<ChevronDown className="faq-chevron h-5 w-5 shrink-0 text-harvest" /></summary>
+                <p className="mt-3 leading-relaxed text-muted-foreground">{a}</p>
+              </details>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 function FinalCta() {
   return (
     <Section className="py-8 md:py-12">
@@ -466,11 +650,16 @@ export default function HomePage() {
         </div>
         <Hero />
         <QuickMenu />
+        <div className="mt-8 md:mt-10"><TrustStrip /></div>
         <LiveCatalogue />
-        <Species />
+        <VarietyShowcase />
+        <PlanTeaser />
         <HarvestChoices />
         <Journey />
+        <GiftingDuo />
+        <Species />
         <Region />
+        <FaqTeaser />
         <FinalCta />
       </div>
     </MotionConfig>
