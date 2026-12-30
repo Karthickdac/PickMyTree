@@ -1361,3 +1361,74 @@ input:focus,textarea:focus,select:focus{border-color:hsl(var(--harvest)/.8)!impo
 .orchard-header{background:hsl(44 50% 97%)!important;backdrop-filter:none!important}
 .sign-in-shell{background:hsl(44 50% 97%)!important;background-image:none!important}
 .orchard-auth-surface .sign-in-shell.topo-bg,.sign-in-shell.topo-bg{background:hsl(44 50% 97%)!important;background-image:none!important}
+
+/* ===== Enterprise UI system 2026-12-30 =====
+   Mature premium agri D2C: solid surfaces, one deep-green brand,
+   gold as a restrained accent only, hairlines, flat cards, tabular money.
+   Neutralises earlier pastel washes / manga / grain / gradient treatments. */
+:root{
+  --background:44 33% 96%; --card:0 0% 100%; --card-border:44 18% 87%;
+  --border:44 18% 87%; --muted:44 24% 93%; --muted-foreground:160 12% 34%;
+  --secondary:150 18% 92%; --input:44 16% 80%; --radius:.75rem;
+  --shadow-2xs:0 1px 2px hsl(160 40% 12%/.05); --shadow-xs:0 1px 3px hsl(160 40% 12%/.06);
+  --shadow-sm:0 2px 8px -2px hsl(160 40% 12%/.08); --shadow:0 6px 20px -8px hsl(160 40% 12%/.14);
+  --shadow-md:0 12px 32px -14px hsl(160 40% 12%/.18); --shadow-lg:0 20px 48px -20px hsl(160 40% 12%/.22);
+  --shadow-xl:0 28px 64px -28px hsl(160 40% 12%/.26);
+}
+body{background:hsl(var(--background))!important;background-image:none!important;font-size:15.5px;line-height:1.55}
+body::after{display:none!important}
+.orchard-home,.orchard-public-shell,.public-main,.operations-shell,.app-content,.orchard-auth-surface,
+.public-main .topo-bg,.orchard-home .topo-bg,.topo-bg,.hero-paper,.catalogue-hero,.gift-paper,
+.orchard-home .home-hero,.orchard-home .hero-paper,.public-main .manga-page-hero,.manga-page-hero,
+.public-main>section.gift-paper,.orchard-home>section.content-section,.public-main .content-section{
+  background-image:none!important}
+.orchard-home,.public-main,.operations-shell{background-color:hsl(var(--background))!important}
+.topo-bg,.catalogue-hero{background-color:hsl(44 33% 94%)!important}
+.manga-page-hero{background-color:hsl(44 33% 94%)!important}
+.manga-page-hero::after,.hero-paper::before,.hero-paper::after,.topo-bg::before,.orchard-atmosphere,
+.manga-empty-state::before,.manga-empty-state::after{display:none!important}
+.home-hero{background:hsl(162 52% 11%)!important}
+.home-hero .hero-paper{background:transparent!important}
+.ring-lines,.orchard-home .ring-lines,.public-main .ring-lines{background:hsl(162 52% 11%)!important;background-image:none!important}
+.ring-lines::before{display:none!important}
+.app-content::before{display:none!important}
+.app-sidebar{background:hsl(162 52% 11%)!important;background-image:none!important}
+/* Typography hierarchy */
+h1,h2,h3,h4{letter-spacing:-.02em}
+.eyebrow{font-size:.66rem;letter-spacing:.14em}
+.manga-title{text-shadow:none}
+.manga-title::after{height:3px;background:hsl(var(--harvest));clip-path:none;box-shadow:none}
+.manga-eyebrow{transform:none;background:transparent;border-left:none;padding:0;color:hsl(var(--leaf))}
+.manga-eyebrow>*{transform:none}
+.app-heading::before,.content-section>.manga-heading::before{background:hsl(var(--harvest));width:3px}
+/* Cards: flat, hairline, consistent radius */
+.public-main [data-testid^='card-'],.app-content article,.app-content [data-testid^='card-'],
+.app-content [data-testid^='panel-'],.faq-item,.manga-empty-state{
+  box-shadow:var(--shadow-xs)!important;border:1px solid hsl(var(--border))}
+.public-main [data-testid^='card-']:hover,.app-content article:hover,.app-content [data-testid^='card-']:hover{
+  box-shadow:var(--shadow-sm)!important;transform:none!important;border-color:hsl(var(--leaf)/.45)}
+.manga-visual figure{outline:none;box-shadow:var(--shadow-md)}
+.empty-orbit{outline:none;box-shadow:none}.empty-orbit::before{display:none}
+/* Buttons: solid brand green; gold reserved for primary-on-dark */
+.gold-cta{background:hsl(38 68% 50%)!important;background-image:none!important;color:hsl(162 52% 11%)!important;
+  box-shadow:0 8px 20px -10px hsl(38 68% 38%/.65)!important;font-weight:700}
+.gold-cta:hover{background:hsl(38 72% 55%)!important}
+.public-main a[class*='bg-emerald'],.public-main button[class*='bg-emerald'],
+.app-content a[class*='bg-emerald'],.app-content button[class*='bg-emerald'],
+.public-main a[class*='bg-harvest'],.public-main button[class*='bg-harvest']{box-shadow:none!important}
+button:not(:disabled):active{transform:none}
+/* Header / nav / footer chrome */
+.orchard-header{background:hsl(0 0% 100%)!important;border-bottom:1px solid hsl(var(--border));box-shadow:none!important}
+.orchard-header::after{display:none!important}
+.orchard-header.is-scrolled{background:hsl(0 0% 100%/.96)!important;backdrop-filter:blur(12px)}
+.bottom-nav{background:hsl(162 52% 11%)!important;border-top:1px solid hsl(162 40% 20%);box-shadow:0 -8px 28px -18px hsl(160 50% 8%/.6)}
+.app-sidebar nav a[aria-current='page']{box-shadow:inset 3px 0 hsl(var(--harvest))!important}
+.app-sidebar nav a[aria-current='page'] svg{filter:none}
+/* Inputs & money */
+input,textarea,select{border-radius:.65rem}
+input:focus,textarea:focus,select:focus{border-color:hsl(var(--leaf))!important;box-shadow:0 0 0 3px hsl(var(--leaf)/.16)!important}
+[class*='text-2xl'],[class*='text-3xl'],[data-testid^='text-fee-'],.tabular,table{font-variant-numeric:tabular-nums}
+.status-pill,[data-testid^='status-']{letter-spacing:.04em}
+::selection{background:hsl(var(--harvest)/.3)}
+:focus-visible{outline:2px solid hsl(var(--leaf));outline-offset:2px}
+@media (hover:hover){.variety-card:hover{transform:translateY(-3px)}}

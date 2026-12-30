@@ -64,7 +64,7 @@ export function AdoptPage() {
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by tree code, variety or farm" className="h-12 rounded-full border-0 bg-card pl-11 shadow-none md:bg-transparent" data-testid="input-search-trees" />
           </div>
-          <div className="flex flex-wrap gap-2 md:flex-nowrap md:overflow-x-auto">
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {['', ...SPECIES.map((s) => s.key)].map((s) => (
               <button key={s || 'all'} type="button" onClick={() => setSpecies(s)} data-testid={`button-filter-${s || 'all'}`}
                 className={cn('shrink-0 rounded-full px-5 py-2.5 text-sm font-medium transition-colors', species === s ? 'bg-emerald text-ivory' : 'bg-card text-foreground/75 hover:bg-secondary')}>
@@ -75,14 +75,14 @@ export function AdoptPage() {
         </div>
 
         <div className="mb-8 flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-2" aria-label="Filter by variety">
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter by variety">
             <button type="button" onClick={() => setVariety('')} data-testid="button-variety-all"
-              className={cn('rounded-full px-4 py-2 text-sm font-medium transition-colors', !variety ? 'bg-harvest text-ivory' : 'bg-card text-foreground/75 hover:bg-secondary')}>
+              className={cn('shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors', !variety ? 'bg-harvest text-ivory' : 'bg-card text-foreground/75 hover:bg-secondary')}>
               All varieties · {allTrees?.length ?? 0}
             </button>
             {varieties.map(([v, n]) => (
               <button key={v} type="button" onClick={() => setVariety(variety === v ? '' : v)} data-testid={`button-variety-${v.toLowerCase().replace(/\s+/g, '-')}`}
-                className={cn('rounded-full px-4 py-2 text-sm font-medium transition-colors', variety === v ? 'bg-harvest text-ivory' : 'bg-card text-foreground/75 hover:bg-secondary')}>
+                className={cn('shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors', variety === v ? 'bg-harvest text-ivory' : 'bg-card text-foreground/75 hover:bg-secondary')}>
                 {v} · {n}
               </button>
             ))}
